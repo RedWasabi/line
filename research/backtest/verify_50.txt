@@ -1,0 +1,111 @@
+LIQUID universe pump>=50.0%: 513 events
+
+================ Immediate short (no stop) — reference
+A  IS : n= 103 win= 64.1% mean= -0.98% med=+11.43% t=-0.23 PF=0.93 worst=-173.5% MAEmed= 20.3% MAE>33%=37.9% fund=-1.01%
+A  OOS: n= 410 win= 67.8% mean= +2.76% med=+18.12% t=+0.85 PF=1.15 worst=-648.8% MAEmed= 28.7% MAE>33%=46.6% fund=-4.13% CI95[-4.32%,+8.68%]
+B  costs x2 (all): n= 513 win= 66.7% mean= +1.71% med=+16.19% t=+0.63 PF=1.10 worst=-649.1% MAEmed= 26.8% MAE>33%=44.8% fund=-3.50%
+C  per year: 2021: n50 -8.6% | 2022: n24 +6.2% | 2023: n29 +6.2% | 2024: n61 -4.6% | 2025: n177 +0.1% | 2026: n172 +8.2%
+D  weekly-clustered t = +0.18 over 177 weeks (trade-level t = +0.74)
+E  without top-5 symbols ['BLESSUSDT', 'BULLAUSDT', 'JCTUSDT', 'VELVETUSDT', 'BANANAS31USDT']: n= 491 win= 66.0% mean= +0.52% med=+15.69% t=+0.19 PF=1.03 worst=-648.8% MAEmed= 26.5% MAE>33%=44.6% fund=-3.66%
+F  losses from events with >=2 later waves: 93% of total loss (132/169 losing trades)
+G  MAE would liquidate isolated 2x: 29.4%  3x: 44.4%  5x: 58.3%
+H  max concurrent positions: 16
+
+================ Naive: wait1d, stop signal_high, target pre_close
+A  IS : n=  45 win= 57.8% mean= +1.39% med= +3.53% t=+0.43 PF=1.17 worst= -50.6% MAEmed= 15.2% MAE>33%=15.6% fund=-0.02%
+A  OOS: n= 151 win= 54.3% mean= -0.22% med= +6.06% t=-0.09 PF=0.98 worst= -98.2% MAEmed= 16.6% MAE>33%=21.2% fund=-1.19% CI95[-4.90%,+4.21%]
+B  costs x2 (all): n= 196 win= 54.1% mean= -0.15% med= +5.20% t=-0.08 PF=0.99 worst= -98.5% MAEmed= 16.4% MAE>33%=19.9% fund=-0.92%
+C  per year: 2021: n22 +2.0% | 2022: n13 +6.8% | 2023: n10 -7.0% | 2024: n13 -7.2% | 2025: n80 +3.1% | 2026: n58 -3.2%
+D  weekly-clustered t = -0.65 over 117 weeks (trade-level t = +0.08)
+E  without top-5 symbols ['HIFIUSDT', 'JCTUSDT', 'GIGGLEUSDT', 'BAKEUSDT', 'KGENUSDT']: n= 189 win= 53.4% mean= -1.66% med= +3.53% t=-0.87 PF=0.85 worst= -98.2% MAEmed= 16.5% MAE>33%=19.6% fund=-0.98%
+F  losses from events with >=2 later waves: 46% of total loss (38/88 losing trades)
+G  MAE would liquidate isolated 2x: 9.7%  3x: 19.9%  5x: 41.3%
+H  max concurrent positions: 6
+
+================ zip_v2 quiet48 RR1.5
+A  IS : n=  30 win= 50.0% mean= +4.04% med= +1.05% t=+1.59 PF=2.14 worst= -18.4% MAEmed=  8.0% MAE>33%= 0.0% fund=+0.04%
+A  OOS: n=  76 win= 42.1% mean= -0.31% med= -6.36% t=-0.18 PF=0.95 worst= -28.9% MAEmed=  8.8% MAE>33%= 7.9% fund=-0.37% CI95[-3.78%,+3.48%]
+B  costs x2 (all): n= 106 win= 44.3% mean= +0.62% med= -3.10% t=+0.42 PF=1.11 worst= -29.2% MAEmed=  8.3% MAE>33%= 5.7% fund=-0.26%
+C  per year: 2021: n16 +6.4% | 2022: n7 +7.0% | 2023: n7 -4.2% | 2024: n8 -2.4% | 2025: n46 +1.4% | 2026: n22 -3.0%
+D  weekly-clustered t = +0.12 over 76 weeks (trade-level t = +0.63)
+E  without top-5 symbols ['BAKEUSDT', 'BLESSUSDT', 'DOODUSDT', 'BNBUSDT', 'FILUSDT']: n= 100 win= 41.0% mean= -0.81% med= -5.86% t=-0.61 PF=0.87 worst= -28.9% MAEmed=  8.4% MAE>33%= 6.0% fund=-0.28%
+F  losses from events with >=2 later waves: 16% of total loss (7/59 losing trades)
+G  MAE would liquidate isolated 2x: 0.9%  3x: 4.7%  5x: 13.2%
+H  max concurrent positions: 4
+
+================ zip_v2 quiet72 RR2.0 (zip defaults)
+A  IS : n=  23 win= 34.8% mean= -0.33% med= -4.53% t=-0.14 PF=0.92 worst= -13.4% MAEmed=  8.4% MAE>33%= 0.0% fund=+0.05%
+A  OOS: n=  55 win= 47.3% mean= +1.95% med= -1.85% t=+1.03 PF=1.43 worst= -19.9% MAEmed=  5.9% MAE>33%= 5.5% fund=-0.29% CI95[-1.59%,+5.97%]
+B  costs x2 (all): n=  78 win= 43.6% mean= +0.98% med= -4.02% t=+0.65 PF=1.21 worst= -20.2% MAEmed=  7.1% MAE>33%= 3.8% fund=-0.19%
+C  per year: 2021: n12 +3.7% | 2022: n4 -3.3% | 2023: n7 -5.6% | 2024: n6 +2.5% | 2025: n33 +3.9% | 2026: n16 -2.2%
+D  weekly-clustered t = +0.27 over 56 weeks (trade-level t = +0.85)
+E  without top-5 symbols ['BAKEUSDT', 'DOGEUSDT', 'SAPIENUSDT', 'RAVEUSDT', 'FETUSDT']: n=  72 win= 38.9% mean= -1.12% med= -4.20% t=-0.94 PF=0.77 worst= -19.9% MAEmed=  7.0% MAE>33%= 4.2% fund=-0.17%
+F  losses from events with >=2 later waves: 7% of total loss (2/44 losing trades)
+G  MAE would liquidate isolated 2x: 1.3%  3x: 3.8%  5x: 6.4%
+H  max concurrent positions: 4
+
+================ deep_flush (a-priori from wave study)
+A  IS : n=  83 win= 59.0% mean= -3.83% med= +3.79% t=-1.30 PF=0.68 worst=-115.3% MAEmed= 17.5% MAE>33%=24.1% fund=-0.19%
+A  OOS: n= 318 win= 68.6% mean= +4.76% med=+12.94% t=+2.81 PF=1.48 worst= -98.9% MAEmed= 17.5% MAE>33%=30.5% fund=-1.21% CI95[+1.30%,+8.12%]
+B  costs x2 (all): n= 401 win= 66.1% mean= +2.68% med= +9.69% t=+1.81 PF=1.26 worst=-115.6% MAEmed= 17.5% MAE>33%=29.2% fund=-1.00%
+C  per year: 2021: n39 -8.0% | 2022: n20 +0.9% | 2023: n24 -1.1% | 2024: n41 +0.9% | 2025: n139 +7.0% | 2026: n138 +3.6%
+D  weekly-clustered t = +1.65 over 159 weeks (trade-level t = +2.01)
+E  without top-5 symbols ['BULLAUSDT', 'HIFIUSDT', 'JELLYJELLYUSDT', 'BAKEUSDT', 'AGTUSDT']: n= 385 win= 65.2% mean= +1.91% med= +9.42% t=+1.27 PF=1.18 worst=-115.3% MAEmed= 17.6% MAE>33%=29.4% fund=-1.04%
+F  losses from events with >=2 later waves: 62% of total loss (60/134 losing trades)
+G  MAE would liquidate isolated 2x: 14.0%  3x: 28.2%  5x: 45.1%
+H  max concurrent positions: 11
+
+================ deep_flush + RR>=1.5
+A  IS : n=   8 win= 37.5% mean= -4.42% med= -1.65% t=-1.24 PF=0.28 worst= -23.7% MAEmed= 25.4% MAE>33%=37.5% fund=-1.45%
+A  OOS: n=  85 win= 52.9% mean= -6.59% med= +1.05% t=-1.27 PF=0.67 worst=-165.3% MAEmed= 22.8% MAE>33%=40.0% fund=-2.18% CI95[-17.31%,+2.82%]
+B  costs x2 (all): n=  93 win= 50.5% mean= -6.70% med= +0.20% t=-1.41 PF=0.64 worst=-165.6% MAEmed= 22.8% MAE>33%=39.8% fund=-2.11%
+C  per year: 2021: n4 -11.4% | 2022: n4 +2.5% | 2024: n2 -13.3% | 2025: n26 -1.1% | 2026: n57 -8.8%
+D  weekly-clustered t = -1.45 over 61 weeks (trade-level t = -1.35)
+E  without top-5 symbols ['USUSDT', 'SIRENUSDT', 'BULLAUSDT', 'FOLKSUSDT', 'ARIAUSDT']: n=  81 win= 48.1% mean=-11.00% med= -2.11% t=-2.28 PF=0.44 worst=-165.3% MAEmed= 23.6% MAE>33%=40.7% fund=-2.25%
+F  losses from events with >=2 later waves: 50% of total loss (12/45 losing trades)
+G  MAE would liquidate isolated 2x: 28.0%  3x: 37.6%  5x: 54.8%
+H  max concurrent positions: 6
+
+================ deep_flush no target (7d time exit)
+A  IS : n=  83 win= 59.0% mean= -5.08% med= +3.57% t=-1.79 PF=0.58 worst=-115.3% MAEmed= 17.6% MAE>33%=24.1% fund=-0.40%
+A  OOS: n= 318 win= 62.6% mean= +0.80% med= +7.75% t=+0.32 PF=1.06 worst=-418.7% MAEmed= 19.8% MAE>33%=34.6% fund=-1.72% CI95[-4.53%,+5.71%]
+B  costs x2 (all): n= 401 win= 61.1% mean= -0.71% med= +5.65% t=-0.34 PF=0.95 worst=-419.0% MAEmed= 19.2% MAE>33%=32.4% fund=-1.44%
+C  per year: 2021: n39 -10.3% | 2022: n20 +1.2% | 2023: n24 -1.8% | 2024: n41 -0.1% | 2025: n139 +3.4% | 2026: n138 -1.6%
+D  weekly-clustered t = +0.11 over 159 weeks (trade-level t = -0.20)
+E  without top-5 symbols ['BULLAUSDT', 'VELVETUSDT', 'HIFIUSDT', 'JELLYJELLYUSDT', 'BAKEUSDT']: n= 384 win= 60.4% mean= -1.82% med= +5.60% t=-0.86 PF=0.87 worst=-418.7% MAEmed= 19.3% MAE>33%=32.3% fund=-1.51%
+F  losses from events with >=2 later waves: 67% of total loss (71/153 losing trades)
+G  MAE would liquidate isolated 2x: 16.2%  3x: 31.4%  5x: 48.6%
+H  max concurrent positions: 12
+
+================ deep_flush v2: swingcap15
+A  IS : n=  83 win= 33.7% mean= -4.38% med=-13.39% t=-2.79 PF=0.52 worst= -20.8% MAEmed= 15.4% MAE>33%= 1.2% fund=-0.09%
+A  OOS: n= 318 win= 42.1% mean= +0.00% med=-14.90% t=+0.00 PF=1.00 worst= -27.4% MAEmed= 15.4% MAE>33%= 3.8% fund=-0.41% CI95[-2.24%,+2.08%]
+B  costs x2 (all): n= 401 win= 40.1% mean= -1.21% med=-14.88% t=-1.30 PF=0.87 worst= -27.7% MAEmed= 15.4% MAE>33%= 3.2% fund=-0.34%
+C  per year: 2021: n39 -6.3% | 2022: n20 -3.5% | 2023: n24 -2.0% | 2024: n41 +1.1% | 2025: n139 +0.6% | 2026: n138 -1.0%
+D  weekly-clustered t = -1.12 over 159 weeks (trade-level t = -0.97)
+E  without top-5 symbols ['JELLYJELLYUSDT', 'JCTUSDT', 'BANANAS31USDT', 'VELVETUSDT', 'IRYSUSDT']: n= 388 win= 38.9% mean= -1.88% med=-14.85% t=-2.10 PF=0.79 worst= -27.4% MAEmed= 15.5% MAE>33%= 3.4% fund=-0.34%
+F  losses from events with >=2 later waves: 37% of total loss (88/239 losing trades)
+G  MAE would liquidate isolated 2x: 1.2%  3x: 3.0%  5x: 19.5%
+H  max concurrent positions: 9
+
+================ deep_flush v2: swingcap15 + RR>=1.5
+A  IS : n=  83 win= 32.5% mean= -4.32% med=-11.66% t=-2.80 PF=0.51 worst= -20.8% MAEmed= 15.1% MAE>33%= 1.2% fund=-0.09%
+A  OOS: n= 315 win= 39.4% mean= -0.17% med=-13.48% t=-0.15 PF=0.98 worst= -27.4% MAEmed= 15.3% MAE>33%= 2.5% fund=-0.42% CI95[-2.24%,+2.04%]
+B  costs x2 (all): n= 398 win= 37.7% mean= -1.33% med=-13.52% t=-1.42 PF=0.85 worst= -27.7% MAEmed= 15.3% MAE>33%= 2.3% fund=-0.35%
+C  per year: 2021: n39 -6.4% | 2022: n20 -3.5% | 2023: n24 -1.6% | 2024: n41 +0.4% | 2025: n138 +1.1% | 2026: n136 -1.6%
+D  weekly-clustered t = -1.10 over 159 weeks (trade-level t = -1.10)
+E  without top-5 symbols ['JELLYJELLYUSDT', 'JCTUSDT', 'BANANAS31USDT', 'VELVETUSDT', 'IRYSUSDT']: n= 385 win= 36.9% mean= -2.01% med=-13.46% t=-2.27 PF=0.77 worst= -27.4% MAEmed= 15.3% MAE>33%= 2.3% fund=-0.34%
+F  losses from events with >=2 later waves: 36% of total loss (85/247 losing trades)
+G  MAE would liquidate isolated 2x: 1.0%  3x: 2.3%  5x: 18.3%
+H  max concurrent positions: 9
+
+================ deep_flush v2: swingcap10 + RR>=2
+A  IS : n=  83 win= 21.7% mean= -4.88% med=-10.21% t=-4.27 PF=0.38 worst= -12.7% MAEmed= 11.0% MAE>33%= 0.0% fund=-0.05%
+A  OOS: n= 314 win= 31.8% mean= +0.35% med=-10.25% t=+0.36 PF=1.05 worst= -15.7% MAEmed= 11.1% MAE>33%= 2.2% fund=-0.31% CI95[-1.63%,+2.30%]
+B  costs x2 (all): n= 397 win= 29.7% mean= -1.04% med=-10.53% t=-1.28 PF=0.86 worst= -16.0% MAEmed= 11.1% MAE>33%= 1.8% fund=-0.26%
+C  per year: 2021: n39 -6.8% | 2022: n20 -4.4% | 2023: n24 -2.0% | 2024: n41 -0.3% | 2025: n136 +0.7% | 2026: n137 +0.2%
+D  weekly-clustered t = -1.13 over 159 weeks (trade-level t = -0.91)
+E  without top-5 symbols ['BANANAS31USDT', 'JELLYJELLYUSDT', 'JCTUSDT', 'VELVETUSDT', 'IRYSUSDT']: n= 384 win= 28.1% mean= -1.83% med=-10.24% t=-2.45 PF=0.75 worst= -15.7% MAEmed= 11.1% MAE>33%= 1.8% fund=-0.24%
+F  losses from events with >=2 later waves: 33% of total loss (92/279 losing trades)
+G  MAE would liquidate isolated 2x: 0.8%  3x: 1.8%  5x: 9.1%
+H  max concurrent positions: 6

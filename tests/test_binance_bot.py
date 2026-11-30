@@ -7,6 +7,8 @@ from unittest.mock import patch
 # Ensure project root is importable
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+os.environ["PAPER_TRADE"] = "0"  # main() tests must not hit the network via paper_trade
+
 import binance_bot
 
 
@@ -261,6 +263,67 @@ class TestStateMachineAndLifecycle(unittest.TestCase):
 
         self.assertTrue(mock_tg.called)
         self.assertFalse(saved_states[-1]["OLDUSDT"]["rev"])
+
+
+class TestLegacyLoserAndLowVolume(unittest.TestCase):
+
+    def _metrics(self):
+        return {
+            "k_high": 10.1, "k_low": 9.9, "rvol": 0.8,
+            "sell_ratio": 0.50, "taker_buy_ratio": 0.50, "cvd_3c": 0.0,
+            "upper_wick": 0.1, "is_red_candle": False,
+            "ema20": 10.0, "atr_pct": 2.0, "rsi": 48.0, "prev_rsi": 49.0, "bearish_div": False,
+        }
+
+    def test_loser_l1_expires_after_72h_without_new_low(self):
+        now_ts = 1_700_000_000
+        coin = {"layer": "loser_l1", "st": 12.0, "hp": None, "lp": 9.0, "hc": 0, "thc": 50,
+                "added_at": now_ts - 20 * 86400, "layer_entered_at": now_ts}
+        ticker = {"lastPrice": "10.0", "quoteVolume": "3000000", "priceChangePercent": "1.0"}
+        updated, _ = binance_bot.process_coin_state("OLDLOSERUSDT", coin, ticker, self._metrics(), now_ts)
+        self.assertIsNotNone(updated)
+        updated, _ = binance_bot.process_coin_state(
+            "OLDLOSERUSDT", updated, ticker, self._metrics(), now_ts + binance_bot.EXPIRY_SECONDS)
+        self.assertIsNone(updated)
+
+    def test_loser_l2_timeout_is_wall_clock_not_ticks(self):
+        now_ts = 1_700_000_000
+        coin = {"layer": "loser_l2", "st": 8.0, "hp": 10.5, "lp": 8.0, "hc": 0, "thc": 50,
+                "added_at": now_ts - 86400, "layer_entered_at": now_ts}
+        ticker = {"lastPrice": "10.0", "quoteVolume": "3000000", "priceChangePercent": "1.0"}
+        # 288 x 5m ticks = 24h: must survive (old tick counter expired here)
+        for step in range(1, 289):
+            coin, _ = binance_bot.process_coin_state("L2USDT", coin, ticker, self._metrics(), now_ts + step * 300)
+            self.assertIsNotNone(coin)
+        coin, _ = binance_bot.process_coin_state(
+            "L2USDT", coin, ticker, self._metrics(), now_ts + binance_bot.EXPIRY_SECONDS)
+        self.assertIsNone(coin)
+
+    def test_tracked_coin_survives_temporary_volume_dip_but_is_not_reported(self):
+        state = {
+            "_metadata": {"last_reported_hour": "10"},
+            "DIPUSDT": {"layer": "gainer_l1", "st": 1.0, "hp": 1.3, "lp": None, "hc": 0, "thc": 40,
+                        "added_at": 1_699_990_000, "rev": False, "rvol": 1.0},
+        }
+        tickers = [
+            {"symbol": "DIPUSDT", "lastPrice": "1.25", "quoteVolume": "600000", "bidPrice": "1.24", "priceChangePercent": "2.0"},
+            {"symbol": "GHOSTUSDT", "lastPrice": "1.0", "quoteVolume": "5000000", "bidPrice": "0", "priceChangePercent": "0.0"},
+        ]
+        state["GHOSTUSDT"] = dict(state["DIPUSDT"])
+        klines = [make_kline(1.24, 1.26, 1.23, 1.25, vol_base=100.0) for _ in range(30)]
+        saved, sent = [], []
+        with patch.object(binance_bot, "load_state", return_value=json.loads(json.dumps(state))), \
+             patch.object(binance_bot, "get_binance_tickers", return_value=tickers), \
+             patch.object(binance_bot, "get_kline_metrics", return_value=binance_bot.compute_metrics_from_klines(klines)), \
+             patch.object(binance_bot, "save_state", side_effect=saved.append), \
+             patch.object(binance_bot, "send_telegram_message", side_effect=sent.append), \
+             patch("time.gmtime", return_value=binance_bot.time.struct_time((2026, 11, 29, 11, 0, 0, 6, 333, 0))), \
+             patch("time.time", return_value=1_700_003_600):
+            binance_bot.main()
+        self.assertIn("DIPUSDT", saved[0])
+        self.assertEqual(saved[0]["DIPUSDT"]["added_at"], 1_699_990_000)  # history preserved
+        self.assertNotIn("GHOSTUSDT", saved[0])  # bidPrice == 0 still purged
+        self.assertFalse(any("DIP" in msg for msg in sent))  # below $1M -> hidden from report
 
 
 class TestMultiWaveAndCompactUX(unittest.TestCase):

@@ -1,0 +1,97 @@
+liquidity: pump-day vol >= $1M, 7d pre-pump avg vol >= $0M
+pump>=30.0%: 2112 events (IS 467, OOS 1645), load 6s
+
+=== Top 15 configs by IN-SAMPLE t-stat (n>=30) -> their OUT-OF-SAMPLE result ===
+zip_v2        {"quiet_h": 48, "min_rr": 1.5}
+   IS : n=  78 win= 48.7% mean= +1.63% med= -0.19% t=+1.45 PF=1.48 worst= -18.4% MAEmed=  5.9% MAE>33%= 0.0% fund=-0.03%
+   OOS: n= 289 win= 36.3% mean= -0.95% med= -4.72% t=-1.45 PF=0.81 worst= -34.9% MAEmed=  6.5% MAE>33%= 2.4% fund=-0.10% CI95[-2.23%,+0.35%]
+wait2d        {"days": 2, "stop": "pct30", "target": "pre_close"}
+   IS : n= 139 win= 65.5% mean= +1.10% med= +5.18% t=+0.75 PF=1.17 worst= -33.5% MAEmed=  9.5% MAE>33%= 8.6% fund=+0.12%
+   OOS: n= 543 win= 54.3% mean= -2.71% med= +2.12% t=-2.71 PF=0.70 worst=-256.0% MAEmed=  7.9% MAE>33%= 8.8% fund=-0.32% CI95[-4.69%,-0.90%]
+zip_v2        {"quiet_h": 48, "min_rr": 2.0}
+   IS : n=  68 win= 44.1% mean= +0.71% med= -3.44% t=+0.59 PF=1.19 worst= -18.4% MAEmed=  5.9% MAE>33%= 0.0% fund=+0.01%
+   OOS: n= 245 win= 38.0% mean= +0.04% med= -4.21% t=+0.06 PF=1.01 worst= -19.9% MAEmed=  5.7% MAE>33%= 1.6% fund=-0.09% CI95[-1.33%,+1.50%]
+wait1d        {"days": 1, "stop": "signal_high", "target": "pre_close"}
+   IS : n= 164 win= 54.3% mean= +0.73% med= +3.53% t=+0.50 PF=1.09 worst= -57.1% MAEmed= 11.2% MAE>33%= 6.7% fund=+0.04%
+   OOS: n= 625 win= 58.2% mean= +0.19% med= +4.60% t=+0.22 PF=1.02 worst= -98.2% MAEmed= 10.1% MAE>33%=10.4% fund=-0.49% CI95[-1.54%,+1.88%]
+wait3d        {"days": 3, "stop": "pct30", "target": "pre_close"}
+   IS : n= 126 win= 57.9% mean= +0.62% med= +2.86% t=+0.48 PF=1.12 worst= -30.8% MAEmed=  7.2% MAE>33%= 4.8% fund=+0.07%
+   OOS: n= 510 win= 52.5% mean= -3.02% med= +0.57% t=-2.86 PF=0.65 worst=-268.2% MAEmed=  6.1% MAE>33%= 7.6% fund=-0.21% CI95[-5.14%,-1.14%]
+wait2d        {"days": 2, "stop": "none", "target": "pre_close"}
+   IS : n= 139 win= 67.6% mean= +0.85% med= +5.74% t=+0.45 PF=1.12 worst=-109.6% MAEmed=  9.5% MAE>33%=16.5% fund=-0.09%
+   OOS: n= 543 win= 58.4% mean= -1.71% med= +3.33% t=-1.52 PF=0.80 worst=-256.0% MAEmed=  7.9% MAE>33%=14.9% fund=-0.53% CI95[-3.94%,+0.39%]
+wait_break    {"quiet_h": 24, "lookback": 12, "sell_min": 0.55, "stop": "none", "target": "none"}
+   IS : n= 116 win= 59.5% mean= +0.32% med= +2.27% t=+0.20 PF=1.05 worst= -68.9% MAEmed=  9.7% MAE>33%=14.7% fund=+0.03%
+   OOS: n= 487 win= 60.8% mean= -0.07% med= +3.63% t=-0.07 PF=0.99 worst=-129.2% MAEmed= 12.1% MAE>33%=19.1% fund=-0.52% CI95[-2.26%,+2.09%]
+wait2d        {"days": 2, "stop": "signal_high", "target": "pre_close"}
+   IS : n= 139 win= 61.2% mean= +0.22% med= +4.63% t=+0.14 PF=1.03 worst= -65.6% MAEmed=  9.5% MAE>33%= 8.6% fund=+0.02%
+   OOS: n= 543 win= 54.7% mean= -1.59% med= +2.33% t=-1.59 PF=0.81 worst=-256.0% MAEmed=  7.8% MAE>33%= 9.8% fund=-0.34% CI95[-3.59%,+0.28%]
+wait_break    {"quiet_h": 24, "lookback": 8, "sell_min": 0.55, "stop": "none", "target": "none"}
+   IS : n= 126 win= 54.8% mean= +0.12% med= +1.98% t=+0.08 PF=1.02 worst= -68.9% MAEmed= 11.5% MAE>33%=15.9% fund=-0.02%
+   OOS: n= 503 win= 59.4% mean= -0.54% med= +3.65% t=-0.49 PF=0.94 worst=-129.2% MAEmed= 12.2% MAE>33%=19.9% fund=-0.55% CI95[-2.68%,+1.64%]
+wait1d        {"days": 1, "stop": "pct30", "target": "pre_close"}
+   IS : n= 164 win= 59.8% mean= +0.11% med= +6.75% t=+0.07 PF=1.01 worst= -43.3% MAEmed= 12.4% MAE>33%=12.2% fund=+0.10%
+   OOS: n= 625 win= 60.8% mean= -0.27% med= +5.19% t=-0.32 PF=0.97 worst= -86.2% MAEmed= 11.0% MAE>33%=12.6% fund=-0.45% CI95[-1.90%,+1.26%]
+wait4d        {"days": 4, "stop": "none", "target": "pre_close"}
+   IS : n= 118 win= 57.6% mean= +0.01% med= +1.68% t=+0.01 PF=1.00 worst= -63.7% MAEmed=  6.9% MAE>33%= 7.6% fund=-0.05%
+   OOS: n= 489 win= 53.2% mean= -4.59% med= +0.86% t=-3.91 PF=0.50 worst=-229.6% MAEmed=  5.0% MAE>33%= 9.0% fund=-0.25% CI95[-7.01%,-2.34%]
+wait_break    {"quiet_h": 24, "lookback": 12, "sell_min": 0.55, "stop": "swing", "target": "none"}
+   IS : n= 116 win= 50.9% mean= -0.03% med= +0.92% t=-0.02 PF=1.00 worst= -38.1% MAEmed=  9.5% MAE>33%= 0.9% fund=+0.07%
+   OOS: n= 487 win= 47.4% mean= -0.94% med= -2.00% t=-1.19 PF=0.87 worst= -76.3% MAEmed= 10.8% MAE>33%= 4.9% fund=-0.23% CI95[-2.51%,+0.69%]
+wait_break    {"quiet_h": 24, "lookback": 24, "sell_min": 0.0, "stop": "swing", "target": "none"}
+   IS : n= 125 win= 50.4% mean= -0.03% med= +0.60% t=-0.02 PF=1.00 worst= -38.1% MAEmed=  9.8% MAE>33%= 0.8% fund=-0.16%
+   OOS: n= 503 win= 50.3% mean= -0.19% med= +0.11% t=-0.23 PF=0.97 worst= -63.5% MAEmed= 11.0% MAE>33%= 7.4% fund=-0.33% CI95[-1.77%,+1.39%]
+wait3d        {"days": 3, "stop": "none", "target": "pre_close"}
+   IS : n= 126 win= 57.9% mean= -0.04% med= +2.86% t=-0.03 PF=0.99 worst=-105.6% MAEmed=  7.2% MAE>33%= 9.5% fund=-0.08%
+   OOS: n= 510 win= 54.1% mean= -2.96% med= +0.95% t=-2.55 PF=0.66 worst=-268.2% MAEmed=  6.1% MAE>33%=11.2% fund=-0.34% CI95[-5.33%,-0.88%]
+wait_break    {"quiet_h": 24, "lookback": 24, "sell_min": 0.55, "stop": "none", "target": "none"}
+   IS : n= 106 win= 54.7% mean= -0.17% med= +1.90% t=-0.10 PF=0.97 worst= -76.5% MAEmed= 10.3% MAE>33%=13.2% fund=+0.01%
+   OOS: n= 468 win= 60.0% mean= -0.89% med= +2.97% t=-0.82 PF=0.89 worst=-129.2% MAEmed= 11.2% MAE>33%=18.8% fund=-0.51% CI95[-3.05%,+1.21%]
+
+=== Filters on top-5 base configs (ranked IS, shown OOS) ===
+wait3d        {"days": 3, "stop": "pct30", "target": "pre_close"} {"btc_max": 0.0, "fund_min": 0.0, "pump_max": null}
+   IS : n=  44 win= 65.9% mean= +4.98% med= +5.48% t=+2.84 PF=3.37 worst= -30.3% MAEmed=  5.0% MAE>33%= 2.3% fund=+0.18%
+   OOS: n= 162 win= 49.4% mean= -4.59% med= -0.13% t=-2.15 PF=0.56 worst=-181.8% MAEmed=  5.0% MAE>33%= 4.9% fund=+0.04% CI95[-8.99%,-0.81%]
+wait3d        {"days": 3, "stop": "pct30", "target": "pre_close"} {"btc_max": 0.0, "fund_min": 0.0, "pump_max": 100.0}
+   IS : n=  44 win= 65.9% mean= +4.98% med= +5.48% t=+2.84 PF=3.37 worst= -30.3% MAEmed=  5.0% MAE>33%= 2.3% fund=+0.18%
+   OOS: n= 148 win= 50.0% mean= -4.78% med= +0.05% t=-2.13 PF=0.54 worst=-181.8% MAEmed=  5.1% MAE>33%= 4.1% fund=+0.03% CI95[-9.33%,-0.67%]
+wait3d        {"days": 3, "stop": "pct30", "target": "pre_close"} {"btc_max": 0.0, "fund_min": -0.0005, "pump_max": null}
+   IS : n=  50 win= 68.0% mean= +4.56% med= +5.10% t=+2.64 PF=2.86 worst= -30.4% MAEmed=  5.0% MAE>33%= 4.0% fund=+0.15%
+   OOS: n= 178 win= 51.1% mean= -4.18% med= +0.19% t=-2.12 PF=0.58 worst=-181.8% MAEmed=  5.3% MAE>33%= 5.6% fund=+0.04% CI95[-8.26%,-0.45%]
+wait3d        {"days": 3, "stop": "pct30", "target": "pre_close"} {"btc_max": 0.0, "fund_min": -0.0005, "pump_max": 100.0}
+   IS : n=  50 win= 68.0% mean= +4.56% med= +5.10% t=+2.64 PF=2.86 worst= -30.4% MAEmed=  5.0% MAE>33%= 4.0% fund=+0.15%
+   OOS: n= 164 win= 51.8% mean= -4.31% med= +0.25% t=-2.10 PF=0.56 worst=-181.8% MAEmed=  5.6% MAE>33%= 4.9% fund=+0.03% CI95[-8.49%,-0.43%]
+wait3d        {"days": 3, "stop": "pct30", "target": "pre_close"} {"btc_max": 0.0, "fund_min": null, "pump_max": null}
+   IS : n=  67 win= 65.7% mean= +3.07% med= +4.25% t=+1.92 PF=1.89 worst= -30.8% MAEmed=  6.1% MAE>33%= 3.0% fund=-0.04%
+   OOS: n= 264 win= 52.7% mean= -3.37% med= +0.45% t=-2.32 PF=0.63 worst=-181.8% MAEmed=  5.9% MAE>33%= 6.4% fund=-0.37% CI95[-6.39%,-0.65%]
+wait3d        {"days": 3, "stop": "pct30", "target": "pre_close"} {"btc_max": 0.0, "fund_min": null, "pump_max": 100.0}
+   IS : n=  67 win= 65.7% mean= +3.07% med= +4.25% t=+1.92 PF=1.89 worst= -30.8% MAEmed=  6.1% MAE>33%= 3.0% fund=-0.04%
+   OOS: n= 244 win= 52.5% mean= -3.74% med= +0.34% t=-2.50 PF=0.58 worst=-181.8% MAEmed=  5.9% MAE>33%= 6.1% fund=-0.33% CI95[-6.85%,-1.02%]
+wait2d        {"days": 2, "stop": "pct30", "target": "pre_close"} {"btc_max": 0.0, "fund_min": 0.0, "pump_max": null}
+   IS : n=  45 win= 77.8% mean= +3.91% med= +5.99% t=+1.65 PF=1.81 worst= -30.4% MAEmed=  7.3% MAE>33%= 6.7% fund=+0.22%
+   OOS: n= 164 win= 53.0% mean= -2.72% med= +0.51% t=-1.44 PF=0.72 worst=-181.8% MAEmed=  7.4% MAE>33%= 8.5% fund=+0.10% CI95[-6.42%,+0.79%]
+wait2d        {"days": 2, "stop": "pct30", "target": "pre_close"} {"btc_max": 0.0, "fund_min": 0.0, "pump_max": 100.0}
+   IS : n=  45 win= 77.8% mean= +3.91% med= +5.99% t=+1.65 PF=1.81 worst= -30.4% MAEmed=  7.3% MAE>33%= 6.7% fund=+0.22%
+   OOS: n= 151 win= 53.6% mean= -3.02% med= +0.51% t=-1.57 PF=0.68 worst=-181.8% MAEmed=  7.1% MAE>33%= 6.0% fund=+0.09% CI95[-6.79%,+0.52%]
+wait3d        {"days": 3, "stop": "pct30", "target": "pre_close"} {"btc_max": 5.0, "fund_min": 0.0, "pump_max": null}
+   IS : n=  65 win= 60.0% mean= +2.61% med= +3.39% t=+1.56 PF=1.69 worst= -30.3% MAEmed=  5.1% MAE>33%= 1.5% fund=+0.21%
+   OOS: n= 266 win= 50.8% mean= -3.92% med= +0.28% t=-2.20 PF=0.61 worst=-268.2% MAEmed=  5.3% MAE>33%= 7.1% fund=+0.07% CI95[-7.80%,-0.62%]
+wait3d        {"days": 3, "stop": "pct30", "target": "pre_close"} {"btc_max": 5.0, "fund_min": 0.0, "pump_max": 100.0}
+   IS : n=  65 win= 60.0% mean= +2.61% med= +3.39% t=+1.56 PF=1.69 worst= -30.3% MAEmed=  5.1% MAE>33%= 1.5% fund=+0.21%
+   OOS: n= 243 win= 51.0% mean= -4.52% med= +0.30% t=-2.43 PF=0.54 worst=-268.2% MAEmed=  5.2% MAE>33%= 6.2% fund=+0.06% CI95[-8.17%,-1.09%]
+
+=== Baselines (no stop, no target) ===
+immediate     IS : n= 467 win= 57.8% mean= -4.44% med= +3.92% t=-2.53 PF=0.69 worst=-234.1% MAEmed= 19.8% MAE>33%=31.9% fund=-0.25%
+              OOS: n=1645 win= 65.0% mean= -0.81% med=+11.79% t=-0.48 PF=0.95 worst=-1652.2% MAEmed= 20.9% MAE>33%=36.9% fund=-2.25%
+wait1d        IS : n= 164 win= 60.4% mean= -3.20% med= +4.14% t=-1.35 PF=0.72 worst=-162.1% MAEmed= 14.4% MAE>33%=24.4% fund=-0.20%
+              OOS: n= 625 win= 61.4% mean= -0.53% med= +5.59% t=-0.35 PF=0.95 worst=-504.9% MAEmed= 15.4% MAE>33%=26.2% fund=-0.98%
+wait2d        IS : n= 139 win= 61.2% mean= -1.09% med= +2.92% t=-0.58 PF=0.86 worst=-109.6% MAEmed= 13.1% MAE>33%=18.0% fund=-0.30%
+              OOS: n= 543 win= 58.4% mean= -0.45% med= +2.93% t=-0.41 PF=0.95 worst=-141.6% MAEmed= 12.7% MAE>33%=20.8% fund=-0.61%
+wait3d        IS : n= 126 win= 53.2% mean= -1.37% med= +1.15% t=-0.81 PF=0.79 worst=-105.6% MAEmed=  9.9% MAE>33%=10.3% fund=-0.25%
+              OOS: n= 510 win= 54.9% mean= -0.90% med= +2.15% t=-0.87 PF=0.89 worst=-115.6% MAEmed= 10.4% MAE>33%=17.5% fund=-0.40%
+wait4d        IS : n= 118 win= 53.4% mean= -0.61% med= +0.66% t=-0.50 PF=0.88 worst= -63.7% MAEmed=  9.1% MAE>33%= 9.3% fund=-0.08%
+              OOS: n= 489 win= 58.7% mean= -1.51% med= +1.85% t=-1.50 PF=0.79 worst=-132.2% MAEmed=  8.6% MAE>33%=14.5% fund=-0.31%
+wait5d        IS : n= 111 win= 46.8% mean= -1.69% med= -0.30% t=-1.57 PF=0.64 worst= -58.9% MAEmed=  8.3% MAE>33%= 7.2% fund=-0.03%
+              OOS: n= 469 win= 52.5% mean= -0.75% med= +0.49% t=-1.00 PF=0.85 worst=-115.8% MAEmed=  6.2% MAE>33%= 8.7% fund=-0.19%
+
+saved D:\droidCli\lineCon\research\backtest\results_pump30_v1_b0.json (142s)

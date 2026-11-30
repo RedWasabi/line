@@ -6,6 +6,8 @@ import requests
 import logging
 from dotenv import load_dotenv
 
+import paper_trade
+
 # Setup Logging
 logging.basicConfig(
     level=logging.INFO,
@@ -88,7 +90,7 @@ def load_state():
     
     headers = {"Authorization": f"token {GH_PAT}"}
     try:
-        response = requests.get(GIST_API_URL, headers=headers)
+        response = requests.get(GIST_API_URL, headers=headers, timeout=15)
         if response.status_code == 200:
             gist_data = response.json()
             content = gist_data['files']['watchlist.json']['content']
@@ -895,11 +897,19 @@ def process_coin_state(symbol, coin, ticker, metrics, now_ts):
             return None, None
 
     elif prev_layer == "loser_l1":
+        # Legacy layer (loser discovery is disabled): mirror Gainer L1 stagnation on wall-clock time
+        coin.setdefault("last_lp_ts", coin["layer_entered_at"])
+        prev_lp = coin["lp"] if coin.get("lp") is not None else curr_price
         obs_low = min(curr_price, k_low) if k_low else curr_price
-        coin["lp"] = min(coin["lp"] if coin.get("lp") is not None else curr_price, obs_low)
+        coin["lp"] = min(prev_lp, obs_low)
+        if coin["lp"] < prev_lp:
+            coin["last_lp_ts"] = now_ts
         bounce_check = (curr_price - coin["lp"]) / coin["lp"] * 100 if coin["lp"] > 0 else 0.0
         if bounce_check > l1_to_l2_thresh and coin.get("thc", 0) > 0:
-            coin.update({"layer": "loser_l2", "hp": curr_price, "hc": 0})
+            coin.update({"layer": "loser_l2", "hp": curr_price, "hc": 0, "layer_entered_at": now_ts})
+        elif (now_ts - coin["last_lp_ts"]) >= EXPIRY_SECONDS:
+            logger.info(f"Delisted stagnant {symbol} from Loser L1 (no new low in 72h)")
+            return None, None
 
     elif prev_layer == "loser_l2":
         coin["hc"] += 1
@@ -907,9 +917,12 @@ def process_coin_state(symbol, coin, ticker, metrics, now_ts):
         coin["hp"] = max(coin["hp"] if coin.get("hp") is not None else curr_price, obs_high)
         drop_check = (coin["hp"] - curr_price) / coin["hp"] * 100 if coin["hp"] > 0 else 0.0
         if drop_check > L2_RECOVERY_BOUNCE_PCT:
-            coin.update({"layer": "loser_l1", "st": curr_price, "lp": curr_price, "hp": None, "hc": 0})
-        elif coin["hc"] >= DELIST_TICKS_LIMIT:
-            logger.info(f"Delisted {symbol} from Loser L2 (Timeout)")
+            coin.update({
+                "layer": "loser_l1", "st": curr_price, "lp": curr_price, "hp": None, "hc": 0,
+                "layer_entered_at": now_ts, "last_lp_ts": now_ts,
+            })
+        elif (now_ts - coin["layer_entered_at"]) >= EXPIRY_SECONDS:
+            logger.info(f"Delisted {symbol} from Loser L2 (72h Timeout)")
             return None, None
 
     # Evaluate 15-min Flash Bearish Alert trigger (with Multi-Wave 1h EMA-20 Guard)
@@ -1068,7 +1081,7 @@ def build_hourly_sections(report_data, now_ts):
 
 
 def main():
-    logger.info("Starting Multi-Layer Binance Screening Bot (v4.1 - Compact UX & Multi-Wave Guard)...")
+    logger.info("Starting Multi-Layer Binance Screening Bot (v4.2 - Low-Vol Retention & Wall-Clock Loser Expiry)...")
     now_ts = time.time()
 
     # 1. Load existing state
@@ -1103,16 +1116,19 @@ def main():
     if not tickers:
         return
 
-    usdt_tickers = [
+    # Tradable = active order book (bidPrice > 0). Delisted/suspended "ghost" coins are excluded.
+    tradable_tickers = [
         t for t in tickers
         if t['symbol'].endswith('USDT')
-        and float(t['quoteVolume']) >= MIN_VOLUME_USD
         and float(t.get('bidPrice', 0)) > 0
     ]
+    # $1M volume floor gates discovery & reporting only; already-tracked coins keep their
+    # history (added_at/hp/lp) through temporary volume dips and expire via normal timers.
+    usdt_tickers = [t for t in tradable_tickers if float(t['quoteVolume']) >= MIN_VOLUME_USD]
 
     sorted_tickers = sorted(usdt_tickers, key=lambda x: float(x['priceChangePercent']), reverse=True)
     top_gainers = sorted_tickers[:30]
-    ticker_map = {t['symbol']: t for t in usdt_tickers}
+    ticker_map = {t['symbol']: t for t in tradable_tickers}
     metrics_cache = {}
 
     # 3. Add New Coins & Handle Trend Crossovers (Ultimate Reversal & Surge Discovery)
@@ -1178,10 +1194,10 @@ def main():
         if updated_coin is None:
             continue
 
-        if flash_event:
+        if flash_event and flash_event["vol_usd"] >= MIN_VOLUME_USD:
             flash_events.append(flash_event)
 
-        if should_send:
+        if should_send and float(ticker['quoteVolume']) >= MIN_VOLUME_USD:
             final_layer = updated_coin['layer']
             curr_price = float(ticker['lastPrice'])
             vol_usd = float(ticker['quoteVolume'])
@@ -1241,6 +1257,10 @@ def main():
     # 6. Save State
     new_state['_metadata'] = metadata
     save_state(new_state)
+
+    # 7. Paper-trade forward test of the long-hold exhaustion short (no real orders; never raises)
+    if os.environ.get("PAPER_TRADE", "1") == "1":
+        paper_trade.run(now_ts, send_telegram_message, dry_run=DRY_RUN)
     logger.info("Process completed successfully.")
 
 if __name__ == "__main__":

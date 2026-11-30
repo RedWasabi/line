@@ -1,0 +1,51 @@
+pump>=50.0% LIQUID events 516
+
+===== entry=exhausted hold=60d stop=pk20
+  stop distance from entry: median 85%  p90 219%  max 2547%
+  risk-sized 0.5%/trade (cap 5% notional): IS x0.95 MDD 6.0% | OOS x1.09 MDD 9.3% | ALL 2021-26 x1.03 MDD 9.3% CAGR +0.5% worst-trade -0.9%
+  risk-sized 1.0%/trade (cap 5% notional): IS x0.90 MDD 11.8% | OOS x1.17 MDD 18.1% | ALL 2021-26 x1.05 MDD 18.1% CAGR +0.8% worst-trade -1.9%
+  BTC above 50d SMA at entry: IS n=  44 mean= -6.33% med=+15.38% win=59.1% | OOS n= 178 mean=+10.03% med=+27.27% win=70.2%
+  BTC below 50d SMA at entry: IS n=  33 mean= -0.08% med= +7.40% win=57.6% | OOS n= 166 mean= +4.41% med=+26.03% win=67.5%
+  costs x2: IS n=  88 mean= -8.78% med= +5.35% win=53.4% | OOS n= 344 mean= +7.02% med=+26.44% win=68.3%
+  without top-5 symbols: OOS n= 327 mean= +4.35% med=+25.37% win=67.6%
+  by half-year: 2021H1:-13% 2021H2:-18% 2022H1:-8% 2022H2:+1% 2023H1:+34% 2023H2:-16% 2024H1:+1% 2024H2:+5% 2025H1:+15% 2025H2:+16% 2026H1:+2% 2026H2:-0%
+
+===== entry=exhausted hold=60d stop=pk50
+  stop distance from entry: median 131%  p90 299%  max 3209%
+  risk-sized 0.5%/trade (cap 5% notional): IS x0.96 MDD 4.8% | OOS x1.07 MDD 5.6% | ALL 2021-26 x1.03 MDD 6.6% CAGR +0.5% worst-trade -0.9%
+  risk-sized 1.0%/trade (cap 5% notional): IS x0.92 MDD 9.4% | OOS x1.14 MDD 11.0% | ALL 2021-26 x1.05 MDD 13.0% CAGR +0.8% worst-trade -1.8%
+  BTC above 50d SMA at entry: IS n=  44 mean= -7.36% med=+15.38% win=63.6% | OOS n= 178 mean=+11.57% med=+32.21% win=75.8%
+  BTC below 50d SMA at entry: IS n=  33 mean= +2.61% med=+12.71% win=63.6% | OOS n= 166 mean= +2.90% med=+27.41% win=72.3%
+  costs x2: IS n=  88 mean=-10.75% med= +8.21% win=58.0% | OOS n= 344 mean= +7.09% med=+29.75% win=73.5%
+  without top-5 symbols: OOS n= 327 mean= +4.42% med=+27.02% win=73.1%
+  by half-year: 2021H1:-26% 2021H2:-7% 2022H1:-4% 2022H2:+7% 2023H1:+34% 2023H2:-22% 2024H1:+4% 2024H2:+3% 2025H1:+16% 2025H2:+15% 2026H1:+6% 2026H2:-4%
+
+===== entry=exhausted hold=90d stop=pk20
+  stop distance from entry: median 85%  p90 219%  max 2547%
+  risk-sized 0.5%/trade (cap 5% notional): IS x0.93 MDD 7.6% | OOS x1.15 MDD 8.3% | ALL 2021-26 x1.07 MDD 9.4% CAGR +1.1% worst-trade -0.9%
+  risk-sized 1.0%/trade (cap 5% notional): IS x0.86 MDD 14.8% | OOS x1.31 MDD 16.1% | ALL 2021-26 x1.13 MDD 18.3% CAGR +2.0% worst-trade -1.9%
+  BTC above 50d SMA at entry: IS n=  44 mean= -7.67% med=+10.98% win=54.5% | OOS n= 178 mean=+14.85% med=+35.28% win=70.8%
+  BTC below 50d SMA at entry: IS n=  33 mean= -4.38% med= +0.29% win=51.5% | OOS n= 166 mean= +7.23% med=+34.77% win=66.9%
+  costs x2: IS n=  88 mean=-12.52% med= -6.10% win=46.6% | OOS n= 344 mean=+10.87% med=+34.47% win=68.9%
+  without top-5 symbols: OOS n= 323 mean= +8.26% med=+32.88% win=67.8%
+  by half-year: 2021H1:-23% 2021H2:-10% 2022H1:+4% 2022H2:-12% 2023H1:+36% 2023H2:-28% 2024H1:+15% 2024H2:+13% 2025H1:+11% 2025H2:+19% 2026H1:+8% 2026H2:+3%
+
+===== entry=exhausted hold=90d stop=pk50
+  stop distance from entry: median 131%  p90 299%  max 3209%
+  risk-sized 0.5%/trade (cap 5% notional): IS x0.94 MDD 6.7% | OOS x1.11 MDD 6.0% | ALL 2021-26 x1.04 MDD 8.0% CAGR +0.6% worst-trade -0.9%
+  risk-sized 1.0%/trade (cap 5% notional): IS x0.88 MDD 13.1% | OOS x1.22 MDD 11.7% | ALL 2021-26 x1.06 MDD 15.7% CAGR +1.1% worst-trade -1.8%
+  BTC above 50d SMA at entry: IS n=  44 mean=-10.89% med=+15.58% win=61.4% | OOS n= 178 mean=+16.78% med=+39.06% win=77.5%
+  BTC below 50d SMA at entry: IS n=  33 mean= -4.16% med=+19.46% win=60.6% | OOS n= 166 mean= +4.65% med=+35.74% win=69.9%
+  costs x2: IS n=  88 mean=-17.33% med= +8.12% win=53.4% | OOS n= 344 mean=+10.63% med=+36.01% win=73.8%
+  without top-5 symbols: OOS n= 326 mean= +7.96% med=+35.44% win=73.0%
+  by half-year: 2021H1:-41% 2021H2:-2% 2022H1:+11% 2022H2:-4% 2023H1:+36% 2023H2:-40% 2024H1:+20% 2024H2:+11% 2025H1:+9% 2025H2:+18% 2026H1:+11% 2026H2:-1%
+
+===== entry=day1 hold=60d stop=pk20
+  stop distance from entry: median 30%  p90 57%  max 690%
+  risk-sized 0.5%/trade (cap 5% notional): IS x0.95 MDD 8.4% | OOS x1.10 MDD 17.0% | ALL 2021-26 x1.05 MDD 17.0% CAGR +0.8% worst-trade -1.6%
+  risk-sized 1.0%/trade (cap 5% notional): IS x0.90 MDD 16.2% | OOS x1.16 MDD 32.2% | ALL 2021-26 x1.05 MDD 32.2% CAGR +0.8% worst-trade -3.5%
+  BTC above 50d SMA at entry: IS n=  58 mean= -4.39% med=-24.03% win=37.9% | OOS n= 230 mean= -0.29% med=-23.07% win=40.0%
+  BTC below 50d SMA at entry: IS n=  31 mean= +5.67% med=+10.40% win=54.8% | OOS n= 181 mean= +4.06% med=-21.29% win=45.9%
+  costs x2: IS n= 104 mean= -3.92% med=-24.08% win=38.5% | OOS n= 411 mean= +1.32% med=-22.68% win=42.6%
+  without top-5 symbols: OOS n= 392 mean= +0.23% med=-22.84% win=41.6%
+  by half-year: 2021H1:-9% 2021H2:-11% 2022H1:+6% 2022H2:+9% 2023H1:+34% 2023H2:-14% 2024H1:-11% 2024H2:+0% 2025H1:+10% 2025H2:+4% 2026H1:-2% 2026H2:+0%

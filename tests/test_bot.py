@@ -67,6 +67,24 @@ class TestNewsBot(unittest.TestCase):
             with patch.object(bot, "WHALE_ALERT_API_KEY", "dummy"):
                 self.assertIsNone(bot.get_whale_movements())
 
+    def test_fed_feed_url_follows_year(self):
+        self.assertTrue(bot.fed_press_feed_url(2027).endswith("/2027all.xml"))
+        self.assertIn(f"/{bot.time.gmtime().tm_year}all.xml", bot.RSS_FEEDS[0])
+
+    def test_priority_keywords_match_whole_words_only(self):
+        self.assertTrue(bot.is_priority_title("SEC delays ETH ETF decision"))
+        self.assertTrue(bot.is_priority_title("Cryptocurrency market rallies"))
+        self.assertTrue(bot.is_priority_title("Fed holds rates"))
+        self.assertFalse(bot.is_priority_title("Whether the second method works"))
+        self.assertFalse(bot.is_priority_title("Federal security update"))
+
+    def test_whale_alert_error_log_does_not_leak_api_key(self):
+        with patch("requests.get", side_effect=RuntimeError("GET https://x?api_key=SECRET123 failed")), \
+             patch.object(bot, "WHALE_ALERT_API_KEY", "SECRET123"), \
+             self.assertLogs(bot.logger, level="ERROR") as logs:
+            self.assertIsNone(bot.get_whale_movements())
+        self.assertNotIn("SECRET123", "\n".join(logs.output))
+
     def test_get_stablecoin_flow_calculation(self):
         payload = {
             "peggedAssets": [

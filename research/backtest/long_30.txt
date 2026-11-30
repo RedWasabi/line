@@ -1,0 +1,265 @@
+pump>=30.0% LIQUID events: 1464  (funding files: 626)
+
+--- entry=day1 hold=30d stop=none  (delisted exits: 26, stops: 0)
+  IS  short : n= 441 win= 63.5% mean=-11.33% med=+16.36% worst= -930.4% fund= +0.68% CI95[-21.1,-2.6]
+  OOS short : n=1023 win= 72.1% mean= +2.48% med=+23.85% worst=-1799.5% fund= -5.66% CI95[-4.3,+8.4]
+  IS  hedged: n= 441 win= 65.3% mean=-11.69% med=+13.56% worst= -928.0% fund= +0.68% CI95[-21.3,-3.3]
+  OOS hedged: n=1023 win= 72.4% mean= +2.72% med=+22.61% worst=-1785.0% fund= -5.66% CI95[-4.0,+8.5]
+  per year  : 2021: -22.3%(n236) | 2022: +4.9%(n96) | 2023: -2.0%(n109) | 2024: -2.4%(n227) | 2025: +0.5%(n446) | 2026: +8.1%(n350)
+  portfolio f=1%: IS x0.55 MDD 53.2% | OOS x1.11 MDD 42.4% CAGR +3.7% worst-trade -23.6% of equity
+  portfolio f=1% hedged: IS x0.57 MDD 51.0% | OOS x1.18 MDD 39.8% CAGR +6.0% worst-trade -21.1% of equity
+  portfolio f=2%: IS x0.22 MDD 83.9% | OOS x0.87 MDD 73.4% CAGR -4.6% worst-trade -69.9% of equity
+  portfolio f=2% hedged: IS x0.29 MDD 78.8% | OOS x1.11 MDD 68.2% CAGR +3.6% worst-trade -51.1% of equity
+
+--- entry=day1 hold=30d stop=pk20  (delisted exits: 14, stops: 735)
+  IS  short : n= 441 win= 46.3% mean= +0.16% med=-17.75% worst=  -85.8% fund= +0.15% CI95[-2.8,+3.2]
+  OOS short : n=1023 win= 47.1% mean= +1.15% med=-20.38% worst= -164.5% fund= -2.25% CI95[-1.3,+3.7]
+  IS  hedged: n= 441 win= 46.0% mean= -1.55% med= -7.62% worst=  -94.4% fund= +0.15% CI95[-4.4,+1.3]
+  OOS hedged: n=1023 win= 46.9% mean= +0.83% med=-10.15% worst= -173.6% fund= -2.25% CI95[-1.5,+3.3]
+  per year  : 2021: -0.4%(n236) | 2022: +4.3%(n96) | 2023: -2.2%(n109) | 2024: -0.6%(n227) | 2025: +3.8%(n446) | 2026: -1.1%(n350)
+  portfolio f=1%: IS x1.00 MDD 14.4% | OOS x1.10 MDD 14.6% CAGR +3.3% worst-trade -1.6% of equity
+  portfolio f=1% hedged: IS x0.93 MDD 10.5% | OOS x1.07 MDD 16.5% CAGR +2.3% worst-trade -1.6% of equity
+  portfolio f=2%: IS x0.97 MDD 26.9% | OOS x1.15 MDD 27.8% CAGR +5.1% worst-trade -3.2% of equity
+  portfolio f=2% hedged: IS x0.86 MDD 19.9% | OOS x1.10 MDD 31.1% CAGR +3.2% worst-trade -3.3% of equity
+
+--- entry=day1 hold=30d stop=pk50  (delisted exits: 20, stops: 441)
+  IS  short : n= 441 win= 59.9% mean= -0.95% med=+14.22% worst= -127.3% fund= +0.25% CI95[-5.1,+3.1]
+  OOS short : n=1023 win= 60.9% mean= +0.19% med=+16.92% worst= -222.2% fund= -3.21% CI95[-3.0,+3.4]
+  IS  hedged: n= 441 win= 60.1% mean= -2.13% med=+11.83% worst= -139.2% fund= +0.25% CI95[-5.9,+1.8]
+  OOS hedged: n=1023 win= 60.9% mean= -0.02% med=+16.15% worst= -231.3% fund= -3.21% CI95[-3.2,+3.2]
+  per year  : 2021: -4.0%(n236) | 2022: +7.3%(n96) | 2023: -1.6%(n109) | 2024: -1.7%(n227) | 2025: +2.6%(n446) | 2026: -1.6%(n350)
+  portfolio f=1%: IS x0.94 MDD 26.1% | OOS x0.98 MDD 21.8% CAGR -0.8% worst-trade -2.2% of equity
+  portfolio f=1% hedged: IS x0.90 MDD 20.5% | OOS x0.96 MDD 26.8% CAGR -1.4% worst-trade -2.2% of equity
+  portfolio f=2%: IS x0.83 MDD 46.3% | OOS x0.88 MDD 40.1% CAGR -4.4% worst-trade -4.3% of equity
+  portfolio f=2% hedged: IS x0.80 MDD 37.2% | OOS x0.85 MDD 48.0% CAGR -5.4% worst-trade -4.5% of equity
+
+--- entry=day1 hold=30d stop=pk100  (delisted exits: 20, stops: 258)
+  IS  short : n= 441 win= 62.4% mean= -4.92% med=+16.01% worst= -185.5% fund= +0.42% CI95[-10.5,+0.2]
+  OOS short : n=1023 win= 66.7% mean= -2.83% med=+20.61% worst= -305.4% fund= -3.87% CI95[-7.0,+1.3]
+  IS  hedged: n= 441 win= 63.9% mean= -5.69% med=+13.16% worst= -192.2% fund= +0.42% CI95[-10.9,-0.8]
+  OOS hedged: n=1023 win= 67.2% mean= -2.80% med=+19.63% worst= -305.7% fund= -3.87% CI95[-6.9,+1.2]
+  per year  : 2021: -8.6%(n236) | 2022: +5.1%(n96) | 2023: -5.8%(n109) | 2024: -1.2%(n227) | 2025: -0.9%(n446) | 2026: -6.3%(n350)
+  portfolio f=1%: IS x0.77 MDD 36.2% | OOS x0.70 MDD 41.0% CAGR -11.7% worst-trade -3.2% of equity
+  portfolio f=1% hedged: IS x0.77 MDD 29.2% | OOS x0.71 MDD 43.6% CAGR -11.3% worst-trade -3.4% of equity
+  portfolio f=2%: IS x0.55 MDD 61.3% | OOS x0.42 MDD 68.8% CAGR -25.9% worst-trade -6.6% of equity
+  portfolio f=2% hedged: IS x0.57 MDD 51.0% | OOS x0.44 MDD 70.9% CAGR -24.7% worst-trade -7.5% of equity
+
+--- entry=day1 hold=60d stop=none  (delisted exits: 58, stops: 0)
+  IS  short : n= 441 win= 66.2% mean= -7.93% med=+18.92% worst= -838.9% fund= +2.03% CI95[-18.5,+1.3]
+  OOS short : n=1022 win= 76.1% mean= -0.78% med=+31.56% worst=-5818.5% fund= -7.39% CI95[-16.6,+11.8]
+  IS  hedged: n= 441 win= 67.8% mean= -6.51% med=+20.03% worst= -838.2% fund= +2.03% CI95[-16.0,+2.2]
+  OOS hedged: n=1022 win= 76.8% mean= -1.43% med=+29.39% worst=-5813.1% fund= -7.39% CI95[-17.3,+10.9]
+  per year  : 2021: -21.8%(n236) | 2022: +18.2%(n96) | 2023: -0.8%(n109) | 2024: +10.9%(n227) | 2025: -11.5%(n446) | 2026: +5.3%(n349)
+  portfolio f=1%: IS x0.56 MDD 69.1% | OOS x0.00 MDD 100.0% CAGR -100.0% worst-trade -22.6% of equity
+  portfolio f=1% hedged: IS x0.72 MDD 51.2% | OOS x0.00 MDD 100.0% CAGR -100.0% worst-trade -21.3% of equity
+  portfolio f=2%: IS x0.12 MDD 98.4% | OOS x0.00 MDD 100.0% CAGR -100.0% worst-trade -80.8% of equity
+  portfolio f=2% hedged: IS x0.52 MDD 88.0% | OOS x0.00 MDD 100.0% CAGR -100.0% worst-trade -68.9% of equity
+
+--- entry=day1 hold=60d stop=pk20  (delisted exits: 35, stops: 809)
+  IS  short : n= 441 win= 40.4% mean= +0.04% med=-21.33% worst=  -85.8% fund= +0.38% CI95[-3.4,+3.4]
+  OOS short : n=1022 win= 43.5% mean= +2.11% med=-21.64% worst= -164.5% fund= -2.44% CI95[-0.4,+4.7]
+  IS  hedged: n= 441 win= 42.4% mean= -1.68% med=-12.48% worst=  -94.4% fund= +0.38% CI95[-4.8,+1.5]
+  OOS hedged: n=1022 win= 43.8% mean= +1.29% med=-17.27% worst= -173.6% fund= -2.44% CI95[-1.1,+3.8]
+  per year  : 2021: -1.2%(n236) | 2022: +6.6%(n96) | 2023: -3.2%(n109) | 2024: +0.8%(n227) | 2025: +4.8%(n446) | 2026: -0.5%(n349)
+  portfolio f=1%: IS x0.98 MDD 18.8% | OOS x1.20 MDD 17.0% CAGR +6.3% worst-trade -1.6% of equity
+  portfolio f=1% hedged: IS x0.92 MDD 17.4% | OOS x1.10 MDD 28.6% CAGR +3.3% worst-trade -1.6% of equity
+  portfolio f=2%: IS x0.92 MDD 34.8% | OOS x1.33 MDD 32.1% CAGR +10.3% worst-trade -3.1% of equity
+  portfolio f=2% hedged: IS x0.84 MDD 31.4% | OOS x1.12 MDD 50.7% CAGR +4.0% worst-trade -3.2% of equity
+
+--- entry=day1 hold=60d stop=pk50  (delisted exits: 45, stops: 514)
+  IS  short : n= 441 win= 57.1% mean= -0.32% med=+15.43% worst= -178.6% fund= +0.71% CI95[-5.0,+4.3]
+  OOS short : n=1022 win= 59.2% mean= +2.09% med=+20.10% worst= -222.2% fund= -3.45% CI95[-1.3,+5.8]
+  IS  hedged: n= 441 win= 57.8% mean= -0.61% med=+14.88% worst= -187.4% fund= +0.71% CI95[-4.8,+3.7]
+  OOS hedged: n=1022 win= 58.6% mean= +1.29% med=+16.45% worst= -231.3% fund= -3.45% CI95[-2.1,+4.7]
+  per year  : 2021: -4.4%(n236) | 2022: +11.4%(n96) | 2023: -1.7%(n109) | 2024: +1.2%(n227) | 2025: +5.1%(n446) | 2026: -1.2%(n349)
+  portfolio f=1%: IS x0.94 MDD 32.4% | OOS x1.15 MDD 27.2% CAGR +4.8% worst-trade -2.2% of equity
+  portfolio f=1% hedged: IS x0.96 MDD 24.2% | OOS x1.04 MDD 42.1% CAGR +1.5% worst-trade -2.2% of equity
+  portfolio f=2%: IS x0.79 MDD 56.2% | OOS x1.13 MDD 49.4% CAGR +4.3% worst-trade -4.2% of equity
+  portfolio f=2% hedged: IS x0.88 MDD 43.1% | OOS x0.91 MDD 69.4% CAGR -3.3% worst-trade -4.6% of equity
+
+--- entry=day1 hold=60d stop=pk100  (delisted exits: 49, stops: 312)
+  IS  short : n= 441 win= 62.8% mean= -4.08% med=+17.79% worst= -185.5% fund= +1.15% CI95[-10.2,+1.9]
+  OOS short : n=1022 win= 68.0% mean= +0.34% med=+27.25% worst= -305.4% fund= -4.20% CI95[-4.0,+4.8]
+  IS  hedged: n= 441 win= 64.9% mean= -3.85% med=+19.53% worst= -195.8% fund= +1.15% CI95[-9.5,+1.8]
+  OOS hedged: n=1022 win= 68.0% mean= -0.17% med=+24.07% worst= -305.7% fund= -4.20% CI95[-4.5,+4.2]
+  per year  : 2021: -9.9%(n236) | 2022: +9.5%(n96) | 2023: -3.5%(n109) | 2024: +3.9%(n227) | 2025: +2.2%(n446) | 2026: -4.3%(n349)
+  portfolio f=1%: IS x0.76 MDD 47.6% | OOS x0.92 MDD 39.8% CAGR -2.9% worst-trade -3.2% of equity
+  portfolio f=1% hedged: IS x0.82 MDD 37.0% | OOS x0.85 MDD 53.9% CAGR -5.5% worst-trade -3.4% of equity
+  portfolio f=2%: IS x0.46 MDD 76.7% | OOS x0.66 MDD 67.5% CAGR -13.3% worst-trade -6.6% of equity
+  portfolio f=2% hedged: IS x0.63 MDD 61.6% | OOS x0.52 MDD 82.2% CAGR -20.3% worst-trade -7.7% of equity
+
+--- entry=day1 hold=90d stop=none  (delisted exits: 90, stops: 0)
+  IS  short : n= 441 win= 61.7% mean=-19.29% med=+19.26% worst=-1145.6% fund= +3.35% CI95[-33.4,-7.0]
+  OOS short : n=1023 win= 78.6% mean= -5.87% med=+40.14% worst=-13888.0% fund= -7.93% CI95[-40.2,+17.2]
+  IS  hedged: n= 441 win= 68.3% mean=-12.94% med=+21.95% worst=-1101.9% fund= +3.35% CI95[-26.1,-1.7]
+  OOS hedged: n=1023 win= 77.5% mean= -7.02% med=+35.36% worst=-13873.5% fund= -7.93% CI95[-41.5,+16.2]
+  per year  : 2021: -38.7%(n236) | 2022: +18.0%(n96) | 2023: -10.1%(n109) | 2024: +20.4%(n227) | 2025: -41.3%(n446) | 2026: +22.2%(n350)
+  portfolio f=1%: IS x0.00 MDD 100.0% | OOS x0.00 MDD 100.0% CAGR -100.0% worst-trade -22.3% of equity
+  portfolio f=1% hedged: IS x0.00 MDD 100.0% | OOS x0.00 MDD 100.0% CAGR -100.0% worst-trade -17.4% of equity
+  portfolio f=2%: IS x0.00 MDD 100.0% | OOS x0.00 MDD 100.0% CAGR -100.0% worst-trade -205.1% of equity
+  portfolio f=2% hedged: IS x0.00 MDD 100.0% | OOS x0.00 MDD 100.0% CAGR -100.0% worst-trade -253.0% of equity
+
+--- entry=day1 hold=90d stop=pk20  (delisted exits: 46, stops: 866)
+  IS  short : n= 441 win= 33.3% mean= -3.61% med=-22.10% worst=  -85.8% fund= +0.67% CI95[-7.1,-0.2]
+  OOS short : n=1023 win= 41.3% mean= +2.34% med=-22.06% worst= -164.5% fund= -2.48% CI95[-0.5,+5.3]
+  IS  hedged: n= 441 win= 40.4% mean= -1.57% med=-16.23% worst=  -94.4% fund= +0.67% CI95[-4.9,+1.7]
+  OOS hedged: n=1023 win= 41.5% mean= +1.06% med=-18.42% worst= -173.6% fund= -2.48% CI95[-1.6,+3.9]
+  per year  : 2021: -5.0%(n236) | 2022: +5.1%(n96) | 2023: -8.3%(n109) | 2024: +2.1%(n227) | 2025: +4.1%(n446) | 2026: +0.3%(n350)
+  portfolio f=1%: IS x0.83 MDD 23.1% | OOS x1.21 MDD 22.1% CAGR +6.8% worst-trade -1.6% of equity
+  portfolio f=1% hedged: IS x0.92 MDD 20.7% | OOS x1.04 MDD 39.8% CAGR +1.2% worst-trade -1.6% of equity
+  portfolio f=2%: IS x0.65 MDD 42.6% | OOS x1.33 MDD 40.1% CAGR +10.4% worst-trade -3.1% of equity
+  portfolio f=2% hedged: IS x0.84 MDD 36.5% | OOS x0.89 MDD 67.9% CAGR -3.8% worst-trade -3.2% of equity
+
+--- entry=day1 hold=90d stop=pk50  (delisted exits: 65, stops: 565)
+  IS  short : n= 441 win= 49.4% mean= -4.85% med= -1.54% worst= -178.6% fund= +1.25% CI95[-9.7,+0.3]
+  OOS short : n=1023 win= 57.7% mean= +2.97% med=+22.87% worst= -222.2% fund= -3.49% CI95[-0.8,+6.9]
+  IS  hedged: n= 441 win= 55.6% mean= -0.36% med=+11.38% worst= -187.4% fund= +1.25% CI95[-4.8,+4.3]
+  OOS hedged: n=1023 win= 55.9% mean= +1.67% med=+15.94% worst= -231.3% fund= -3.49% CI95[-2.1,+5.5]
+  per year  : 2021: -8.9%(n236) | 2022: +8.7%(n96) | 2023: -7.9%(n109) | 2024: +4.8%(n227) | 2025: +3.6%(n446) | 2026: +1.0%(n350)
+  portfolio f=1%: IS x0.76 MDD 35.5% | OOS x1.21 MDD 30.6% CAGR +6.9% worst-trade -2.2% of equity
+  portfolio f=1% hedged: IS x0.96 MDD 28.1% | OOS x1.00 MDD 53.2% CAGR +0.0% worst-trade -2.2% of equity
+  portfolio f=2%: IS x0.50 MDD 61.6% | OOS x1.19 MDD 54.6% CAGR +6.2% worst-trade -4.3% of equity
+  portfolio f=2% hedged: IS x0.86 MDD 49.3% | OOS x0.60 MDD 85.2% CAGR -16.3% worst-trade -4.4% of equity
+
+--- entry=day1 hold=90d stop=pk100  (delisted exits: 71, stops: 348)
+  IS  short : n= 441 win= 56.7% mean= -9.22% med=+10.98% worst= -252.3% fund= +1.87% CI95[-15.7,-2.6]
+  OOS short : n=1023 win= 67.6% mean= +2.41% med=+33.57% worst= -308.0% fund= -4.30% CI95[-2.3,+7.1]
+  IS  hedged: n= 441 win= 63.9% mean= -3.79% med=+19.70% worst= -239.5% fund= +1.87% CI95[-9.7,+2.3]
+  OOS hedged: n=1023 win= 66.2% mean= +1.19% med=+27.31% worst= -321.4% fund= -4.30% CI95[-3.5,+5.9]
+  per year  : 2021: -13.9%(n236) | 2022: +6.0%(n96) | 2023: -12.4%(n109) | 2024: +11.2%(n227) | 2025: +1.3%(n446) | 2026: -1.8%(n350)
+  portfolio f=1%: IS x0.58 MDD 54.5% | OOS x1.05 MDD 42.8% CAGR +1.6% worst-trade -3.1% of equity
+  portfolio f=1% hedged: IS x0.80 MDD 44.8% | OOS x0.83 MDD 65.6% CAGR -6.3% worst-trade -3.4% of equity
+  portfolio f=2%: IS x0.24 MDD 86.8% | OOS x0.73 MDD 75.0% CAGR -10.2% worst-trade -6.5% of equity
+  portfolio f=2% hedged: IS x0.58 MDD 72.4% | OOS x0.17 MDD 96.3% CAGR -45.9% worst-trade -7.9% of equity
+
+--- entry=exhausted hold=30d stop=none  (delisted exits: 22, stops: 0)
+  IS  short : n= 333 win= 63.1% mean= -3.52% med=+12.71% worst= -899.2% fund= +0.92% CI95[-12.1,+3.9]
+  OOS short : n= 836 win= 72.5% mean= +5.88% med=+19.15% worst=-1666.2% fund= -3.67% CI95[-0.4,+11.2]
+  IS  hedged: n= 333 win= 67.3% mean= -3.12% med=+11.91% worst= -902.5% fund= +0.92% CI95[-11.4,+4.1]
+  OOS hedged: n= 836 win= 71.8% mean= +5.22% med=+18.09% worst=-1660.1% fund= -3.67% CI95[-1.2,+10.4]
+  per year  : 2021: -12.0%(n173) | 2022: +9.3%(n75) | 2023: +2.5%(n85) | 2024: +3.7%(n164) | 2025: +11.0%(n363) | 2026: +1.0%(n309)
+  portfolio f=1%: IS x0.86 MDD 33.0% | OOS x1.52 MDD 29.8% CAGR +15.6% worst-trade -19.1% of equity
+  portfolio f=1% hedged: IS x0.89 MDD 27.7% | OOS x1.47 MDD 24.8% CAGR +14.1% worst-trade -18.9% of equity
+  portfolio f=2%: IS x0.67 MDD 58.8% | OOS x2.02 MDD 55.9% CAGR +27.3% worst-trade -45.0% of equity
+  portfolio f=2% hedged: IS x0.76 MDD 50.2% | OOS x1.93 MDD 47.4% CAGR +25.3% worst-trade -43.8% of equity
+
+--- entry=exhausted hold=30d stop=pk20  (delisted exits: 16, stops: 243)
+  IS  short : n= 333 win= 61.0% mean= +0.59% med=+11.56% worst=  -98.5% fund= +0.73% CI95[-3.4,+4.5]
+  OOS short : n= 836 win= 66.6% mean= +2.56% med=+17.09% worst= -493.7% fund= -2.53% CI95[-1.1,+6.2]
+  IS  hedged: n= 333 win= 64.0% mean= +0.57% med=+10.83% worst=  -97.8% fund= +0.73% CI95[-3.3,+4.4]
+  OOS hedged: n= 836 win= 65.7% mean= +1.84% med=+15.51% worst= -493.7% fund= -2.53% CI95[-2.0,+5.4]
+  per year  : 2021: -1.6%(n173) | 2022: +5.2%(n75) | 2023: +1.0%(n85) | 2024: +4.5%(n164) | 2025: +9.0%(n363) | 2026: -6.0%(n309)
+  portfolio f=1%: IS x1.01 MDD 14.8% | OOS x1.20 MDD 25.3% CAGR +6.4% worst-trade -5.3% of equity
+  portfolio f=1% hedged: IS x1.01 MDD 11.0% | OOS x1.13 MDD 29.3% CAGR +4.4% worst-trade -5.3% of equity
+  portfolio f=2%: IS x0.99 MDD 27.9% | OOS x1.34 MDD 45.4% CAGR +10.6% worst-trade -11.5% of equity
+  portfolio f=2% hedged: IS x1.02 MDD 20.9% | OOS x1.21 MDD 51.4% CAGR +6.7% worst-trade -11.6% of equity
+
+--- entry=exhausted hold=30d stop=pk50  (delisted exits: 18, stops: 133)
+  IS  short : n= 333 win= 62.8% mean= -0.37% med=+12.68% worst= -132.5% fund= +0.77% CI95[-5.2,+4.3]
+  OOS short : n= 836 win= 70.2% mean= +2.36% med=+17.67% worst= -641.7% fund= -3.06% CI95[-2.0,+6.4]
+  IS  hedged: n= 333 win= 66.4% mean= +0.09% med=+11.62% worst= -140.5% fund= +0.77% CI95[-4.3,+4.3]
+  OOS hedged: n= 836 win= 69.4% mean= +1.55% med=+16.59% worst= -642.1% fund= -3.06% CI95[-2.8,+5.7]
+  per year  : 2021: -3.1%(n173) | 2022: +5.1%(n75) | 2023: +0.3%(n85) | 2024: +4.5%(n164) | 2025: +7.8%(n363) | 2026: -5.2%(n309)
+  portfolio f=1%: IS x0.97 MDD 18.3% | OOS x1.17 MDD 24.5% CAGR +5.6% worst-trade -7.0% of equity
+  portfolio f=1% hedged: IS x1.00 MDD 11.9% | OOS x1.10 MDD 30.1% CAGR +3.2% worst-trade -7.3% of equity
+  portfolio f=2%: IS x0.91 MDD 34.1% | OOS x1.28 MDD 44.4% CAGR +8.8% worst-trade -15.6% of equity
+  portfolio f=2% hedged: IS x0.98 MDD 22.6% | OOS x1.11 MDD 53.0% CAGR +3.7% worst-trade -16.8% of equity
+
+--- entry=exhausted hold=30d stop=pk100  (delisted exits: 19, stops: 85)
+  IS  short : n= 333 win= 62.8% mean= -2.29% med=+12.68% worst= -210.4% fund= +0.82% CI95[-8.1,+3.3]
+  OOS short : n= 836 win= 70.8% mean= -1.09% med=+18.55% worst= -663.4% fund= -3.26% CI95[-6.5,+4.1]
+  IS  hedged: n= 333 win= 66.7% mean= -1.92% med=+11.62% worst= -218.8% fund= +0.82% CI95[-7.4,+3.2]
+  OOS hedged: n= 836 win= 70.1% mean= -1.87% med=+16.91% worst= -663.8% fund= -3.26% CI95[-7.1,+3.2]
+  per year  : 2021: -6.4%(n173) | 2022: +6.7%(n75) | 2023: -1.9%(n85) | 2024: +2.3%(n164) | 2025: +6.2%(n363) | 2026: -11.5%(n309)
+  portfolio f=1%: IS x0.90 MDD 24.0% | OOS x0.86 MDD 38.0% CAGR -5.1% worst-trade -7.4% of equity
+  portfolio f=1% hedged: IS x0.93 MDD 17.2% | OOS x0.81 MDD 43.8% CAGR -7.0% worst-trade -7.6% of equity
+  portfolio f=2%: IS x0.78 MDD 43.8% | OOS x0.65 MDD 63.9% CAGR -13.7% worst-trade -16.5% of equity
+  portfolio f=2% hedged: IS x0.85 MDD 32.0% | OOS x0.58 MDD 70.9% CAGR -17.1% worst-trade -17.8% of equity
+
+--- entry=exhausted hold=60d stop=none  (delisted exits: 56, stops: 0)
+  IS  short : n= 333 win= 64.3% mean= -7.76% med=+14.31% worst= -912.2% fund= +2.09% CI95[-18.3,+2.3]
+  OOS short : n= 840 win= 76.0% mean=+10.41% med=+27.18% worst=-2674.4% fund= -4.47% CI95[-0.0,+18.4]
+  IS  hedged: n= 333 win= 69.1% mean= -4.19% med=+17.55% worst= -916.0% fund= +2.09% CI95[-13.8,+4.7]
+  OOS hedged: n= 840 win= 76.0% mean= +8.83% med=+25.56% worst=-2698.4% fund= -4.47% CI95[-1.7,+16.8]
+  per year  : 2021: -19.2%(n173) | 2022: +10.1%(n75) | 2023: -0.2%(n85) | 2024: +13.6%(n164) | 2025: +10.7%(n363) | 2026: +8.4%(n313)
+  portfolio f=1%: IS x0.68 MDD 56.4% | OOS x2.12 MDD 51.3% CAGR +29.6% worst-trade -21.8% of equity
+  portfolio f=1% hedged: IS x0.84 MDD 44.1% | OOS x1.91 MDD 52.6% CAGR +25.0% worst-trade -23.9% of equity
+  portfolio f=2%: IS x0.29 MDD 94.5% | OOS x3.38 MDD 99.4% CAGR +52.2% worst-trade -63.7% of equity
+  portfolio f=2% hedged: IS x0.66 MDD 72.6% | OOS x3.03 MDD 94.5% CAGR +46.4% worst-trade -56.9% of equity
+
+--- entry=exhausted hold=60d stop=pk20  (delisted exits: 46, stops: 326)
+  IS  short : n= 333 win= 58.6% mean= -1.33% med=+10.52% worst= -129.4% fund= +1.22% CI95[-6.2,+3.5]
+  OOS short : n= 840 win= 65.5% mean= +5.00% med=+21.95% worst= -493.7% fund= -2.66% CI95[+0.9,+9.3]
+  IS  hedged: n= 333 win= 58.6% mean= +0.47% med=+12.38% worst= -112.7% fund= +1.22% CI95[-4.0,+4.7]
+  OOS hedged: n= 840 win= 64.4% mean= +3.63% med=+19.42% worst= -493.7% fund= -2.66% CI95[-0.5,+7.6]
+  per year  : 2021: -3.5%(n173) | 2022: +6.0%(n75) | 2023: -3.4%(n85) | 2024: +5.7%(n164) | 2025: +11.5%(n363) | 2026: -3.0%(n313)
+  portfolio f=1%: IS x0.93 MDD 21.7% | OOS x1.43 MDD 24.0% CAGR +13.1% worst-trade -5.2% of equity
+  portfolio f=1% hedged: IS x1.01 MDD 18.3% | OOS x1.28 MDD 37.8% CAGR +8.9% worst-trade -5.2% of equity
+  portfolio f=2%: IS x0.81 MDD 40.5% | OOS x1.81 MDD 44.9% CAGR +22.6% worst-trade -11.1% of equity
+  portfolio f=2% hedged: IS x0.99 MDD 32.9% | OOS x1.46 MDD 62.2% CAGR +13.8% worst-trade -11.1% of equity
+
+--- entry=exhausted hold=60d stop=pk50  (delisted exits: 49, stops: 192)
+  IS  short : n= 333 win= 62.5% mean= -1.77% med=+12.71% worst= -182.0% fund= +1.49% CI95[-7.8,+4.0]
+  OOS short : n= 840 win= 70.8% mean= +5.46% med=+25.00% worst= -641.7% fund= -3.29% CI95[+0.6,+10.5]
+  IS  hedged: n= 333 win= 66.7% mean= +0.79% med=+17.13% worst= -191.2% fund= +1.49% CI95[-4.4,+5.9]
+  OOS hedged: n= 840 win= 70.1% mean= +3.87% med=+22.61% worst= -642.1% fund= -3.29% CI95[-0.9,+8.6]
+  per year  : 2021: -4.4%(n173) | 2022: +6.3%(n75) | 2023: -3.5%(n85) | 2024: +6.7%(n164) | 2025: +11.5%(n363) | 2026: -2.3%(n313)
+  portfolio f=1%: IS x0.90 MDD 27.8% | OOS x1.48 MDD 24.9% CAGR +14.4% worst-trade -7.1% of equity
+  portfolio f=1% hedged: IS x1.01 MDD 20.7% | OOS x1.28 MDD 38.6% CAGR +8.9% worst-trade -7.9% of equity
+  portfolio f=2%: IS x0.75 MDD 50.7% | OOS x1.91 MDD 45.1% CAGR +25.0% worst-trade -15.7% of equity
+  portfolio f=2% hedged: IS x1.00 MDD 38.0% | OOS x1.41 MDD 63.6% CAGR +12.4% worst-trade -20.3% of equity
+
+--- entry=exhausted hold=60d stop=pk100  (delisted exits: 52, stops: 119)
+  IS  short : n= 333 win= 63.4% mean= -4.27% med=+13.23% worst= -219.9% fund= +1.62% CI95[-11.3,+2.5]
+  OOS short : n= 840 win= 72.6% mean= +2.57% med=+25.38% worst= -663.4% fund= -3.54% CI95[-3.3,+8.4]
+  IS  hedged: n= 333 win= 68.5% mean= -1.62% med=+17.15% worst= -233.3% fund= +1.62% CI95[-8.0,+4.7]
+  OOS hedged: n= 840 win= 72.1% mean= +0.97% med=+23.73% worst= -663.8% fund= -3.54% CI95[-4.8,+6.8]
+  per year  : 2021: -8.6%(n173) | 2022: +7.2%(n75) | 2023: -5.5%(n85) | 2024: +7.4%(n164) | 2025: +10.3%(n363) | 2026: -8.9%(n313)
+  portfolio f=1%: IS x0.81 MDD 37.1% | OOS x1.12 MDD 38.8% CAGR +4.0% worst-trade -7.4% of equity
+  portfolio f=1% hedged: IS x0.93 MDD 28.5% | OOS x0.97 MDD 52.1% CAGR -0.9% worst-trade -8.4% of equity
+  portfolio f=2%: IS x0.57 MDD 65.7% | OOS x1.02 MDD 65.7% CAGR +0.6% worst-trade -16.9% of equity
+  portfolio f=2% hedged: IS x0.83 MDD 50.5% | OOS x0.75 MDD 79.3% CAGR -9.2% worst-trade -22.3% of equity
+
+--- entry=exhausted hold=90d stop=none  (delisted exits: 82, stops: 0)
+  IS  short : n= 333 win= 60.1% mean=-18.57% med=+17.08% worst=-1118.4% fund= +3.42% CI95[-32.7,-5.5]
+  OOS short : n= 840 win= 78.9% mean=-17.75% med=+36.62% worst=-26315.7% fund= -4.90% CI95[-88.5,+22.9]
+  IS  hedged: n= 333 win= 67.0% mean=-10.57% med=+21.21% worst=-1071.4% fund= +3.42% CI95[-23.4,+1.2]
+  OOS hedged: n= 840 win= 78.0% mean=-20.51% med=+33.87% worst=-26307.6% fund= -4.90% CI95[-90.9,+20.3]
+  per year  : 2021: -35.5%(n173) | 2022: +10.3%(n75) | 2023: -9.6%(n85) | 2024: +28.1%(n164) | 2025: -68.2%(n363) | 2026: +16.7%(n313)
+  portfolio f=1%: IS x0.37 MDD 85.8% | OOS x0.00 MDD 100.0% CAGR -100.0% worst-trade -8.3% of equity
+  portfolio f=1% hedged: IS x0.57 MDD 78.6% | OOS x0.00 MDD 100.0% CAGR -100.0% worst-trade -8.6% of equity
+  portfolio f=2%: IS x0.00 MDD 100.0% | OOS x0.00 MDD 100.0% CAGR -100.0% worst-trade -17.7% of equity
+  portfolio f=2% hedged: IS x0.00 MDD 100.0% | OOS x0.00 MDD 100.0% CAGR -100.0% worst-trade -18.8% of equity
+
+--- entry=exhausted hold=90d stop=pk20  (delisted exits: 64, stops: 390)
+  IS  short : n= 333 win= 47.1% mean= -7.36% med= -5.66% worst= -129.4% fund= +1.70% CI95[-12.4,-1.9]
+  OOS short : n= 840 win= 64.3% mean= +6.78% med=+29.49% worst= -493.7% fund= -2.55% CI95[+2.2,+11.1]
+  IS  hedged: n= 333 win= 52.0% mean= -1.09% med= +3.19% worst= -112.7% fund= +1.70% CI95[-5.6,+3.6]
+  OOS hedged: n= 840 win= 62.4% mean= +4.52% med=+22.32% worst= -493.7% fund= -2.55% CI95[+0.0,+8.8]
+  per year  : 2021: -11.1%(n173) | 2022: +5.1%(n75) | 2023: -10.8%(n85) | 2024: +10.2%(n164) | 2025: +11.3%(n363) | 2026: -0.3%(n313)
+  portfolio f=1%: IS x0.74 MDD 32.7% | OOS x1.63 MDD 22.9% CAGR +18.2% worst-trade -5.2% of equity
+  portfolio f=1% hedged: IS x0.95 MDD 27.3% | OOS x1.32 MDD 45.4% CAGR +10.1% worst-trade -5.2% of equity
+  portfolio f=2%: IS x0.49 MDD 56.3% | OOS x2.28 MDD 41.9% CAGR +32.7% worst-trade -11.0% of equity
+  portfolio f=2% hedged: IS x0.87 MDD 47.8% | OOS x1.39 MDD 72.6% CAGR +12.0% worst-trade -11.2% of equity
+
+--- entry=exhausted hold=90d stop=pk50  (delisted exits: 69, stops: 235)
+  IS  short : n= 333 win= 55.6% mean= -6.71% med=+13.20% worst= -186.0% fund= +2.23% CI95[-13.2,+0.3]
+  OOS short : n= 840 win= 71.2% mean= +8.01% med=+33.01% worst= -641.7% fund= -3.15% CI95[+3.0,+13.1]
+  IS  hedged: n= 333 win= 62.8% mean= +0.25% med=+19.62% worst= -191.2% fund= +2.23% CI95[-5.5,+6.0]
+  OOS hedged: n= 840 win= 69.4% mean= +5.41% med=+27.51% worst= -642.1% fund= -3.15% CI95[+0.3,+10.4]
+  per year  : 2021: -9.9%(n173) | 2022: +5.7%(n75) | 2023: -11.3%(n85) | 2024: +15.5%(n164) | 2025: +10.2%(n363) | 2026: +1.6%(n313)
+  portfolio f=1%: IS x0.74 MDD 35.8% | OOS x1.77 MDD 27.2% CAGR +21.8% worst-trade -7.1% of equity
+  portfolio f=1% hedged: IS x0.99 MDD 30.7% | OOS x1.37 MDD 46.0% CAGR +11.5% worst-trade -8.4% of equity
+  portfolio f=2%: IS x0.46 MDD 62.0% | OOS x2.65 MDD 47.8% CAGR +39.9% worst-trade -15.8% of equity
+  portfolio f=2% hedged: IS x0.93 MDD 53.6% | OOS x1.38 MDD 74.1% CAGR +11.7% worst-trade -22.3% of equity
+
+--- entry=exhausted hold=90d stop=pk100  (delisted exits: 73, stops: 150)
+  IS  short : n= 333 win= 58.6% mean=-10.18% med=+15.67% worst= -286.4% fund= +2.48% CI95[-18.3,-1.8]
+  OOS short : n= 840 win= 74.0% mean= +5.05% med=+33.96% worst= -663.4% fund= -3.56% CI95[-1.2,+11.2]
+  IS  hedged: n= 333 win= 66.1% mean= -2.44% med=+21.14% worst= -247.8% fund= +2.48% CI95[-9.5,+4.8]
+  OOS hedged: n= 840 win= 72.4% mean= +2.42% med=+29.77% worst= -663.8% fund= -3.56% CI95[-3.8,+8.6]
+  per year  : 2021: -13.8%(n173) | 2022: +5.4%(n75) | 2023: -16.6%(n85) | 2024: +16.8%(n164) | 2025: +9.1%(n363) | 2026: -5.8%(n313)
+  portfolio f=1%: IS x0.64 MDD 43.2% | OOS x1.34 MDD 40.7% CAGR +10.5% worst-trade -7.5% of equity
+  portfolio f=1% hedged: IS x0.89 MDD 35.2% | OOS x1.01 MDD 60.5% CAGR +0.3% worst-trade -9.0% of equity
+  portfolio f=2%: IS x0.31 MDD 76.9% | OOS x1.40 MDD 67.6% CAGR +12.3% worst-trade -17.1% of equity
+  portfolio f=2% hedged: IS x0.74 MDD 62.4% | OOS x0.61 MDD 88.4% CAGR -15.5% worst-trade -24.9% of equity

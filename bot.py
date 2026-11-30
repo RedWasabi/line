@@ -30,8 +30,15 @@ HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; CryptoIntelBot/2.16)"}
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
 DRY_RUN_OUT_FILE = os.environ.get("DRY_RUN_OUT_FILE", "")
 
+def fed_press_feed_url(year=None):
+    """Returns the Fed press-release RSS URL for the given (default: current UTC) year."""
+    if year is None:
+        year = time.gmtime().tm_year
+    return f"https://www.federalreserve.gov/newsevents/press/all/{year}all.xml"
+
+
 RSS_FEEDS = [
-    "https://www.federalreserve.gov/newsevents/press/all/2026all.xml", 
+    fed_press_feed_url(),
     "https://www.bls.gov/feed/bls_latest.rss",                        
     "https://www.coindesk.com/arc/outboundfeeds/rss/",                
     "https://cointelegraph.com/rss",                                  
@@ -86,11 +93,12 @@ def get_whale_movements(limit=5):
         
     # Free tier: last 1 hour, min $500k
     start_time = int(time.time()) - 3600
-    url = f"https://api.whale-alert.io/v1/transactions?api_key={WHALE_ALERT_API_KEY}&min_value=500000&start={start_time}"
-    
+    url = "https://api.whale-alert.io/v1/transactions"
+    params = {"api_key": WHALE_ALERT_API_KEY, "min_value": 500000, "start": start_time}
+
     try:
         logger.info("Fetching whale movements from Whale Alert...")
-        response = requests.get(url, timeout=10)
+        response = requests.get(url, params=params, timeout=10)
         if response.status_code == 200:
             transactions = response.json().get("transactions", [])
             moves = []
@@ -104,8 +112,10 @@ def get_whale_movements(limit=5):
                 # Format: $1.2M BTC (exchange -> wallet)
                 moves.append(f"${amount_usd/1e6:.1f}M {symbol} ({from_addr} -> {to_addr})")
             return moves
+        logger.error(f"Whale Alert API Error: {response.status_code}")
     except Exception as e:
-        logger.error(f"Error fetching Whale Alert: {e}")
+        # Log only the exception type: request exceptions embed the full URL (incl. api_key)
+        logger.error(f"Error fetching Whale Alert: {type(e).__name__}")
     return None
 
 def _clean_summary(raw_html, max_len=MAX_SUMMARY_CHARS):
@@ -117,10 +127,23 @@ def _clean_summary(raw_html, max_len=MAX_SUMMARY_CHARS):
     return text
 
 
+PRIORITY_KEYWORDS = ["crypto", "bitcoin", "btc", "ethereum", "eth", "stablecoin", "etf", "sec", "fed", "inflation", "liquidity"]
+# Whole-word match (prefix allowed for "crypto*", "stablecoin*") so "eth" no longer hits "whether"
+# and "sec" no longer hits "second"/"security".
+_PRIORITY_RE = re.compile(
+    r"\b(?:crypto\w*|stablecoins?|bitcoin|btc|ethereum|eth|etfs?|sec|fed|inflation|liquidity)\b",
+    re.IGNORECASE,
+)
+
+
+def is_priority_title(title):
+    """Returns True if the headline contains a high-signal macro/crypto keyword as a whole word."""
+    return bool(_PRIORITY_RE.search(title or ""))
+
+
 def get_aggregated_news(urls, limit=LIMIT_PER_SOURCE):
     """Scrapes news from multiple RSS URLs with timeout protection and priority tagging."""
     all_news = []
-    crypto_keywords = ["crypto", "bitcoin", "btc", "ethereum", "eth", "stablecoin", "etf", "sec", "fed", "inflation", "liquidity"]
 
     for url in urls:
         try:
@@ -137,7 +160,7 @@ def get_aggregated_news(urls, limit=LIMIT_PER_SOURCE):
                 summary = _clean_summary(entry.get("summary", ""))
 
                 # Check for high-signal keywords to boost analytical depth
-                is_priority = any(kw in title.lower() for kw in crypto_keywords)
+                is_priority = is_priority_title(title)
                 priority_tag = "[🔥 HIGH PRIORITY]" if is_priority else ""
 
                 if title and not any(n['raw_title'] == title for n in all_news):
@@ -403,7 +426,7 @@ def send_telegram_message(text):
     return success
 
 def main():
-    logger.info("Starting Crypto Intelligence Bot (v2.16 - Quantitative Intelligence Upgrade)...")
+    logger.info("Starting Crypto Intelligence Bot (v2.17 - Year-Aware Fed Feed & Safe Logging)...")
     
     # 1. Fetch RSS feeds
     news_items = get_aggregated_news(RSS_FEEDS, limit=LIMIT_PER_SOURCE)

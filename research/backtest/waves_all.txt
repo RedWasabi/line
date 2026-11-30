@@ -1,0 +1,32 @@
+pump>=30.0%, pump-day vol>=$1M, pre-pump 7d avg>=$0M: 2112 events with full 7d hourly window
+
+[1] Waves within 7d after signal (pullback>=10.0% then new high +2.0%)
+  0 wave(s)   :  910 events (43.1%)  median max-extension above signal high    0.0%
+  1 wave(s)   :  457 events (21.6%)  median max-extension above signal high   12.7%
+  2 wave(s)   :  297 events (14.1%)  median max-extension above signal high   27.9%
+  3+ wave(s)  :  448 events (21.2%)  median max-extension above signal high   77.2%
+
+[2] Naive short after first 10.0% pullback + close<1hEMA20 (IS): n=464
+  new wave above entry-peak within 72h: 37.1%
+  trade mean -4.06%  median +2.86%
+  when a new wave came: mean -20.43%, median adverse move 30.0%
+
+[2] Naive short after first 10.0% pullback + close<1hEMA20 (OOS): n=1620
+  new wave above entry-peak within 72h: 33.1%
+  trade mean -1.03%  median +8.32%
+  when a new wave came: mean -24.15%, median adverse move 41.4%
+
+[3] Feature terciles (cuts from IS): new-wave rate / mean net  |  IS  ->  OOS
+  pullback_pct     cuts[  13.108,  17.205] IS:  50%/ -4.5%(n154)  39%/ -5.7%(n155)  22%/ -2.0%(n155)  OOS:  49%/ -4.3%(n344)  38%/ -2.2%(n376)  25%/ +0.7%(n900)  
+  hours_since_peak cuts[   7.000,  12.000] IS:  36%/ -0.6%(n126)  45%/ -6.8%(n164)  31%/ -3.9%(n174)  OOS:  33%/ -0.0%(n592)  34%/ -1.1%(n472)  32%/ -2.0%(n556)  
+  retention        cuts[   0.595,   0.779] IS:  30%/ -2.2%(n154)  41%/ -3.8%(n155)  40%/ -6.1%(n155)  OOS:  25%/ -0.9%(n773)  38%/ +0.3%(n424)  43%/ -2.6%(n423)  
+  vol_decay        cuts[   0.756,   1.233] IS:  31%/ -2.5%(n154)  45%/ -4.9%(n155)  35%/ -4.8%(n155)  OOS:  34%/ +0.1%(n455)  34%/ -4.1%(n390)  32%/ -0.1%(n775)  
+  sell6            cuts[   0.504,   0.519] IS:  34%/ -6.6%(n154)  39%/ +0.5%(n155)  38%/ -6.1%(n155)  OOS:  38%/ -1.1%(n802)  31%/ -1.6%(n570)  24%/ +0.5%(n248)  
+  funding24        cuts[  -0.001,   0.001] IS:  26%/ -0.2%(n154)  45%/ -3.4%(n155)  40%/ -8.5%(n155)  OOS:  28%/ -3.6%(n572)  37%/ +0.7%(n422)  35%/ +0.1%(n626)  
+  higher_lows      cuts[   0.000,   1.000] IS: -  40%/ -4.2%(n299)  32%/ -3.7%(n165)  OOS: -  34%/ -0.1%(n966)  32%/ -2.4%(n654)  
+  ema20_gt_ema50   cuts[   1.000,   1.000] IS:   0%/+14.0%(n5) -  37%/ -4.3%(n459)  OOS:  33%/ -3.2%(n18) -  33%/ -1.0%(n1602)  
+  atr_compress     cuts[   0.993,   1.146] IS:  33%/ -3.0%(n154)  43%/ -2.1%(n155)  35%/ -7.1%(n155)  OOS:  33%/ +0.9%(n429)  34%/ -3.1%(n456)  33%/ -0.8%(n735)  
+  btc7d            cuts[  -2.966,   3.783] IS:  44%/ -1.2%(n154)  35%/ -7.5%(n155)  33%/ -3.5%(n155)  OOS:  33%/ +0.6%(n485)  33%/ -0.6%(n721)  33%/ -3.7%(n414)  
+  pump_pct         cuts[  34.023,  42.763] IS:  39%/ -3.5%(n154)  41%/ -3.7%(n155)  31%/ -4.9%(n155)  OOS:  36%/ -2.9%(n393)  34%/ -3.8%(n493)  31%/ +1.8%(n734)  
+  rsi              cuts[  50.147,  52.278] IS:  42%/ -4.5%(n154)  34%/ -4.7%(n155)  35%/ -3.0%(n155)  OOS:  30%/ -0.7%(n677)  33%/ -1.0%(n524)  38%/ -1.6%(n419)  
+  listing_age_d    cuts[  75.000, 281.000] IS:  39%/ -8.8%(n154)  45%/ -5.9%(n154)  28%/ +2.5%(n156)  OOS:  36%/ +1.5%(n335)  35%/ -2.5%(n497)  30%/ -1.2%(n788)  

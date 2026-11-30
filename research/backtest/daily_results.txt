@@ -1,0 +1,220 @@
+
+##### pump>=30.0%  events=2124
+wait=1d hold= 7d stop=None  liq2x=23.3% liq3x=35.4% liq5x=51.2%
+   IS : n= 467 win= 58.0% mean= -4.19% med= +4.77% t=-2.39 PF=0.70 worst=-235.4% MAEmed= 19.8% MAE>33%=31.9% fund=+0.00%
+   OOS: n=1645 win= 66.8% mean= +1.43% med=+13.53% t=+0.87 PF=1.09 worst=-1603.2% MAEmed= 20.9% MAE>33%=36.9% fund=+0.00% CI95[-1.99%,+4.32%]
+wait=1d hold= 7d stop=0.0  liq2x=10.2% liq3x=20.5% liq5x=36.7%
+   IS : n= 467 win= 21.0% mean= -0.96% med= -3.29% t=-1.56 PF=0.82 worst= -57.6% MAEmed= 14.0% MAE>33%=14.8% fund=+0.00%
+   OOS: n=1645 win= 24.5% mean= +0.27% med= -3.67% t=+0.58 PF=1.04 worst= -78.0% MAEmed= 14.3% MAE>33%=22.4% fund=+0.00% CI95[-0.66%,+1.14%]
+wait=1d hold= 7d stop=20.0  liq2x=14.4% liq3x=30.5% liq5x=51.2%
+   IS : n= 467 win= 51.6% mean= -1.68% med= +1.58% t=-1.57 PF=0.85 worst= -58.5% MAEmed= 19.8% MAE>33%=25.5% fund=+0.00%
+   OOS: n=1645 win= 54.1% mean= +1.22% med= +5.64% t=+1.67 PF=1.10 worst=-113.5% MAEmed= 20.9% MAE>33%=32.5% fund=+0.00% CI95[-0.10%,+2.61%]
+wait=1d hold=14d stop=None  liq2x=29.4% liq3x=41.6% liq5x=57.6%
+   IS : n= 467 win= 61.5% mean= -4.75% med= +9.16% t=-1.76 PF=0.73 worst=-582.7% MAEmed= 22.9% MAE>33%=38.8% fund=+0.00%
+   OOS: n=1634 win= 69.8% mean= +3.14% med=+17.47% t=+1.39 PF=1.18 worst=-2607.9% MAEmed= 25.3% MAE>33%=42.9% fund=+0.00% CI95[-1.45%,+7.07%]
+wait=1d hold=14d stop=0.0  liq2x=10.9% liq3x=21.7% liq5x=38.6%
+   IS : n= 467 win= 18.2% mean= -1.16% med= -3.43% t=-1.73 PF=0.79 worst= -57.6% MAEmed= 14.2% MAE>33%=15.6% fund=+0.00%
+   OOS: n=1634 win= 22.0% mean= +0.31% med= -3.99% t=+0.61 PF=1.05 worst= -92.7% MAEmed= 15.0% MAE>33%=23.7% fund=+0.00% CI95[-0.65%,+1.34%]
+wait=1d hold=14d stop=20.0  liq2x=17.2% liq3x=34.9% liq5x=57.6%
+   IS : n= 467 win= 48.8% mean= -1.44% med= -1.77% t=-1.16 PF=0.89 worst= -68.2% MAEmed= 22.3% MAE>33%=30.0% fund=+0.00%
+   OOS: n=1634 win= 51.5% mean= +1.03% med= +2.77% t=+1.26 PF=1.07 worst=-131.1% MAEmed= 24.3% MAE>33%=37.0% fund=+0.00% CI95[-0.55%,+2.64%]
+wait=1d hold=30d stop=None  liq2x=37.2% liq3x=49.0% liq5x=63.7%
+   IS : n= 467 win= 63.0% mean=-13.05% med=+14.61% t=-2.80 PF=0.58 worst=-1036.7% MAEmed= 30.3% MAE>33%=47.3% fund=+0.00%
+   OOS: n=1606 win= 73.0% mean= +3.72% med=+24.22% t=+1.33 PF=1.16 worst=-2607.9% MAEmed= 33.2% MAE>33%=50.1% fund=+0.00% CI95[-2.20%,+8.80%]
+wait=1d hold=30d stop=0.0  liq2x=11.3% liq3x=22.7% liq5x=40.3%
+   IS : n= 467 win= 15.4% mean= -1.40% med= -4.11% t=-1.82 PF=0.78 worst= -57.6% MAEmed= 14.7% MAE>33%=16.9% fund=+0.00%
+   OOS: n=1606 win= 19.7% mean= +0.81% med= -4.31% t=+1.42 PF=1.11 worst= -92.7% MAEmed= 15.5% MAE>33%=24.7% fund=+0.00% CI95[-0.29%,+1.90%]
+wait=1d hold=30d stop=20.0  liq2x=19.6% liq3x=39.3% liq5x=63.7%
+   IS : n= 467 win= 45.6% mean= -0.72% med=-20.79% t=-0.49 PF=0.95 worst= -72.7% MAEmed= 25.8% MAE>33%=35.1% fund=+0.00%
+   OOS: n=1606 win= 47.1% mean= +1.91% med=-20.56% t=+2.05 PF=1.12 worst=-131.1% MAEmed= 27.6% MAE>33%=41.3% fund=+0.00% CI95[+0.11%,+3.75%]
+wait=1d hold=60d stop=None  liq2x=43.2% liq3x=54.6% liq5x=68.7%
+   IS : n= 467 win= 64.5% mean=-14.29% med=+18.03% t=-2.73 PF=0.62 worst=-859.0% MAEmed= 37.2% MAE>33%=54.6% fund=+0.00%
+   OOS: n=1545 win= 78.0% mean= -0.34% med=+32.87% t=-0.06 PF=0.99 worst=-5639.8% MAEmed= 39.9% MAE>33%=55.0% fund=+0.00% CI95[-13.72%,+10.78%]
+wait=1d hold=60d stop=0.0  liq2x=11.6% liq3x=23.2% liq5x=41.5%
+   IS : n= 467 win= 12.6% mean= -1.51% med= -4.51% t=-1.78 PF=0.77 worst= -57.6% MAEmed= 15.2% MAE>33%=17.3% fund=+0.00%
+   OOS: n=1545 win= 17.9% mean= +1.30% med= -4.54% t=+2.02 PF=1.18 worst=-113.6% MAEmed= 16.0% MAE>33%=25.2% fund=+0.00% CI95[+0.07%,+2.55%]
+wait=1d hold=60d stop=20.0  liq2x=21.6% liq3x=42.9% liq5x=68.7%
+   IS : n= 467 win= 39.6% mean= -1.18% med=-22.18% t=-0.70 PF=0.93 worst= -72.7% MAEmed= 29.0% MAE>33%=39.8% fund=+0.00%
+   OOS: n=1545 win= 42.8% mean= +2.37% med=-21.80% t=+2.26 PF=1.14 worst=-131.1% MAEmed= 29.9% MAE>33%=44.7% fund=+0.00% CI95[+0.39%,+4.44%]
+wait=3d hold= 7d stop=None  liq2x=17.9% liq3x=24.9% liq5x=41.5%
+   IS : n= 139 win= 58.3% mean= -0.49% med= +5.02% t=-0.24 PF=0.94 worst=-111.2% MAEmed= 15.5% MAE>33%=20.1% fund=+0.00%
+   OOS: n= 543 win= 59.7% mean= -1.36% med= +4.63% t=-0.98 PF=0.88 worst=-223.7% MAEmed= 14.4% MAE>33%=26.2% fund=+0.00% CI95[-4.19%,+1.44%]
+wait=3d hold= 7d stop=0.0  liq2x=13.6% liq3x=21.1% liq5x=39.7%
+   IS : n= 139 win= 53.2% mean= -1.00% med= +2.28% t=-0.62 PF=0.88 worst= -55.5% MAEmed= 15.2% MAE>33%=15.1% fund=+0.00%
+   OOS: n= 543 win= 54.0% mean= -0.94% med= +2.57% t=-0.87 PF=0.90 worst=-110.7% MAEmed= 14.2% MAE>33%=22.7% fund=+0.00% CI95[-3.03%,+1.22%]
+wait=3d hold= 7d stop=20.0  liq2x=16.7% liq3x=24.8% liq5x=41.5%
+   IS : n= 139 win= 56.8% mean= -1.37% med= +4.16% t=-0.71 PF=0.85 worst= -83.1% MAEmed= 15.5% MAE>33%=20.1% fund=+0.00%
+   OOS: n= 543 win= 58.4% mean= -1.68% med= +4.08% t=-1.33 PF=0.85 worst=-146.7% MAEmed= 14.4% MAE>33%=26.0% fund=+0.00% CI95[-4.10%,+0.84%]
+wait=3d hold=14d stop=None  liq2x=24.4% liq3x=33.7% liq5x=48.9%
+   IS : n= 139 win= 60.4% mean= -2.12% med= +5.65% t=-0.76 PF=0.82 worst=-152.9% MAEmed= 19.8% MAE>33%=30.2% fund=+0.00%
+   OOS: n= 538 win= 63.9% mean= +1.38% med=+10.46% t=+0.70 PF=1.11 worst=-476.7% MAEmed= 19.5% MAE>33%=34.6% fund=+0.00% CI95[-2.61%,+5.01%]
+wait=3d hold=14d stop=0.0  liq2x=17.1% liq3x=27.5% liq5x=46.1%
+   IS : n= 139 win= 48.2% mean= -2.56% med= -2.83% t=-1.33 PF=0.77 worst= -55.5% MAEmed= 17.9% MAE>33%=21.6% fund=+0.00%
+   OOS: n= 538 win= 54.3% mean= +0.46% med= +4.59% t=+0.36 PF=1.04 worst=-183.9% MAEmed= 18.2% MAE>33%=29.0% fund=+0.00% CI95[-2.00%,+2.79%]
+wait=3d hold=14d stop=20.0  liq2x=22.6% liq3x=33.5% liq5x=48.9%
+   IS : n= 139 win= 56.8% mean= -2.62% med= +4.28% t=-1.13 PF=0.78 worst= -83.1% MAEmed= 19.8% MAE>33%=30.2% fund=+0.00%
+   OOS: n= 538 win= 61.3% mean= +0.22% med= +8.99% t=+0.15 PF=1.02 worst=-183.9% MAEmed= 19.5% MAE>33%=34.4% fund=+0.00% CI95[-2.69%,+3.08%]
+wait=3d hold=30d stop=None  liq2x=32.5% liq3x=41.9% liq5x=57.4%
+   IS : n= 139 win= 66.2% mean=-14.86% med=+10.98% t=-1.77 PF=0.49 worst=-841.4% MAEmed= 26.7% MAE>33%=41.7% fund=+0.00%
+   OOS: n= 525 win= 68.8% mean= +5.09% med=+16.66% t=+1.96 PF=1.33 worst=-390.3% MAEmed= 25.4% MAE>33%=41.9% fund=+0.00% CI95[-0.14%,+10.16%]
+wait=3d hold=30d stop=0.0  liq2x=21.1% liq3x=33.1% liq5x=54.1%
+   IS : n= 139 win= 46.8% mean= -2.57% med= -6.79% t=-1.08 PF=0.81 worst= -72.4% MAEmed= 20.8% MAE>33%=27.3% fund=+0.00%
+   OOS: n= 525 win= 52.4% mean= +2.22% med= +3.20% t=+1.39 PF=1.17 worst=-277.5% MAEmed= 22.3% MAE>33%=34.7% fund=+0.00% CI95[-1.10%,+5.24%]
+wait=3d hold=30d stop=20.0  liq2x=29.5% liq3x=41.6% liq5x=57.4%
+   IS : n= 139 win= 63.3% mean= -1.06% med=+10.61% t=-0.36 PF=0.93 worst= -88.7% MAEmed= 26.7% MAE>33%=41.7% fund=+0.00%
+   OOS: n= 525 win= 62.9% mean= +2.13% med=+13.65% t=+1.09 PF=1.13 worst=-352.9% MAEmed= 25.4% MAE>33%=41.5% fund=+0.00% CI95[-1.89%,+5.86%]
+wait=3d hold=60d stop=None  liq2x=39.4% liq3x=48.7% liq5x=64.2%
+   IS : n= 139 win= 60.4% mean=-24.86% med= +9.89% t=-2.22 PF=0.43 worst=-866.6% MAEmed= 35.5% MAE>33%=51.8% fund=+0.00%
+   OOS: n= 506 win= 74.9% mean=+11.46% med=+24.87% t=+1.93 PF=1.66 worst=-2628.0% MAEmed= 30.6% MAE>33%=47.8% fund=+0.00% CI95[-2.21%,+20.77%]
+wait=3d hold=60d stop=0.0  liq2x=24.3% liq3x=38.1% liq5x=60.8%
+   IS : n= 139 win= 36.0% mean= -3.49% med=-14.93% t=-1.28 PF=0.78 worst= -72.4% MAEmed= 24.1% MAE>33%=32.4% fund=+0.00%
+   OOS: n= 506 win= 49.8% mean= +4.42% med= -0.19% t=+2.33 PF=1.29 worst=-277.5% MAEmed= 26.5% MAE>33%=39.7% fund=+0.00% CI95[+0.65%,+7.91%]
+wait=3d hold=60d stop=20.0  liq2x=35.8% liq3x=48.5% liq5x=64.2%
+   IS : n= 139 win= 51.8% mean= -3.47% med= +4.40% t=-0.97 PF=0.83 worst= -88.7% MAEmed= 35.5% MAE>33%=51.8% fund=+0.00%
+   OOS: n= 506 win= 61.1% mean= +4.27% med=+18.32% t=+1.82 PF=1.22 worst=-352.9% MAEmed= 30.6% MAE>33%=47.6% fund=+0.00% CI95[-0.51%,+8.78%]
+wait=7d hold= 7d stop=None  liq2x=11.5% liq3x=19.0% liq5x=32.1%
+   IS : n= 106 win= 56.6% mean= -2.86% med= +1.99% t=-1.28 PF=0.66 worst=-136.4% MAEmed= 12.5% MAE>33%=15.1% fund=+0.00%
+   OOS: n= 452 win= 55.5% mean= -1.37% med= +2.62% t=-0.99 PF=0.85 worst=-235.5% MAEmed= 12.4% MAE>33%=19.9% fund=+0.00% CI95[-4.20%,+1.19%]
+wait=7d hold= 7d stop=0.0  liq2x= 9.5% liq3x=17.4% liq5x=31.9%
+   IS : n= 106 win= 53.8% mean= -1.46% med= +1.10% t=-0.91 PF=0.78 worst= -63.8% MAEmed= 12.5% MAE>33%=12.3% fund=+0.00%
+   OOS: n= 452 win= 52.7% mean= -1.20% med= +1.29% t=-1.13 PF=0.85 worst=-162.2% MAEmed= 12.4% MAE>33%=18.6% fund=+0.00% CI95[-3.35%,+0.84%]
+wait=7d hold= 7d stop=20.0  liq2x=10.8% liq3x=18.8% liq5x=32.1%
+   IS : n= 106 win= 54.7% mean= -2.40% med= +1.27% t=-1.30 PF=0.69 worst= -79.6% MAEmed= 12.5% MAE>33%=14.2% fund=+0.00%
+   OOS: n= 452 win= 54.6% mean= -1.92% med= +2.36% t=-1.53 PF=0.79 worst=-214.5% MAEmed= 12.4% MAE>33%=19.9% fund=+0.00% CI95[-4.50%,+0.40%]
+wait=7d hold=14d stop=None  liq2x=17.6% liq3x=27.3% liq5x=43.7%
+   IS : n= 106 win= 51.9% mean=-10.87% med= +0.82% t=-1.65 PF=0.38 worst=-614.9% MAEmed= 18.9% MAE>33%=27.4% fund=+0.00%
+   OOS: n= 450 win= 61.6% mean= +1.69% med= +5.35% t=+0.99 PF=1.17 worst=-240.5% MAEmed= 17.1% MAE>33%=27.3% fund=+0.00% CI95[-1.98%,+5.02%]
+wait=7d hold=14d stop=0.0  liq2x=13.8% liq3x=23.7% liq5x=43.2%
+   IS : n= 106 win= 47.2% mean= -3.34% med= -0.55% t=-1.69 PF=0.64 worst= -67.1% MAEmed= 18.9% MAE>33%=22.6% fund=+0.00%
+   OOS: n= 450 win= 54.9% mean= +0.13% med= +3.28% t=+0.09 PF=1.01 worst=-213.5% MAEmed= 16.6% MAE>33%=24.0% fund=+0.00% CI95[-2.58%,+2.82%]
+wait=7d hold=14d stop=20.0  liq2x=16.7% liq3x=27.2% liq5x=43.7%
+   IS : n= 106 win= 50.0% mean= -3.41% med= +0.09% t=-1.57 PF=0.65 worst= -79.6% MAEmed= 18.9% MAE>33%=26.4% fund=+0.00%
+   OOS: n= 450 win= 59.1% mean= -0.07% med= +4.45% t=-0.04 PF=0.99 worst=-276.2% MAEmed= 17.1% MAE>33%=27.3% fund=+0.00% CI95[-3.34%,+2.93%]
+wait=7d hold=30d stop=None  liq2x=26.3% liq3x=37.6% liq5x=53.6%
+   IS : n= 106 win= 59.4% mean=-26.42% med= +7.57% t=-2.05 PF=0.34 worst=-945.0% MAEmed= 26.8% MAE>33%=42.5% fund=+0.00%
+   OOS: n= 437 win= 68.9% mean= +7.28% med=+15.01% t=+3.04 PF=1.62 worst=-382.4% MAEmed= 20.8% MAE>33%=36.4% fund=+0.00% CI95[+2.34%,+11.82%]
+wait=7d hold=30d stop=0.0  liq2x=19.0% liq3x=32.2% liq5x=53.0%
+   IS : n= 106 win= 50.0% mean= -2.60% med= +0.99% t=-0.86 PF=0.82 worst= -79.9% MAEmed= 25.4% MAE>33%=34.0% fund=+0.00%
+   OOS: n= 437 win= 58.8% mean= +4.41% med= +9.98% t=+2.64 PF=1.38 worst=-213.5% MAEmed= 20.5% MAE>33%=31.8% fund=+0.00% CI95[+1.12%,+7.61%]
+wait=7d hold=30d stop=20.0  liq2x=24.5% liq3x=37.2% liq5x=53.6%
+   IS : n= 106 win= 57.5% mean= -2.33% med= +5.59% t=-0.65 PF=0.85 worst=-115.8% MAEmed= 26.8% MAE>33%=41.5% fund=+0.00%
+   OOS: n= 437 win= 65.0% mean= +3.67% med=+13.54% t=+1.84 PF=1.27 worst=-276.2% MAEmed= 20.8% MAE>33%=36.2% fund=+0.00% CI95[-0.20%,+7.56%]
+wait=7d hold=60d stop=None  liq2x=35.0% liq3x=46.3% liq5x=61.5%
+   IS : n= 106 win= 58.5% mean=-41.24% med= +9.49% t=-2.41 PF=0.27 worst=-1355.4% MAEmed= 35.0% MAE>33%=52.8% fund=+0.00%
+   OOS: n= 419 win= 73.5% mean=+14.87% med=+25.24% t=+4.12 PF=2.20 worst=-980.5% MAEmed= 26.6% MAE>33%=44.6% fund=+0.00% CI95[+7.48%,+20.96%]
+wait=7d hold=60d stop=0.0  liq2x=24.8% liq3x=39.8% liq5x=60.8%
+   IS : n= 106 win= 46.2% mean= -4.30% med= -6.50% t=-1.31 PF=0.74 worst= -79.9% MAEmed= 28.4% MAE>33%=42.5% fund=+0.00%
+   OOS: n= 419 win= 56.3% mean= +6.55% med=+12.33% t=+3.19 PF=1.46 worst=-213.5% MAEmed= 24.1% MAE>33%=39.1% fund=+0.00% CI95[+2.35%,+10.51%]
+wait=7d hold=60d stop=20.0  liq2x=32.4% liq3x=45.9% liq5x=61.5%
+   IS : n= 106 win= 54.7% mean= -6.84% med= +8.48% t=-1.64 PF=0.68 worst=-115.8% MAEmed= 34.3% MAE>33%=51.9% fund=+0.00%
+   OOS: n= 419 win= 64.0% mean= +6.12% med=+18.55% t=+2.50 PF=1.35 worst=-276.2% MAEmed= 26.6% MAE>33%=44.4% fund=+0.00% CI95[+1.44%,+10.95%]
+
+##### pump>=50.0%  events=736
+wait=1d hold= 7d stop=None  liq2x=28.9% liq3x=42.8% liq5x=57.3%
+   IS : n= 110 win= 64.5% mean= -0.08% med=+13.40% t=-0.02 PF=0.99 worst=-176.3% MAEmed= 21.0% MAE>33%=39.1% fund=+0.00%
+   OOS: n= 619 win= 72.7% mean= +6.18% med=+21.51% t=+1.79 PF=1.37 worst=-1603.2% MAEmed= 26.3% MAE>33%=43.8% fund=+0.00% CI95[-1.17%,+12.15%]
+wait=1d hold= 7d stop=0.0  liq2x=15.9% liq3x=29.6% liq5x=46.5%
+   IS : n= 110 win= 30.0% mean= +1.47% med= -3.26% t=+0.83 PF=1.24 worst= -32.3% MAEmed= 16.4% MAE>33%=22.7% fund=+0.00%
+   OOS: n= 619 win= 24.4% mean= +0.93% med= -4.87% t=+1.03 PF=1.12 worst= -78.0% MAEmed= 18.3% MAE>33%=31.2% fund=+0.00% CI95[-0.89%,+2.72%]
+wait=1d hold= 7d stop=20.0  liq2x=20.4% liq3x=38.3% liq5x=57.3%
+   IS : n= 110 win= 54.5% mean= +0.61% med= +7.74% t=+0.22 PF=1.05 worst= -58.5% MAEmed= 21.0% MAE>33%=30.9% fund=+0.00%
+   OOS: n= 619 win= 53.2% mean= +2.63% med= +6.83% t=+1.89 PF=1.19 worst=-113.5% MAEmed= 25.8% MAE>33%=40.1% fund=+0.00% CI95[-0.02%,+5.27%]
+wait=1d hold=14d stop=None  liq2x=33.1% liq3x=47.4% liq5x=61.2%
+   IS : n= 110 win= 70.0% mean= +2.12% med=+15.87% t=+0.43 PF=1.13 worst=-266.9% MAEmed= 23.0% MAE>33%=40.0% fund=+0.00%
+   OOS: n= 612 win= 76.5% mean=+12.89% med=+27.38% t=+5.09 PF=1.90 worst=-587.2% MAEmed= 32.3% MAE>33%=49.0% fund=+0.00% CI95[+7.80%,+17.72%]
+wait=1d hold=14d stop=0.0  liq2x=16.6% liq3x=30.3% liq5x=47.8%
+   IS : n= 110 win= 28.2% mean= +2.01% med= -3.26% t=+1.04 PF=1.31 worst= -32.3% MAEmed= 16.9% MAE>33%=22.7% fund=+0.00%
+   OOS: n= 612 win= 22.9% mean= +1.05% med= -5.25% t=+1.06 PF=1.13 worst= -92.7% MAEmed= 18.9% MAE>33%=32.0% fund=+0.00% CI95[-0.82%,+2.91%]
+wait=1d hold=14d stop=20.0  liq2x=23.0% liq3x=41.3% liq5x=61.2%
+   IS : n= 110 win= 53.6% mean= +2.02% med= +7.06% t=+0.66 PF=1.15 worst= -58.7% MAEmed= 23.0% MAE>33%=31.8% fund=+0.00%
+   OOS: n= 612 win= 50.3% mean= +2.26% med= +1.16% t=+1.46 PF=1.14 worst=-131.1% MAEmed= 28.6% MAE>33%=43.5% fund=+0.00% CI95[-0.74%,+5.25%]
+wait=1d hold=30d stop=None  liq2x=40.1% liq3x=53.2% liq5x=66.1%
+   IS : n= 110 win= 68.2% mean= -4.38% med=+20.75% t=-0.60 PF=0.83 worst=-314.7% MAEmed= 33.7% MAE>33%=50.9% fund=+0.00%
+   OOS: n= 601 win= 78.9% mean=+13.40% med=+33.26% t=+3.15 PF=1.66 worst=-1461.1% MAEmed= 37.0% MAE>33%=53.9% fund=+0.00% CI95[+4.34%,+21.04%]
+wait=1d hold=30d stop=0.0  liq2x=17.7% liq3x=31.8% liq5x=50.1%
+   IS : n= 110 win= 22.7% mean= -0.06% med= -5.17% t=-0.03 PF=0.99 worst= -43.9% MAEmed= 19.4% MAE>33%=27.3% fund=+0.00%
+   OOS: n= 601 win= 21.3% mean= +1.85% med= -5.53% t=+1.69 PF=1.22 worst= -92.7% MAEmed= 20.1% MAE>33%=32.9% fund=+0.00% CI95[-0.25%,+4.09%]
+wait=1d hold=30d stop=20.0  liq2x=25.9% liq3x=45.4% liq5x=66.1%
+   IS : n= 110 win= 47.3% mean= -0.56% med=-20.67% t=-0.16 PF=0.97 worst= -72.7% MAEmed= 26.9% MAE>33%=40.0% fund=+0.00%
+   OOS: n= 601 win= 46.3% mean= +3.34% med=-21.65% t=+1.94 PF=1.19 worst=-131.1% MAEmed= 31.5% MAE>33%=46.9% fund=+0.00% CI95[+0.05%,+6.75%]
+wait=1d hold=60d stop=None  liq2x=44.1% liq3x=58.1% liq5x=70.4%
+   IS : n= 110 win= 67.3% mean= -2.85% med=+18.57% t=-0.39 PF=0.89 worst=-378.6% MAEmed= 40.4% MAE>33%=59.1% fund=+0.00%
+   OOS: n= 568 win= 83.6% mean=+16.87% med=+43.74% t=+2.60 PF=1.66 worst=-2127.3% MAEmed= 42.9% MAE>33%=58.1% fund=+0.00% CI95[+3.21%,+28.23%]
+wait=1d hold=60d stop=0.0  liq2x=18.3% liq3x=33.2% liq5x=51.8%
+   IS : n= 110 win= 18.2% mean= -1.71% med= -5.70% t=-0.84 PF=0.80 worst= -43.9% MAEmed= 20.5% MAE>33%=28.2% fund=+0.00%
+   OOS: n= 568 win= 19.5% mean= +1.77% med= -5.77% t=+1.44 PF=1.20 worst=-113.6% MAEmed= 21.0% MAE>33%=34.3% fund=+0.00% CI95[-0.63%,+4.14%]
+wait=1d hold=60d stop=20.0  liq2x=27.4% liq3x=49.0% liq5x=70.4%
+   IS : n= 110 win= 39.1% mean= -3.89% med=-22.70% t=-1.06 PF=0.80 worst= -72.7% MAEmed= 30.6% MAE>33%=47.3% fund=+0.00%
+   OOS: n= 568 win= 44.2% mean= +4.78% med=-22.35% t=+2.48 PF=1.26 worst=-131.1% MAEmed= 32.9% MAE>33%=49.6% fund=+0.00% CI95[+0.80%,+8.39%]
+wait=3d hold= 7d stop=None  liq2x=24.6% liq3x=32.5% liq5x=48.8%
+   IS : n=  44 win= 56.8% mean= +0.14% med= +9.54% t=+0.03 PF=1.01 worst=-111.2% MAEmed= 19.5% MAE>33%=27.3% fund=+0.00%
+   OOS: n= 196 win= 58.2% mean= -1.53% med= +6.36% t=-0.57 PF=0.88 worst=-240.4% MAEmed= 19.3% MAE>33%=33.7% fund=+0.00% CI95[-7.16%,+3.60%]
+wait=3d hold= 7d stop=0.0  liq2x=20.8% liq3x=30.4% liq5x=47.5%
+   IS : n=  44 win= 52.3% mean= +0.50% med= +4.02% t=+0.14 PF=1.05 worst= -52.7% MAEmed= 18.5% MAE>33%=25.0% fund=+0.00%
+   OOS: n= 196 win= 54.1% mean= -0.51% med= +3.53% t=-0.25 PF=0.95 worst=-110.7% MAEmed= 18.4% MAE>33%=31.6% fund=+0.00% CI95[-4.26%,+3.43%]
+wait=3d hold= 7d stop=20.0  liq2x=24.2% liq3x=32.5% liq5x=48.8%
+   IS : n=  44 win= 52.3% mean= -3.04% med= +4.02% t=-0.67 PF=0.77 worst= -83.1% MAEmed= 19.5% MAE>33%=27.3% fund=+0.00%
+   OOS: n= 196 win= 57.1% mean= -1.36% med= +5.77% t=-0.58 PF=0.89 worst=-110.7% MAEmed= 19.3% MAE>33%=33.7% fund=+0.00% CI95[-5.89%,+3.35%]
+wait=3d hold=14d stop=None  liq2x=30.1% liq3x=37.7% liq5x=50.8%
+   IS : n=  44 win= 65.9% mean= +3.75% med=+11.85% t=+0.86 PF=1.39 worst= -88.1% MAEmed= 19.8% MAE>33%=31.8% fund=+0.00%
+   OOS: n= 192 win= 66.7% mean= +8.78% med=+14.22% t=+3.68 PF=2.02 worst=-183.9% MAEmed= 21.6% MAE>33%=39.1% fund=+0.00% CI95[+3.79%,+13.39%]
+wait=3d hold=14d stop=0.0  liq2x=24.6% liq3x=35.2% liq5x=49.6%
+   IS : n=  44 win= 56.8% mean= +0.17% med= +5.47% t=+0.04 PF=1.01 worst= -52.7% MAEmed= 19.5% MAE>33%=29.5% fund=+0.00%
+   OOS: n= 192 win= 58.9% mean= +3.84% med= +9.34% t=+1.58 PF=1.34 worst=-183.9% MAEmed= 20.9% MAE>33%=36.5% fund=+0.00% CI95[-1.00%,+8.55%]
+wait=3d hold=14d stop=20.0  liq2x=29.2% liq3x=37.7% liq5x=50.8%
+   IS : n=  44 win= 59.1% mean= -1.90% med= +5.73% t=-0.39 PF=0.86 worst= -83.1% MAEmed= 19.8% MAE>33%=31.8% fund=+0.00%
+   OOS: n= 192 win= 63.5% mean= +3.20% med=+12.57% t=+1.16 PF=1.24 worst=-183.9% MAEmed= 21.6% MAE>33%=39.1% fund=+0.00% CI95[-2.36%,+8.39%]
+wait=3d hold=30d stop=None  liq2x=37.4% liq3x=45.2% liq5x=57.8%
+   IS : n=  44 win= 63.6% mean= -7.56% med=+10.80% t=-0.87 PF=0.65 worst=-281.7% MAEmed= 30.2% MAE>33%=47.7% fund=+0.00%
+   OOS: n= 186 win= 72.0% mean=+11.45% med=+24.23% t=+2.47 PF=1.81 worst=-390.3% MAEmed= 27.9% MAE>33%=44.6% fund=+0.00% CI95[+1.63%,+19.86%]
+wait=3d hold=30d stop=0.0  liq2x=30.4% liq3x=41.7% liq5x=56.5%
+   IS : n=  44 win= 47.7% mean= -6.45% med= -7.55% t=-1.33 PF=0.64 worst= -72.4% MAEmed= 27.6% MAE>33%=43.2% fund=+0.00%
+   OOS: n= 186 win= 60.8% mean= +7.64% med=+16.30% t=+2.45 PF=1.59 worst=-277.5% MAEmed= 26.4% MAE>33%=41.4% fund=+0.00% CI95[+1.44%,+13.50%]
+wait=3d hold=30d stop=20.0  liq2x=36.5% liq3x=44.8% liq5x=57.8%
+   IS : n=  44 win= 56.8% mean= -8.15% med= +7.94% t=-1.39 PF=0.60 worst= -88.7% MAEmed= 30.2% MAE>33%=47.7% fund=+0.00%
+   OOS: n= 186 win= 65.1% mean= +6.57% med=+19.98% t=+1.76 PF=1.41 worst=-352.9% MAEmed= 27.9% MAE>33%=44.1% fund=+0.00% CI95[-1.41%,+13.72%]
+wait=3d hold=60d stop=None  liq2x=45.9% liq3x=53.2% liq5x=65.9%
+   IS : n=  44 win= 56.8% mean=-19.91% med= +5.01% t=-1.50 PF=0.43 worst=-405.9% MAEmed= 50.6% MAE>33%=61.4% fund=+0.00%
+   OOS: n= 176 win= 81.2% mean=+25.50% med=+34.76% t=+5.52 PF=3.71 worst=-565.3% MAEmed= 34.2% MAE>33%=51.1% fund=+0.00% CI95[+15.09%,+33.66%]
+wait=3d hold=60d stop=0.0  liq2x=35.9% liq3x=48.6% liq5x=64.5%
+   IS : n=  44 win= 34.1% mean=-10.85% med=-19.17% t=-2.18 PF=0.47 worst= -72.4% MAEmed= 34.3% MAE>33%=52.3% fund=+0.00%
+   OOS: n= 176 win= 58.5% mean= +8.66% med=+17.71% t=+2.36 PF=1.55 worst=-277.5% MAEmed= 30.4% MAE>33%=47.7% fund=+0.00% CI95[+1.74%,+16.01%]
+wait=3d hold=60d stop=20.0  liq2x=44.5% liq3x=52.7% liq5x=65.9%
+   IS : n=  44 win= 40.9% mean=-15.68% med= -8.44% t=-2.39 PF=0.43 worst= -88.7% MAEmed= 48.8% MAE>33%=61.4% fund=+0.00%
+   OOS: n= 176 win= 66.5% mean= +8.92% med=+23.73% t=+2.02 PF=1.46 worst=-352.9% MAEmed= 33.6% MAE>33%=50.6% fund=+0.00% CI95[-0.05%,+17.44%]
+wait=7d hold= 7d stop=None  liq2x=13.2% liq3x=24.5% liq5x=37.7%
+   IS : n=  36 win= 69.4% mean= +2.97% med= +3.38% t=+1.46 PF=1.94 worst= -38.0% MAEmed= 13.0% MAE>33%= 8.3% fund=+0.00%
+   OOS: n= 168 win= 56.0% mean= -0.16% med= +4.33% t=-0.08 PF=0.98 worst=-217.7% MAEmed= 14.7% MAE>33%=28.0% fund=+0.00% CI95[-4.59%,+3.94%]
+wait=7d hold= 7d stop=0.0  liq2x=11.8% liq3x=24.0% liq5x=37.7%
+   IS : n=  36 win= 63.9% mean= +1.91% med= +2.15% t=+0.92 PF=1.51 worst= -38.0% MAEmed= 13.0% MAE>33%= 8.3% fund=+0.00%
+   OOS: n= 168 win= 54.2% mean= -1.23% med= +3.89% t=-0.62 PF=0.87 worst=-113.2% MAEmed= 14.7% MAE>33%=27.4% fund=+0.00% CI95[-5.14%,+2.50%]
+wait=7d hold= 7d stop=20.0  liq2x=13.2% liq3x=24.5% liq5x=37.7%
+   IS : n=  36 win= 66.7% mean= +1.87% med= +2.84% t=+0.83 PF=1.46 worst= -38.0% MAEmed= 13.0% MAE>33%= 8.3% fund=+0.00%
+   OOS: n= 168 win= 54.8% mean= -2.73% med= +4.16% t=-1.15 PF=0.75 worst=-155.8% MAEmed= 14.7% MAE>33%=28.0% fund=+0.00% CI95[-7.57%,+1.72%]
+wait=7d hold=14d stop=None  liq2x=18.8% liq3x=30.7% liq5x=43.1%
+   IS : n=  36 win= 69.4% mean= +1.23% med= +6.00% t=+0.29 PF=1.18 worst=-123.4% MAEmed= 15.5% MAE>33%=22.2% fund=+0.00%
+   OOS: n= 166 win= 68.1% mean= +7.17% med=+11.10% t=+2.82 PF=2.00 worst=-184.8% MAEmed= 16.3% MAE>33%=32.5% fund=+0.00% CI95[+1.76%,+11.75%]
+wait=7d hold=14d stop=0.0  liq2x=17.3% liq3x=30.2% liq5x=43.1%
+   IS : n=  36 win= 58.3% mean= -3.67% med= +0.98% t=-0.89 PF=0.64 worst= -76.5% MAEmed= 15.5% MAE>33%=22.2% fund=+0.00%
+   OOS: n= 166 win= 62.0% mean= +2.65% med= +9.24% t=+1.03 PF=1.27 worst=-213.5% MAEmed= 16.3% MAE>33%=31.9% fund=+0.00% CI95[-2.59%,+7.38%]
+wait=7d hold=14d stop=20.0  liq2x=18.8% liq3x=30.7% liq5x=43.1%
+   IS : n=  36 win= 66.7% mean= +0.10% med= +5.68% t=+0.03 PF=1.01 worst=-111.8% MAEmed= 15.5% MAE>33%=22.2% fund=+0.00%
+   OOS: n= 166 win= 65.1% mean= +1.25% med=+10.09% t=+0.39 PF=1.10 worst=-276.2% MAEmed= 16.3% MAE>33%=32.5% fund=+0.00% CI95[-5.60%,+7.10%]
+wait=7d hold=30d stop=None  liq2x=25.3% liq3x=38.4% liq5x=52.5%
+   IS : n=  36 win= 58.3% mean=-26.50% med= +4.49% t=-1.29 PF=0.30 worst=-700.0% MAEmed= 21.7% MAE>33%=38.9% fund=+0.00%
+   OOS: n= 162 win= 77.8% mean=+16.63% med=+20.96% t=+4.89 PF=3.44 worst=-382.4% MAEmed= 20.3% MAE>33%=38.3% fund=+0.00% CI95[+9.13%,+22.55%]
+wait=7d hold=30d stop=0.0  liq2x=22.7% liq3x=37.9% liq5x=52.5%
+   IS : n=  36 win= 47.2% mean=-10.37% med= -0.54% t=-1.79 PF=0.46 worst= -79.9% MAEmed= 21.7% MAE>33%=38.9% fund=+0.00%
+   OOS: n= 162 win= 67.9% mean= +8.70% med=+16.35% t=+2.64 PF=1.74 worst=-213.5% MAEmed= 20.3% MAE>33%=37.7% fund=+0.00% CI95[+1.84%,+14.97%]
+wait=7d hold=30d stop=20.0  liq2x=24.7% liq3x=38.4% liq5x=52.5%
+   IS : n=  36 win= 55.6% mean=-10.30% med= +3.73% t=-1.43 PF=0.50 worst=-115.8% MAEmed= 21.7% MAE>33%=38.9% fund=+0.00%
+   OOS: n= 162 win= 71.6% mean= +7.45% med=+18.59% t=+1.91 PF=1.54 worst=-276.2% MAEmed= 20.3% MAE>33%=38.3% fund=+0.00% CI95[-0.63%,+14.58%]
+wait=7d hold=60d stop=None  liq2x=35.3% liq3x=47.6% liq5x=61.0%
+   IS : n=  36 win= 50.0% mean=-39.30% med= +0.27% t=-2.14 PF=0.23 worst=-494.8% MAEmed= 35.6% MAE>33%=55.6% fund=+0.00%
+   OOS: n= 151 win= 80.8% mean=+21.58% med=+33.68% t=+3.60 PF=2.86 worst=-600.2% MAEmed= 26.4% MAE>33%=45.7% fund=+0.00% CI95[+9.41%,+31.65%]
+wait=7d hold=60d stop=0.0  liq2x=31.6% liq3x=46.0% liq5x=59.9%
+   IS : n=  36 win= 36.1% mean=-17.54% med=-10.88% t=-2.75 PF=0.31 worst=-103.5% MAEmed= 34.4% MAE>33%=52.8% fund=+0.00%
+   OOS: n= 151 win= 65.6% mean=+10.11% med=+20.24% t=+2.44 PF=1.66 worst=-213.5% MAEmed= 26.0% MAE>33%=44.4% fund=+0.00% CI95[+1.34%,+18.03%]
+wait=7d hold=60d stop=20.0  liq2x=34.2% liq3x=47.6% liq5x=61.0%
+   IS : n=  36 win= 41.7% mean=-22.33% med= -6.97% t=-2.72 PF=0.30 worst=-115.8% MAEmed= 35.6% MAE>33%=55.6% fund=+0.00%
+   OOS: n= 151 win= 70.9% mean=+10.10% med=+26.57% t=+2.07 PF=1.56 worst=-276.2% MAEmed= 26.4% MAE>33%=45.7% fund=+0.00% CI95[+0.38%,+19.31%]

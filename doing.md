@@ -1,9 +1,17 @@
 # Project Status: Crypto Intelligence & Binance Watchlist Bot
 
-**Date:** Thursday, May 28, 2026
+**Date:** Monday, November 30, 2026
 **Status:** ✅ Dual-Bot Architecture Hardened for Personal Use
 
 ## 🟢 Completed Tasks
+0.  **Short Research & Paper Trading (Nov 30, 2026)**:
+    - Deep research + backtest of post-pump shorts on Binance perps 2021–2026 (`research/backtest/`, report in `reports/`). No robust short-term edge; multi-wave pumps cause most losses; long-hold (60–90d) shorts after exhaustion positive 2024–26 but negative 2021–23.
+    - Added `paper_trade.py` forward-test log (two books: `exhausted`, `day1`), wired into `binance_bot.py` step 7, state in Gist `paper_trades.json`, tests in `tests/test_paper_trade.py`. No real orders.
+0.  **Hardening Pass (Nov 30, 2026)**:
+    - **News Bot (v2.17)**: Fed RSS URL now follows the current UTC year (was hardcoded `2026all.xml`); Whale Alert key sent via `params` and errors log only the exception type (no key leakage); priority keywords use whole-word regex (`eth` no longer matches "whether", `sec` no longer matches "second").
+    - **Binance Bot (v4.2)**: Gist load has a 15s timeout; tracked coins survive temporary dips below $1M volume (hidden from reports/flash alerts, still purged if `bidPrice == 0`); legacy `loser_l1`/`loser_l2` now expire on wall-clock time instead of never / 288 ticks.
+    - **Binance Bot (v4.1)**: FOMO Breakdown layer, 15m Flash Bearish Alerts with cooldown/escalation, Bearish Exhaustion Score, ATR-scaled thresholds, Multi-Wave 1h EMA-20 guard, Pre-Drop Radar, compact Telegram cards, wall-clock timers. See `summary.md`.
+    - Removed unused `openai` from `requirements.txt`.
 1.  **Macro News Bot (`bot.py`)**:
     - **Structural Hardening (v2.12)**:
         - Migrated from `print` to the `logging` module for better process tracking.
