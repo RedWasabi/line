@@ -1,0 +1,9 @@
+symbols=649
+
+=== EXHAUSTED after +30% pump (liquid tier)
+H=14d IS  n= 282 median   -6.9% mean   +2.0% fell   61% fell>20%   25% newhigh   32%
+H=14d OOS n= 654 median  -12.9% mean   -3.6% fell   69% fell>20%   36% newhigh   27%
+H=30d IS  n= 282 median  -12.9% mean   +3.9% fell   63% fell>20%   41% newhigh   40%
+H=30d OOS n= 647 median  -22.0% mean  -10.5% fell   76% fell>20%   52% newhigh   33%
+H=60d IS  n= 282 median  -14.6% mean   +7.3% fell   65% fell>20%   45% newhigh   47%
+H=60d OOS n= 618 median  -30.3% mean  -12.8% fell   80% fell>20%   63% newhigh   40%

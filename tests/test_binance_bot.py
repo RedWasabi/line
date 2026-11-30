@@ -7,7 +7,7 @@ from unittest.mock import patch
 # Ensure project root is importable
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-os.environ["PAPER_TRADE"] = "0"  # main() tests must not hit the network via paper_trade
+os.environ["FADE_MONITOR"] = "0"  # main() tests must not hit the network via fade_monitor
 
 import binance_bot
 

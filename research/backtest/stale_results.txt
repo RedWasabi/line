@@ -1,0 +1,137 @@
+symbols=649
+
+=== BASELINE (all liquid perps, weekly samples)
+H=14d IS  n=15901 median   -2.0% mean   +0.4% fell   55% fell>20%   14% newhigh    0%
+H=14d OOS n=25879 median   -5.0% mean   -1.2% fell   61% fell>20%   17% newhigh    0%
+H=30d IS  n=15901 median   -5.6% mean   +0.7% fell   59% fell>20%   25% newhigh    0%
+H=30d OOS n=25590 median   -9.2% mean   -2.9% fell   65% fell>20%   33% newhigh    0%
+H=60d IS  n=15901 median   -8.5% mean   +2.4% fell   60% fell>20%   34% newhigh    0%
+H=60d OOS n=24979 median  -16.7% mean   -5.0% fell   68% fell>20%   46% newhigh    0%
+
+=== rise>=50% stall>=7d keep>=30% aged>=21d
+H=14d IS  n=1603 median   -1.7% mean   +1.5% fell   54% fell>20%   15% newhigh   32%
+H=14d OOS n=3206 median   -6.2% mean   -1.5% fell   63% fell>20%   18% newhigh   21%
+H=30d IS  n=1603 median   -6.4% mean   +1.5% fell   59% fell>20%   27% newhigh   41%
+H=30d OOS n=3150 median  -12.7% mean   -4.1% fell   67% fell>20%   38% newhigh   30%
+H=60d IS  n=1603 median  -10.0% mean   -0.8% fell   64% fell>20%   36% newhigh   47%
+H=60d OOS n=3011 median  -18.9% mean   -7.0% fell   70% fell>20%   49% newhigh   40%
+
+=== rise>=50% stall>=7d keep>=30% aged>=28d
+H=14d IS  n=1486 median   -1.7% mean   +1.8% fell   54% fell>20%   15% newhigh   31%
+H=14d OOS n=3073 median   -7.0% mean   -2.0% fell   64% fell>20%   19% newhigh   20%
+H=30d IS  n=1486 median   -7.0% mean   +1.6% fell   59% fell>20%   27% newhigh   40%
+H=30d OOS n=3020 median  -12.6% mean   -4.4% fell   68% fell>20%   39% newhigh   28%
+H=60d IS  n=1486 median  -10.2% mean   -0.7% fell   65% fell>20%   37% newhigh   47%
+H=60d OOS n=2883 median  -19.2% mean   -7.0% fell   69% fell>20%   49% newhigh   39%
+
+=== rise>=50% stall>=7d keep>=50% aged>=21d
+H=14d IS  n=1226 median   -1.6% mean   +1.3% fell   53% fell>20%   16% newhigh   36%
+H=14d OOS n=2449 median   -7.5% mean   -2.6% fell   65% fell>20%   21% newhigh   24%
+H=30d IS  n=1226 median   -7.2% mean   +1.5% fell   59% fell>20%   28% newhigh   46%
+H=30d OOS n=2410 median  -15.8% mean   -5.7% fell   70% fell>20%   43% newhigh   31%
+H=60d IS  n=1226 median  -10.2% mean   -1.8% fell   64% fell>20%   36% newhigh   52%
+H=60d OOS n=2300 median  -22.0% mean   -9.4% fell   73% fell>20%   53% newhigh   41%
+
+=== rise>=50% stall>=7d keep>=50% aged>=28d
+H=14d IS  n=1161 median   -1.3% mean   +1.6% fell   53% fell>20%   16% newhigh   36%
+H=14d OOS n=2338 median   -8.3% mean   -3.1% fell   66% fell>20%   22% newhigh   23%
+H=30d IS  n=1161 median   -7.3% mean   +1.6% fell   59% fell>20%   28% newhigh   45%
+H=30d OOS n=2301 median  -15.5% mean   -5.8% fell   70% fell>20%   43% newhigh   30%
+H=60d IS  n=1161 median  -10.1% mean   -1.9% fell   64% fell>20%   37% newhigh   52%
+H=60d OOS n=2192 median  -22.0% mean   -9.1% fell   72% fell>20%   52% newhigh   40%
+
+=== rise>=50% stall>=14d keep>=30% aged>=21d
+H=14d IS  n=1265 median   -2.3% mean   +0.1% fell   55% fell>20%   17% newhigh   25%
+H=14d OOS n=2574 median   -5.5% mean   -1.2% fell   62% fell>20%   17% newhigh   18%
+H=30d IS  n=1265 median   -6.8% mean   +1.9% fell   61% fell>20%   28% newhigh   32%
+H=30d OOS n=2537 median   -9.7% mean   -3.4% fell   66% fell>20%   34% newhigh   26%
+H=60d IS  n=1265 median  -12.4% mean   -2.8% fell   68% fell>20%   39% newhigh   41%
+H=60d OOS n=2430 median  -19.3% mean   -6.7% fell   69% fell>20%   49% newhigh   38%
+
+=== rise>=50% stall>=14d keep>=30% aged>=28d
+H=14d IS  n=1205 median   -2.0% mean   +0.7% fell   54% fell>20%   16% newhigh   25%
+H=14d OOS n=2500 median   -5.8% mean   -1.4% fell   62% fell>20%   17% newhigh   18%
+H=30d IS  n=1205 median   -6.5% mean   +2.4% fell   60% fell>20%   26% newhigh   32%
+H=30d OOS n=2465 median   -9.9% mean   -3.4% fell   66% fell>20%   34% newhigh   26%
+H=60d IS  n=1205 median  -12.6% mean   -2.3% fell   68% fell>20%   38% newhigh   40%
+H=60d OOS n=2359 median  -19.7% mean   -7.1% fell   69% fell>20%   50% newhigh   38%
+
+=== rise>=50% stall>=14d keep>=50% aged>=21d
+H=14d IS  n= 946 median   -2.4% mean   -0.6% fell   54% fell>20%   18% newhigh   29%
+H=14d OOS n=1872 median   -7.1% mean   -2.2% fell   64% fell>20%   19% newhigh   20%
+H=30d IS  n= 946 median   -7.5% mean   +1.9% fell   59% fell>20%   29% newhigh   37%
+H=30d OOS n=1842 median  -12.1% mean   -5.1% fell   68% fell>20%   38% newhigh   27%
+H=60d IS  n= 946 median  -13.4% mean   -4.3% fell   68% fell>20%   40% newhigh   45%
+H=60d OOS n=1761 median  -22.6% mean   -9.5% fell   73% fell>20%   53% newhigh   37%
+
+=== rise>=50% stall>=14d keep>=50% aged>=28d
+H=14d IS  n= 917 median   -2.2% mean   -0.2% fell   54% fell>20%   17% newhigh   28%
+H=14d OOS n=1823 median   -7.5% mean   -2.6% fell   65% fell>20%   19% newhigh   20%
+H=30d IS  n= 917 median   -6.9% mean   +2.2% fell   59% fell>20%   29% newhigh   36%
+H=30d OOS n=1796 median  -11.8% mean   -5.1% fell   68% fell>20%   37% newhigh   27%
+H=60d IS  n= 917 median  -13.3% mean   -4.1% fell   68% fell>20%   39% newhigh   44%
+H=60d OOS n=1715 median  -22.9% mean   -9.6% fell   73% fell>20%   54% newhigh   37%
+
+=== rise>=100% stall>=7d keep>=30% aged>=21d
+H=14d IS  n=1066 median   -4.0% mean   +0.1% fell   57% fell>20%   17% newhigh   24%
+H=14d OOS n=2227 median   -7.3% mean   -2.9% fell   65% fell>20%   22% newhigh   16%
+H=30d IS  n=1066 median   -7.8% mean   -0.1% fell   61% fell>20%   29% newhigh   33%
+H=30d OOS n=2179 median  -16.2% mean   -6.9% fell   71% fell>20%   44% newhigh   22%
+H=60d IS  n=1066 median  -12.3% mean   -3.7% fell   66% fell>20%   40% newhigh   40%
+H=60d OOS n=2082 median  -25.3% mean  -10.9% fell   74% fell>20%   56% newhigh   31%
+
+=== rise>=100% stall>=7d keep>=30% aged>=28d
+H=14d IS  n=1035 median   -3.2% mean   +0.6% fell   56% fell>20%   17% newhigh   24%
+H=14d OOS n=2148 median   -8.2% mean   -3.7% fell   67% fell>20%   22% newhigh   15%
+H=30d IS  n=1035 median   -8.7% mean   +0.3% fell   60% fell>20%   30% newhigh   33%
+H=30d OOS n=2103 median  -16.6% mean   -7.2% fell   72% fell>20%   44% newhigh   21%
+H=60d IS  n=1035 median  -12.9% mean   -2.2% fell   68% fell>20%   40% newhigh   40%
+H=60d OOS n=2008 median  -25.2% mean  -11.0% fell   74% fell>20%   55% newhigh   30%
+
+=== rise>=100% stall>=7d keep>=50% aged>=21d
+H=14d IS  n= 966 median   -4.4% mean   +0.1% fell   58% fell>20%   18% newhigh   27%
+H=14d OOS n=1973 median   -8.2% mean   -3.3% fell   67% fell>20%   23% newhigh   17%
+H=30d IS  n= 966 median   -8.6% mean   +0.2% fell   62% fell>20%   30% newhigh   36%
+H=30d OOS n=1935 median  -17.7% mean   -7.0% fell   72% fell>20%   46% newhigh   24%
+H=60d IS  n= 966 median  -12.5% mean   -3.7% fell   67% fell>20%   40% newhigh   44%
+H=60d OOS n=1847 median  -25.7% mean  -10.7% fell   74% fell>20%   56% newhigh   33%
+
+=== rise>=100% stall>=7d keep>=50% aged>=28d
+H=14d IS  n= 935 median   -3.5% mean   +0.6% fell   57% fell>20%   17% newhigh   28%
+H=14d OOS n=1894 median   -8.7% mean   -4.0% fell   68% fell>20%   24% newhigh   16%
+H=30d IS  n= 935 median   -8.7% mean   +0.2% fell   61% fell>20%   31% newhigh   36%
+H=30d OOS n=1858 median  -17.7% mean   -7.2% fell   73% fell>20%   46% newhigh   23%
+H=60d IS  n= 935 median  -12.6% mean   -3.5% fell   68% fell>20%   40% newhigh   44%
+H=60d OOS n=1771 median  -25.6% mean  -10.6% fell   74% fell>20%   56% newhigh   32%
+
+=== rise>=100% stall>=14d keep>=30% aged>=21d
+H=14d IS  n= 842 median   -2.4% mean   -0.6% fell   54% fell>20%   18% newhigh   18%
+H=14d OOS n=1721 median   -6.1% mean   -2.3% fell   63% fell>20%   20% newhigh   11%
+H=30d IS  n= 842 median   -7.4% mean   +0.8% fell   61% fell>20%   29% newhigh   25%
+H=30d OOS n=1691 median  -12.2% mean   -6.0% fell   69% fell>20%   38% newhigh   17%
+H=60d IS  n= 842 median  -13.9% mean   -4.5% fell   68% fell>20%   40% newhigh   34%
+H=60d OOS n=1619 median  -24.9% mean  -10.8% fell   75% fell>20%   56% newhigh   26%
+
+=== rise>=100% stall>=14d keep>=30% aged>=28d
+H=14d IS  n= 829 median   -2.2% mean   -0.3% fell   53% fell>20%   17% newhigh   18%
+H=14d OOS n=1679 median   -6.3% mean   -2.7% fell   63% fell>20%   20% newhigh   11%
+H=30d IS  n= 829 median   -7.3% mean   +1.4% fell   60% fell>20%   29% newhigh   25%
+H=30d OOS n=1651 median  -12.3% mean   -6.0% fell   70% fell>20%   37% newhigh   17%
+H=60d IS  n= 829 median  -14.0% mean   -2.6% fell   69% fell>20%   40% newhigh   34%
+H=60d OOS n=1579 median  -25.1% mean  -11.0% fell   74% fell>20%   57% newhigh   26%
+
+=== rise>=100% stall>=14d keep>=50% aged>=21d
+H=14d IS  n= 743 median   -2.5% mean   -0.9% fell   54% fell>20%   18% newhigh   20%
+H=14d OOS n=1476 median   -7.4% mean   -2.9% fell   66% fell>20%   21% newhigh   13%
+H=30d IS  n= 743 median   -7.4% mean   +1.4% fell   60% fell>20%   29% newhigh   28%
+H=30d OOS n=1449 median  -13.4% mean   -6.6% fell   71% fell>20%   40% newhigh   19%
+H=60d IS  n= 743 median  -14.3% mean   -4.8% fell   69% fell>20%   41% newhigh   37%
+H=60d OOS n=1383 median  -25.1% mean  -10.6% fell   75% fell>20%   57% newhigh   28%
+
+=== rise>=100% stall>=14d keep>=50% aged>=28d
+H=14d IS  n= 730 median   -2.3% mean   -0.7% fell   54% fell>20%   18% newhigh   21%
+H=14d OOS n=1440 median   -7.8% mean   -3.3% fell   66% fell>20%   21% newhigh   13%
+H=30d IS  n= 730 median   -7.3% mean   +1.4% fell   60% fell>20%   30% newhigh   28%
+H=30d OOS n=1416 median  -13.1% mean   -6.4% fell   70% fell>20%   39% newhigh   19%
+H=60d IS  n= 730 median  -14.3% mean   -4.8% fell   69% fell>20%   41% newhigh   38%
+H=60d OOS n=1350 median  -25.2% mean  -10.7% fell   74% fell>20%   57% newhigh   28%

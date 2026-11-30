@@ -6,7 +6,7 @@
 ## 🟢 Completed Tasks
 0.  **Short Research & Paper Trading (Nov 30, 2026)**:
     - Deep research + backtest of post-pump shorts on Binance perps 2021–2026 (`research/backtest/`, report in `reports/`). No robust short-term edge; multi-wave pumps cause most losses; long-hold (60–90d) shorts after exhaustion positive 2024–26 but negative 2021–23.
-    - Added `paper_trade.py` forward-test log (two books: `exhausted`, `day1`), wired into `binance_bot.py` step 7, state in Gist `paper_trades.json`, tests in `tests/test_paper_trade.py`. No real orders.
+    - Replaced the paper-trade log with `fade_monitor.py`: a daily alert-only Fade Watch (🎯 exhausted after pump, 🕰️ risen for weeks / stalled / not back to base, 🔺 new-wave warnings, 📊 live follow-up). State in Gist `fade_monitor.json`; tests in `tests/test_fade_monitor.py`; backtest in `research/backtest/stale_bt.py`.
 0.  **Hardening Pass (Nov 30, 2026)**:
     - **News Bot (v2.17)**: Fed RSS URL now follows the current UTC year (was hardcoded `2026all.xml`); Whale Alert key sent via `params` and errors log only the exception type (no key leakage); priority keywords use whole-word regex (`eth` no longer matches "whether", `sec` no longer matches "second").
     - **Binance Bot (v4.2)**: Gist load has a 15s timeout; tracked coins survive temporary dips below $1M volume (hidden from reports/flash alerts, still purged if `bidPrice == 0`); legacy `loser_l1`/`loser_l2` now expire on wall-clock time instead of never / 288 ticks.

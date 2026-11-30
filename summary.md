@@ -70,19 +70,22 @@ Tier 1 trigger: ≥ 60 (Retail ≥ 75).
 Badges: 🧊 Lost (RVol ≤ 0.3), 💤 Fading (≤ 0.5), ⚠️ score, 🛡️ BF (bull-flag risk: above 1h EMA20), 🟢🔄 reversal.
 Messages split at 4000 characters with "(ต่อ)" continuation headers.
 
-## 7. Paper-Trade Forward Test (`paper_trade.py`)
-Records hypothetical shorts only — **no orders are ever sent**. Based on the long-hold backtest in
-`reports/Short เหรียญหลังปั๊ม FOMO.md` (positive 2024–26, negative 2021–23, so it must prove itself forward).
-- **Event:** completed UTC daily candle closes ≥ +30% vs previous close, previous day not a pump,
-  liquidity floors (perps: pump-day vol ≥ $50M, 7d pre-pump avg ≥ $10M; spot fallback: $20M / $4M), 7-day cooldown.
-- **Books (10,000 USDT each):**
-  - `exhausted`: within 14 days, first daily close ≥ 17.5% below the running peak that keeps ≤ 60% of the pump → short. Stop = peak × 1.2.
-  - `day1`: short right after the pump day closes. Stop = pump-day high × 1.2.
-  - Both hold 60 days; sizing risks 0.5% of the book per trade (notional capped at 5%).
-- **Exits:** stop on 1h highs, 60-day time exit, delisting. Costs 0.15%/side + actual funding when the futures API is reachable.
-- **Schedule:** position checks every run; pump/exhaustion scan on the first run of each UTC day, which also sends a 🧪 summary to Telegram.
-- **Data:** USDT-M futures API preferred; if blocked (HTTP 451 on US-hosted runners) falls back to Spot `data-api.binance.vision` and records funding as `null`.
-- **State:** Gist file `paper_trades.json` (separate from `watchlist.json`). Disable with `PAPER_TRADE=0`.
+## 7. Daily Fade Watch (`fade_monitor.py`)
+A once-a-day **watch list only** — nothing is bought, sold or simulated. Runs on the first bot run of each
+UTC day and sends one 👀 Telegram message with two lists (crypto perps only; stock/ETF "TradFi" perps excluded;
+24h volume ≥ $10M, spot fallback $4M):
+- 🎯 **Exhausted after pump:** a +30% day in the last 14 days (pump-day vol ≥ $50M, 7d pre-pump avg ≥ $10M),
+  and the latest close is ≥ 17.5% under the running peak while keeping ≤ 60% of the pump.
+- 🕰️ **Risen for weeks, stalled, not back to base:** ≥ +100% above the 90-day base, elevated (≥ +30%) for ≥ 21 days,
+  no new high for ≥ 7 days, no +20% day in that time, still ≥ +30% above the base.
+- 🔺 coins that were listed and then made a new high (another wave).
+- 📊 follow-up: price change 14/30/60 days after each coin was first listed, so the lists are judged on live results.
+
+Backtest (`research/backtest/stale_bt.py`, perps incl. delisted, next 60 days): exhausted fell 80% of the time in
+2024–26 / 65% in 2021–23; stalled 74% / 66–68%; all liquid perps 68% / 60%. 31–47% of listed coins made a new
+high first — the lists tilt the odds, they are not a sure thing.
+
+State: Gist file `fade_monitor.json`. Disable with `FADE_MONITOR=0`. Futures API preferred, Spot fallback on HTTP 451.
 
 ## 8. Infrastructure
 - **Persistence:** GitHub Gist `watchlist.json` (15s timeouts on load/save).

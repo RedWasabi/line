@@ -6,7 +6,7 @@ import requests
 import logging
 from dotenv import load_dotenv
 
-import paper_trade
+import fade_monitor
 
 # Setup Logging
 logging.basicConfig(
@@ -1258,9 +1258,9 @@ def main():
     new_state['_metadata'] = metadata
     save_state(new_state)
 
-    # 7. Paper-trade forward test of the long-hold exhaustion short (no real orders; never raises)
-    if os.environ.get("PAPER_TRADE", "1") == "1":
-        paper_trade.run(now_ts, send_telegram_message, dry_run=DRY_RUN)
+    # 7. Daily Fade Watch list (alert only, once per UTC day; never raises)
+    if os.environ.get("FADE_MONITOR", "1") == "1":
+        fade_monitor.run(now_ts, send_telegram_message, dry_run=DRY_RUN)
     logger.info("Process completed successfully.")
 
 if __name__ == "__main__":
