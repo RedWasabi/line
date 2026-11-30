@@ -21,7 +21,7 @@ Triggered by cron-job.org → `repository_dispatch` (`trigger-binance`), typical
 | Metric | Definition |
 | :--- | :--- |
 | `k_high` / `k_low` | Extremes of the last 2 candles (intra-tick spike capture) |
-| RVol | Finalized candle `[-3]` vs 24h **median** (resists pump inflation); 5h mean as fallback |
+| RVol | Finalized candle `[-3]` vs **median** of the earlier candles (resists pump inflation); 5h mean as fallback. Baseline floored at $5k per candle so dormant pairs don't explode (shown as 🫥ฐานเงียบ); capped at 99x |
 | Sell ratio / CVD | Taker sell share of candle `[-3]`; 3-candle cumulative volume delta |
 | Upper wick | Max wick share of candles `[-3]`, `[-2]` |
 | EMA20, ATR(14)%, RSI(14) | On closed 15m candles; bearish RSI divergence detection |
@@ -67,8 +67,26 @@ Tier 1 trigger: ≥ 60 (Retail ≥ 75).
 4. 🔥 **Gainer L1 (Top 8)** + tail line
 5. 🏥 **Gainer L2 (Recovery)**
 
-Badges: 🧊 Lost (RVol ≤ 0.3), 💤 Fading (≤ 0.5), ⚠️ score, 🛡️ BF (bull-flag risk: above 1h EMA20), 🟢🔄 reversal.
+Badges: 🧊 Lost (RVol ≤ 0.3), 💤 Fading (≤ 0.5), ⚠️ score, 🛡️ BF (bull-flag risk: above 1h EMA20), 🟢🔄 reversal,
+👀EX / 👀ST (coin is also on today's Fade Watch "exhausted" / "stalled" list; also shown on flash alerts).
 Messages split at 4000 characters with "(ต่อ)" continuation headers.
+
+### Fade Score 0–5 (`alert_score.py`)
+Backtest (`reports/Filter backtest เหรียญหมดแรง.md`): unfiltered Breakdown/Radar alerts fell no more often than a
+random hour of the same pump. Five checks that each held up IS + OOS: spot volume ≤ 18% of futures, funding ≤ 0.0058%,
+largest 1h avg trade size ≥ 1.67× normal, ≥ 1.04M futures trades/24h, coin beat BTC by ≥ 32.5% over 7d.
+Share fell 72h later on the untouched 2026-06..11 holdout: 0 pts 48%, 3 pts 60%, 4 pts 67%, 5 pts 76% (random hour 58%).
+- Flash alerts are pushed only at ≥ 3 points (lower scores are logged in the scorecard only).
+- Radar / Breakdown cards show ⭐n/5 and sort by score.
+- Needs the futures API; if blocked (HTTP 451) alerts go out unscored as before. Disable with `ALERT_SCORE=0`.
+
+### Alert Scorecard (`alert_tracker.py`)
+Every ⚠️ Tier 1, 🩸 Breakdown and 🎯 Pre-Drop Radar alert is logged (same coin + kind at most once per 24h) and
+checked afterwards: price change 24h / 72h / 7d after the alert and whether it made a new high above the peak at
+alert time within 7 days (another wave). The first hourly report of each UTC day (hour 00) is followed by a 📊
+scorecard per alert kind, plus the subset that was also on Fade Watch. Stored in `watchlist.json` `_metadata.alert_track`
+(last 600 results). Prices are sampled each run; the ticker's 24h high is used for the new-high check once it only
+covers post-alert time.
 
 ## 7. Daily Fade Watch (`fade_monitor.py`)
 A once-a-day **watch list only** — nothing is bought, sold or simulated. Runs on the first bot run of each
@@ -76,16 +94,18 @@ UTC day and sends one 👀 Telegram message with two lists (crypto perps only; s
 24h volume ≥ $10M, spot fallback $4M):
 - 🎯 **Exhausted after pump:** a +30% day in the last 14 days (pump-day vol ≥ $50M, 7d pre-pump avg ≥ $10M),
   and the latest close is ≥ 17.5% under the running peak while keeping ≤ 60% of the pump.
+  ⭐ when 7d spot volume ≤ 17% of futures volume (worse than market in 30d: 72% OOS / 81% holdout vs 66% / 73%).
 - 🕰️ **Risen for weeks, stalled, not back to base:** ≥ +100% above the 90-day base, elevated (≥ +30%) for ≥ 21 days,
-  no new high for ≥ 7 days, no +20% day in that time, still ≥ +30% above the base.
+  no new high for ≥ 7 days, no +20% day in that time, still ≥ +30% above the base, **and spot volume ≤ 17% of
+  futures** (unfiltered this list was no better than any coin). ⭐ when ≥ 37% under the 90-day high.
 - 🔺 coins that were listed and then made a new high (another wave).
 - 📊 follow-up: price change 14/30/60 days after each coin was first listed, so the lists are judged on live results.
 
-Backtest (`research/backtest/stale_bt.py`, perps incl. delisted, next 60 days): exhausted fell 80% of the time in
-2024–26 / 65% in 2021–23; stalled 74% / 66–68%; all liquid perps 68% / 60%. 31–47% of listed coins made a new
-high first — the lists tilt the odds, they are not a sure thing.
+Backtest: `research/backtest/filters/` and `reports/Filter backtest เหรียญหมดแรง.md` (outcomes measured against the
+same-day median of all liquid perps). 25–35% of listed coins still make a new high first — the lists tilt the odds,
+they are not a sure thing.
 
-State: Gist file `fade_monitor.json`. Disable with `FADE_MONITOR=0`. Futures API preferred, Spot fallback on HTTP 451.
+State: Gist file `fade_monitor.json`, read from the same Gist request as `watchlist.json`. Disable with `FADE_MONITOR=0`. Futures API preferred, Spot fallback on HTTP 451.
 
 ## 8. Infrastructure
 - **Persistence:** GitHub Gist `watchlist.json` (15s timeouts on load/save).

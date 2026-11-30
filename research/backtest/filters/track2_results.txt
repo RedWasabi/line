@@ -1,0 +1,307 @@
+=== Unfiltered lists: mean excess return vs liquid-market median
+exhausted IS   H=14 n= 282 excess mean   +4.7% t= +2.5 CI[  +1.0%,  +8.3%] fell  61% newhigh  32%
+exhausted IS   H=30 n= 282 excess mean   +8.8% t= +2.0 CI[  +1.1%, +17.7%] fell  63% newhigh  40%
+exhausted IS   H=60 n= 282 excess mean  +11.3% t= +2.6 CI[  +3.2%, +19.0%] fell  65% newhigh  47%
+exhausted OOS  H=14 n= 525 excess mean   +1.8% t= +0.9 CI[  -2.1%,  +6.0%] fell  69% newhigh  27%
+exhausted OOS  H=30 n= 525 excess mean   +2.1% t= +0.6 CI[  -3.7%, +10.5%] fell  77% newhigh  34%
+exhausted OOS  H=60 n= 525 excess mean   +5.9% t= +1.0 CI[  -4.0%, +18.9%] fell  80% newhigh  39%
+exhausted HOLD H=14 n= 131 excess mean   -0.9% t= -0.2 CI[  -9.0%,  +6.8%] fell  66% newhigh  28%
+exhausted HOLD H=30 n= 124 excess mean   -9.8% t= -2.3 CI[ -17.3%,  -1.3%] fell  73% newhigh  31%
+exhausted HOLD H=60 n=  95 excess mean   -3.0% t= -0.3 CI[ -20.5%, +18.0%] fell  77% newhigh  44%
+stalled   IS   H=14 n=1065 excess mean   +4.0% t= +4.8 CI[  +2.5%,  +5.8%] fell  57% newhigh  24%
+stalled   IS   H=30 n=1065 excess mean   +6.8% t= +4.8 CI[  +4.4%,  +9.7%] fell  61% newhigh  33%
+stalled   IS   H=60 n=1065 excess mean   +8.7% t= +4.8 CI[  +5.6%, +12.6%] fell  66% newhigh  40%
+stalled   OOS  H=14 n=1851 excess mean   +3.1% t= +4.1 CI[  +1.7%,  +4.6%] fell  65% newhigh  15%
+stalled   OOS  H=30 n=1851 excess mean   +5.4% t= +5.1 CI[  +3.3%,  +7.9%] fell  71% newhigh  21%
+stalled   OOS  H=60 n=1851 excess mean   +8.8% t= +4.4 CI[  +5.4%, +13.1%] fell  74% newhigh  31%
+stalled   HOLD H=14 n= 376 excess mean   +0.8% t= +0.4 CI[  -2.3%,  +4.0%] fell  68% newhigh  17%
+stalled   HOLD H=30 n= 328 excess mean   +3.4% t= +0.9 CI[  -3.3%, +12.7%] fell  73% newhigh  24%
+stalled   HOLD H=60 n= 231 excess mean   -2.3% t= -0.5 CI[ -10.1%,  +8.9%] fell  77% newhigh  34%
+
+=== Unfiltered lists: median excess / share worse than market
+exhausted IS   H=14 n= 282 median excess   -1.6% worse-than-market  55%
+exhausted IS   H=30 n= 282 median excess   -3.3% worse-than-market  59%
+exhausted IS   H=60 n= 282 median excess   -5.7% worse-than-market  58%
+exhausted OOS  H=14 n= 525 median excess   -5.3% worse-than-market  62%
+exhausted OOS  H=30 n= 525 median excess   -9.4% worse-than-market  66%
+exhausted OOS  H=60 n= 525 median excess  -10.8% worse-than-market  65%
+exhausted HOLD H=14 n= 131 median excess   -8.6% worse-than-market  65%
+exhausted HOLD H=30 n= 124 median excess  -14.8% worse-than-market  73%
+exhausted HOLD H=60 n=  95 median excess  -26.1% worse-than-market  75%
+stalled   IS   H=14 n=1065 median excess   -0.8% worse-than-market  53%
+stalled   IS   H=30 n=1065 median excess   -0.6% worse-than-market  52%
+stalled   IS   H=60 n=1065 median excess   -0.8% worse-than-market  53%
+stalled   OOS  H=14 n=1851 median excess   -0.8% worse-than-market  53%
+stalled   OOS  H=30 n=1851 median excess   -1.1% worse-than-market  53%
+stalled   OOS  H=60 n=1851 median excess   -0.9% worse-than-market  52%
+stalled   HOLD H=14 n= 376 median excess   -2.3% worse-than-market  59%
+stalled   HOLD H=30 n= 328 median excess   -3.4% worse-than-market  60%
+stalled   HOLD H=60 n= 231 median excess   -9.1% worse-than-market  65%
+
+######## exhausted: n IS=282 OOS=525 HOLD=135   metric=under30 (subset minus rest; negative = falls more)
+     A1 trades/day low (<= 4.787e+05)       IS n=  95 d=  +3.6% z= +0.5 | OOS n=  58 d=  +3.9% CI[  -7.3%, +16.0%] z= +0.6 fell30  72%  newhigh30  41%
+     A1 trades/day high (>= 9.462e+05)      IS n=  94 d=  -2.1% z= -0.4 | OOS n= 350 d=  -6.6% CI[ -15.8%,  +1.9%] z= -1.4 fell30  80%  newhigh30  33%
+     A2 whale trade size low (<= 1.348)     IS n=  92 d= -13.7% z= -2.3 | OOS n= 132 d=  -3.6% CI[ -13.5%,  +6.0%] z= -0.7 fell30  80%  newhigh30  29%
+     A2 whale trade size high (>= 1.73)     IS n=  92 d=  -0.8% z= -0.1 | OOS n= 220 d=  +2.5% CI[  -5.0%, +10.6%] z= +0.6 fell30  75%  newhigh30  36%
+     Tier1 taker sell low (<= 0.5006)       IS n=  95 d=  +2.0% z= +0.3 | OOS n= 211 d=  +1.8% CI[  -5.6%,  +9.1%] z= +0.5 fell30  73%  newhigh30  36%
+     Tier1 taker sell high (>= 0.5123)      IS n=  94 d=  +1.1% z= +0.2 | OOS n=  73 d=  -8.2% CI[ -18.9%,  +3.5%] z= -1.4 fell30  88%  newhigh30  27%
+     A3/A4 spot/perp vol low (<= 0.1653)    IS n=  93 d=  -9.5% z= -1.5 | OOS n= 135 d=  -8.5% CI[ -17.5%,  +0.8%] z= -1.8 fell30  79%  newhigh30  27%
+     A3/A4 spot/perp vol high (>= 0.3902)   IS n=  93 d=  +6.5% z= +1.0 | OOS n=  14 d= +15.9% CI[ -12.6%, +38.6%] z= +1.3 fell30  86%  newhigh30  21%
+     A5/B4 listing age low (<= 127)         IS n=  95 d=  -4.4% z= -0.7 | OOS n= 197 d=  -7.2% CI[ -15.6%,  +0.5%] z= -1.8 fell30  80%  newhigh30  35%
+     A5/B4 listing age high (>= 342)        IS n=  94 d=  -0.5% z= -0.1 | OOS n= 190 d=  +8.7% CI[  -0.1%, +17.3%] z= +2.0 fell30  75%  newhigh30  34%
+     B2 funding 7d low (<= -9.012e-05)      IS n=  95 d=  -5.9% z= -0.8 | OOS n= 191 d=  -5.6% CI[ -13.9%,  +3.1%] z= -1.3 fell30  79%  newhigh30  29%
+     B2 funding 7d high (>= 0.0002028)      IS n=  94 d=  +5.9% z= +0.9 | OOS n= 115 d=  +7.1% CI[  -3.6%, +15.2%] z= +1.5 fell30  78%  newhigh30  36%
+     B5 RS vs BTC 7d low (<= 0.0879)        IS n=  95 d=  -4.4% z= -0.8 | OOS n= 166 d=  -2.8% CI[ -12.1%,  +5.9%] z= -0.6 fell30  78%  newhigh30  33%
+     B5 RS vs BTC 7d high (>= 0.3468)       IS n=  94 d=  -2.1% z= -0.3 | OOS n= 198 d=  -6.7% CI[ -14.5%,  +1.6%] z= -1.6 fell30  79%  newhigh30  36%
+     B5 RS vs BTC 30d low (<= 0.1512)       IS n=  86 d=  -3.5% z= -0.5 | OOS n= 162 d=  +1.0% CI[  -7.1%, +10.8%] z= +0.2 fell30  73%  newhigh30  33%
+     B5 RS vs BTC 30d high (>= 0.5417)      IS n=  86 d=  +3.2% z= +0.5 | OOS n= 175 d=  +4.0% CI[  -4.7%, +12.7%] z= +0.9 fell30  79%  newhigh30  37%
+     B6 BTC vs SMA50 low (<= -0.06891)      IS n=  89 d=  -2.1% z= -0.3 | OOS n=  75 d=  +1.8% CI[  -7.6%, +12.5%] z= +0.4 fell30  75%  newhigh30  32%
+     B6 BTC vs SMA50 high (>= 0.104)        IS n=  88 d=  +1.8% z= +0.3 | OOS n= 121 d=  +7.8% CI[  -0.9%, +16.4%] z= +1.8 fell30  76%  newhigh30  37%
+     B6 BTC 30d low (<= -0.08246)           IS n=  89 d=  -0.5% z= -0.1 | OOS n=  86 d=  +3.3% CI[  -5.3%, +13.6%] z= +0.7 fell30  73%  newhigh30  34%
+     B6 BTC 30d high (>= 0.1412)            IS n=  88 d=  +5.1% z= +0.8 | OOS n= 121 d= +11.0% CI[  +2.4%, +19.8%] z= +2.4 fell30  75%  newhigh30  37%
+     B1 depth from peak low (<= -0.4359)    IS n=  95 d=  +2.0% z= +0.3 | OOS n= 228 d=  -8.2% CI[ -17.4%,  +0.6%] z= -1.8 fell30  79%  newhigh30  25%
+     B1 depth from peak high (>= -0.2627)   IS n=  94 d=  +1.1% z= +0.2 | OOS n= 126 d= +11.0% CI[  +2.6%, +20.7%] z= +2.3 fell30  70%  newhigh30  52%
+     C3 volume tier low (<= 1.583e+08)      IS n=  95 d=  -1.2% z= -0.2 | OOS n= 225 d=  +7.3% CI[  -0.3%, +15.0%] z= +1.8 fell30  71%  newhigh30  35%
+     C3 volume tier high (>= 3.835e+08)     IS n=  94 d=  -3.7% z= -0.6 | OOS n= 118 d=  -4.0% CI[ -14.4%,  +6.3%] z= -0.8 fell30  82%  newhigh30  28%
+     B7 sector heat low (<= 0)              IS n= 172 d=  +1.3% z= +0.2 | OOS n= 136 d=  -0.9% CI[  -8.6%,  +6.9%] z= -0.2 fell30  72%  newhigh30  34%
+     B7 sector heat high (>= 1)             IS n= 110 d=  -1.3% z= -0.2 | OOS n= 321 d=  -2.1% CI[ -10.6%,  +6.5%] z= -0.5 fell30  79%  newhigh30  32%
+     B3 failed rally = yes                  IS n= 189 d=  -0.1% z= -0.0 | OOS n= 348 d=  -5.1% CI[ -13.5%,  +3.5%] z= -1.2 fell30  79%  newhigh30  30%
+     A3 has spot market                     IS n= 278 d=  -9.4% z= -0.3 | OOS n= 313 d=  +1.7% CI[  -7.1%, +11.2%] z= +0.3 fell30  78%  newhigh30  32%
+     A3 no spot market                      IS n=   4 d=  +9.4% z= +0.3 | OOS n= 212 d=  -1.7% CI[ -11.2%,  +7.1%] z= -0.3 fell30  75%  newhigh30  37%
+     PLACEBO third 0                        IS n=  92 d=  +5.6% z= +0.9 | OOS n= 157 d=  -4.7% CI[ -13.1%,  +3.9%] z= -1.1 fell30  78%  newhigh30  31%
+     PLACEBO third 1                        IS n=  93 d=  +4.9% z= +0.9 | OOS n= 186 d=  +1.6% CI[  -7.4%,  +9.5%] z= +0.4 fell30  75%  newhigh30  34%
+     PLACEBO third 2                        IS n=  97 d= -10.3% z= -1.7 | OOS n= 182 d=  +2.7% CI[  -6.2%, +12.3%] z= +0.6 fell30  77%  newhigh30  36%
+
+######## exhausted: n IS=282 OOS=525 HOLD=135   metric=under60 (subset minus rest; negative = falls more)
+     A1 trades/day low (<= 4.787e+05)       IS n=  95 d= +11.0% z= +1.9 | OOS n=  58 d=  +0.9% CI[ -11.1%, +12.9%] z= +0.1 fell30  72%  newhigh30  41%
+     A1 trades/day high (>= 9.462e+05)      IS n=  94 d=  -1.1% z= -0.2 | OOS n= 350 d=  -6.9% CI[ -16.7%,  +2.6%] z= -1.4 fell30  80%  newhigh30  33%
+     A2 whale trade size low (<= 1.348)     IS n=  92 d=  -1.3% z= -0.2 | OOS n= 132 d=  -5.8% CI[ -15.2%,  +3.5%] z= -1.2 fell30  80%  newhigh30  29%
+     A2 whale trade size high (>= 1.73)     IS n=  92 d=  -7.8% z= -1.3 | OOS n= 220 d=  +4.7% CI[  -3.8%, +13.6%] z= +1.1 fell30  75%  newhigh30  36%
+     Tier1 taker sell low (<= 0.5006)       IS n=  95 d=  -0.1% z= -0.0 | OOS n= 211 d=  -9.3% CI[ -18.0%,  -0.2%] z= -2.0 fell30  73%  newhigh30  36%
+     Tier1 taker sell high (>= 0.5123)      IS n=  94 d=  -2.7% z= -0.4 | OOS n=  73 d=  +3.4% CI[ -10.5%, +19.8%] z= +0.4 fell30  88%  newhigh30  27%
+PASS A3/A4 spot/perp vol low (<= 0.1653)    IS n=  93 d=  -3.6% z= -0.6 | OOS n= 135 d= -14.8% CI[ -23.0%,  -6.7%] z= -3.6 fell30  79%  newhigh30  27%
+     A3/A4 spot/perp vol high (>= 0.3902)   IS n=  93 d=  +6.0% z= +0.9 | OOS n=  14 d= +29.6% CI[  -3.3%, +53.8%] z= +2.1 fell30  86%  newhigh30  21%
+     A5/B4 listing age low (<= 127)         IS n=  95 d=  -4.9% z= -0.9 | OOS n= 197 d= -12.0% CI[ -20.5%,  -2.5%] z= -2.6 fell30  80%  newhigh30  35%
+     A5/B4 listing age high (>= 342)        IS n=  94 d=  +0.5% z= +0.1 | OOS n= 190 d=  +7.2% CI[  -3.0%, +16.4%] z= +1.4 fell30  75%  newhigh30  34%
+     B2 funding 7d low (<= -9.012e-05)      IS n=  95 d=  +1.4% z= +0.2 | OOS n= 191 d=  -9.6% CI[ -17.9%,  -1.0%] z= -2.3 fell30  79%  newhigh30  29%
+     B2 funding 7d high (>= 0.0002028)      IS n=  94 d=  +0.5% z= +0.1 | OOS n= 115 d= +14.8% CI[  +1.5%, +26.8%] z= +2.3 fell30  78%  newhigh30  36%
+     B5 RS vs BTC 7d low (<= 0.0879)        IS n=  95 d=  +4.6% z= +0.8 | OOS n= 166 d=  +5.5% CI[  -5.2%, +16.3%] z= +1.0 fell30  78%  newhigh30  33%
+     B5 RS vs BTC 7d high (>= 0.3468)       IS n=  94 d=  +0.5% z= +0.1 | OOS n= 198 d=  -3.4% CI[ -13.4%,  +6.7%] z= -0.7 fell30  79%  newhigh30  36%
+     B5 RS vs BTC 30d low (<= 0.1512)       IS n=  86 d= +11.2% z= +1.8 | OOS n= 162 d=  -3.0% CI[ -11.4%,  +6.5%] z= -0.6 fell30  73%  newhigh30  33%
+     B5 RS vs BTC 30d high (>= 0.5417)      IS n=  86 d=  -7.2% z= -1.2 | OOS n= 175 d=  +8.6% CI[  -1.7%, +18.3%] z= +1.7 fell30  79%  newhigh30  37%
+     B6 BTC vs SMA50 low (<= -0.06891)      IS n=  89 d=  +5.7% z= +0.9 | OOS n=  75 d=  -0.9% CI[ -12.3%,  +8.9%] z= -0.2 fell30  75%  newhigh30  32%
+     B6 BTC vs SMA50 high (>= 0.104)        IS n=  88 d=  -6.8% z= -1.0 | OOS n= 121 d= +14.1% CI[  -0.8%, +25.7%] z= +2.1 fell30  76%  newhigh30  37%
+     B6 BTC 30d low (<= -0.08246)           IS n=  89 d=  +2.4% z= +0.4 | OOS n=  86 d=  +4.9% CI[  -7.6%, +16.5%] z= +0.8 fell30  73%  newhigh30  34%
+     B6 BTC 30d high (>= 0.1412)            IS n=  88 d=  -8.5% z= -1.4 | OOS n= 121 d= +16.3% CI[  +2.3%, +28.9%] z= +2.3 fell30  75%  newhigh30  37%
+     B1 depth from peak low (<= -0.4359)    IS n=  95 d=  +3.0% z= +0.5 | OOS n= 228 d=  -6.8% CI[ -15.0%,  +2.2%] z= -1.5 fell30  79%  newhigh30  25%
+     B1 depth from peak high (>= -0.2627)   IS n=  94 d=  -1.1% z= -0.2 | OOS n= 126 d=  +4.6% CI[  -5.0%, +13.0%] z= +1.0 fell30  70%  newhigh30  52%
+     C3 volume tier low (<= 1.583e+08)      IS n=  95 d=  +4.6% z= +0.7 | OOS n= 225 d=  +5.7% CI[  -2.8%, +14.8%] z= +1.3 fell30  71%  newhigh30  35%
+     C3 volume tier high (>= 3.835e+08)     IS n=  94 d=  -4.3% z= -0.8 | OOS n= 118 d=  -5.3% CI[ -13.7%,  +3.0%] z= -1.2 fell30  82%  newhigh30  28%
+     B7 sector heat low (<= 0)              IS n= 172 d=  -0.9% z= -0.1 | OOS n= 136 d=  -5.1% CI[ -13.9%,  +4.4%] z= -1.1 fell30  72%  newhigh30  34%
+     B7 sector heat high (>= 1)             IS n= 110 d=  +0.9% z= +0.1 | OOS n= 321 d=  +2.6% CI[  -6.0%, +11.9%] z= +0.6 fell30  79%  newhigh30  32%
+     B3 failed rally = yes                  IS n= 189 d=  +5.2% z= +0.9 | OOS n= 348 d=  +6.6% CI[  -2.9%, +16.2%] z= +1.4 fell30  79%  newhigh30  30%
+     A3 has spot market                     IS n= 278 d= +17.4% z= +0.6 | OOS n= 313 d=  -3.9% CI[ -13.4%,  +6.0%] z= -0.8 fell30  78%  newhigh30  32%
+     A3 no spot market                      IS n=   4 d= -17.4% z= -0.6 | OOS n= 212 d=  +3.9% CI[  -6.0%, +13.4%] z= +0.8 fell30  75%  newhigh30  37%
+     PLACEBO third 0                        IS n=  92 d=  +0.3% z= +0.1 | OOS n= 157 d=  +2.2% CI[  -6.6%, +11.2%] z= +0.5 fell30  78%  newhigh30  31%
+     PLACEBO third 1                        IS n=  93 d=  +4.4% z= +0.8 | OOS n= 186 d=  -5.7% CI[ -15.3%,  +2.4%] z= -1.3 fell30  75%  newhigh30  34%
+     PLACEBO third 2                        IS n=  97 d=  -4.6% z= -0.7 | OOS n= 182 d=  +3.8% CI[  -4.2%, +11.6%] z= +0.9 fell30  77%  newhigh30  36%
+
+######## exhausted: n IS=282 OOS=525 HOLD=135   metric=ex30 (subset minus rest; negative = falls more)
+     A1 trades/day low (<= 4.787e+05)       IS n=  95 d= +14.7% z= +1.2 | OOS n=  58 d=  -3.0% CI[ -14.1%,  +5.3%] z= -0.6 fell30  72%  newhigh30  41%
+     A1 trades/day high (>= 9.462e+05)      IS n=  94 d=  -6.4% z= -0.9 | OOS n= 350 d=  -2.5% CI[ -13.9%, +11.9%] z= -0.4 fell30  80%  newhigh30  33%
+     A2 whale trade size low (<= 1.348)     IS n=  92 d= -15.8% z= -2.3 | OOS n= 132 d=  -9.4% CI[ -23.8%,  +3.8%] z= -1.4 fell30  80%  newhigh30  29%
+     A2 whale trade size high (>= 1.73)     IS n=  92 d=  +8.6% z= +0.8 | OOS n= 220 d=  -3.6% CI[ -18.8%,  +8.6%] z= -0.5 fell30  75%  newhigh30  36%
+     Tier1 taker sell low (<= 0.5006)       IS n=  95 d=  -7.7% z= -1.1 | OOS n= 211 d= +11.4% CI[  -2.3%, +34.0%] z= +1.2 fell30  73%  newhigh30  36%
+     Tier1 taker sell high (>= 0.5123)      IS n=  94 d=  +7.3% z= +0.7 | OOS n=  73 d= -11.3% CI[ -22.6%,  -2.1%] z= -2.1 fell30  88%  newhigh30  27%
+     A3/A4 spot/perp vol low (<= 0.1653)    IS n=  93 d= -14.3% z= -2.1 | OOS n= 135 d=  -9.5% CI[ -22.9%,  +4.1%] z= -1.4 fell30  79%  newhigh30  27%
+     A3/A4 spot/perp vol high (>= 0.3902)   IS n=  93 d= +15.5% z= +1.4 | OOS n=  14 d=  +1.0% CI[ -14.4%, +13.3%] z= +0.1 fell30  86%  newhigh30  21%
+     A5/B4 listing age low (<= 127)         IS n=  95 d= +11.4% z= +1.1 | OOS n= 197 d=  -2.9% CI[ -17.8%, +19.2%] z= -0.3 fell30  80%  newhigh30  35%
+     A5/B4 listing age high (>= 342)        IS n=  94 d=  -9.0% z= -1.3 | OOS n= 190 d=  +1.5% CI[ -11.5%, +11.9%] z= +0.3 fell30  75%  newhigh30  34%
+     B2 funding 7d low (<= -9.012e-05)      IS n=  95 d=  -7.7% z= -1.1 | OOS n= 191 d=  +4.8% CI[ -11.2%, +29.7%] z= +0.5 fell30  79%  newhigh30  29%
+     B2 funding 7d high (>= 0.0002028)      IS n=  94 d= +20.5% z= +1.9 | OOS n= 115 d=  -0.4% CI[ -15.0%, +12.4%] z= -0.1 fell30  78%  newhigh30  36%
+     B5 RS vs BTC 7d low (<= 0.0879)        IS n=  95 d= -11.8% z= -1.7 | OOS n= 166 d=  +0.3% CI[ -15.8%, +26.4%] z= +0.0 fell30  78%  newhigh30  33%
+     B5 RS vs BTC 7d high (>= 0.3468)       IS n=  94 d=  +4.7% z= +0.6 | OOS n= 198 d=  -1.4% CI[ -16.9%, +12.3%] z= -0.2 fell30  79%  newhigh30  36%
+     B5 RS vs BTC 30d low (<= 0.1512)       IS n=  86 d= -10.5% z= -1.6 | OOS n= 162 d=  -8.6% CI[ -23.0%,  +2.7%] z= -1.3 fell30  73%  newhigh30  33%
+     B5 RS vs BTC 30d high (>= 0.5417)      IS n=  86 d=  +5.8% z= +0.6 | OOS n= 175 d=  +6.6% CI[  -9.8%, +22.6%] z= +0.8 fell30  79%  newhigh30  37%
+     B6 BTC vs SMA50 low (<= -0.06891)      IS n=  89 d= -11.9% z= -1.7 | OOS n=  75 d=  -7.4% CI[ -19.6%,  +4.3%] z= -1.2 fell30  75%  newhigh30  32%
+     B6 BTC vs SMA50 high (>= 0.104)        IS n=  88 d= +13.3% z= +1.1 | OOS n= 121 d=  -2.9% CI[ -13.8%,  +5.7%] z= -0.5 fell30  76%  newhigh30  37%
+     B6 BTC 30d low (<= -0.08246)           IS n=  89 d= -12.2% z= -1.8 | OOS n=  86 d=  -2.2% CI[ -14.8%,  +9.2%] z= -0.4 fell30  73%  newhigh30  34%
+     B6 BTC 30d high (>= 0.1412)            IS n=  88 d= +13.5% z= +1.2 | OOS n= 121 d=  +3.8% CI[  -9.6%, +18.4%] z= +0.5 fell30  75%  newhigh30  37%
+     B1 depth from peak low (<= -0.4359)    IS n=  95 d=  -5.6% z= -0.8 | OOS n= 228 d= -17.0% CI[ -33.0%,  -5.1%] z= -2.4 fell30  79%  newhigh30  25%
+     B1 depth from peak high (>= -0.2627)   IS n=  94 d=  -2.0% z= -0.3 | OOS n= 126 d=  +9.2% CI[  -5.5%, +23.1%] z= +1.3 fell30  70%  newhigh30  52%
+     C3 volume tier low (<= 1.583e+08)      IS n=  95 d= +15.3% z= +1.3 | OOS n= 225 d=  +1.5% CI[ -15.1%, +13.9%] z= +0.2 fell30  71%  newhigh30  35%
+     C3 volume tier high (>= 3.835e+08)     IS n=  94 d=  -8.0% z= -1.1 | OOS n= 118 d=  -2.1% CI[ -17.9%, +12.3%] z= -0.3 fell30  82%  newhigh30  28%
+     B7 sector heat low (<= 0)              IS n= 172 d=  +4.4% z= +0.5 | OOS n= 136 d=  +0.3% CI[ -12.7%, +12.2%] z= +0.1 fell30  72%  newhigh30  34%
+     B7 sector heat high (>= 1)             IS n= 110 d=  -4.4% z= -0.5 | OOS n= 321 d=  +5.3% CI[  -6.6%, +19.4%] z= +0.8 fell30  79%  newhigh30  32%
+     B3 failed rally = yes                  IS n= 189 d=  +2.4% z= +0.3 | OOS n= 348 d=  -0.6% CI[ -12.8%, +15.3%] z= -0.1 fell30  79%  newhigh30  30%
+     A3 has spot market                     IS n= 278 d= +22.3% z= +0.9 | OOS n= 313 d=  -8.9% CI[ -30.7%,  +5.7%] z= -1.0 fell30  78%  newhigh30  32%
+     A3 no spot market                      IS n=   4 d= -22.3% z= -0.9 | OOS n= 212 d=  +8.9% CI[  -5.7%, +30.7%] z= +1.0 fell30  75%  newhigh30  37%
+     PLACEBO third 0                        IS n=  92 d=  +2.3% z= +0.4 | OOS n= 157 d=  +3.2% CI[ -13.4%, +17.4%] z= +0.4 fell30  78%  newhigh30  31%
+     PLACEBO third 1                        IS n=  93 d=  +4.8% z= +0.5 | OOS n= 186 d=  +3.6% CI[ -10.4%, +27.2%] z= +0.4 fell30  75%  newhigh30  34%
+     PLACEBO third 2                        IS n=  97 d=  -7.0% z= -0.9 | OOS n= 182 d=  -6.6% CI[ -19.2%,  +4.4%] z= -1.1 fell30  77%  newhigh30  36%
+
+######## exhausted: n IS=282 OOS=525 HOLD=135   metric=ex60 (subset minus rest; negative = falls more)
+     A1 trades/day low (<= 4.787e+05)       IS n=  95 d= +17.4% z= +1.4 | OOS n=  58 d= -13.2% CI[ -28.9%,  -0.9%] z= -1.8 fell30  72%  newhigh30  41%
+     A1 trades/day high (>= 9.462e+05)      IS n=  94 d=  -7.9% z= -1.0 | OOS n= 350 d=  +6.4% CI[  -8.8%, +27.3%] z= +0.7 fell30  80%  newhigh30  33%
+     A2 whale trade size low (<= 1.348)     IS n=  92 d=  -9.4% z= -1.2 | OOS n= 132 d= -15.1% CI[ -34.6%,  +0.0%] z= -1.7 fell30  80%  newhigh30  29%
+     A2 whale trade size high (>= 1.73)     IS n=  92 d= +14.9% z= +1.1 | OOS n= 220 d=  -5.2% CI[ -26.1%, +11.4%] z= -0.5 fell30  75%  newhigh30  36%
+     Tier1 taker sell low (<= 0.5006)       IS n=  95 d= -16.6% z= -2.4 | OOS n= 211 d= +14.6% CI[  -7.5%, +48.0%] z= +1.0 fell30  73%  newhigh30  36%
+     Tier1 taker sell high (>= 0.5123)      IS n=  94 d=  +5.7% z= +0.6 | OOS n=  73 d= -13.0% CI[ -30.5%,  +0.4%] z= -1.7 fell30  88%  newhigh30  27%
+     A3/A4 spot/perp vol low (<= 0.1653)    IS n=  93 d= -15.0% z= -1.9 | OOS n= 135 d= -20.7% CI[ -39.9%,  -2.8%] z= -2.3 fell30  79%  newhigh30  27%
+     A3/A4 spot/perp vol high (>= 0.3902)   IS n=  93 d= +15.2% z= +1.4 | OOS n=  14 d=  +1.4% CI[ -17.1%, +13.4%] z= +0.2 fell30  86%  newhigh30  21%
+     A5/B4 listing age low (<= 127)         IS n=  95 d= +11.9% z= +1.1 | OOS n= 197 d= -11.2% CI[ -34.5%, +10.6%] z= -0.9 fell30  80%  newhigh30  35%
+     A5/B4 listing age high (>= 342)        IS n=  94 d= -12.7% z= -1.7 | OOS n= 190 d=  -6.1% CI[ -28.0%, +10.5%] z= -0.6 fell30  75%  newhigh30  34%
+     B2 funding 7d low (<= -9.012e-05)      IS n=  95 d=  -9.6% z= -1.2 | OOS n= 191 d=  +9.6% CI[ -15.2%, +47.8%] z= +0.6 fell30  79%  newhigh30  29%
+     B2 funding 7d high (>= 0.0002028)      IS n=  94 d= +24.4% z= +2.1 | OOS n= 115 d=  +1.8% CI[ -19.5%, +18.6%] z= +0.2 fell30  78%  newhigh30  36%
+     B5 RS vs BTC 7d low (<= 0.0879)        IS n=  95 d=  -5.7% z= -0.7 | OOS n= 166 d=  -6.7% CI[ -29.9%, +16.3%] z= -0.6 fell30  78%  newhigh30  33%
+     B5 RS vs BTC 7d high (>= 0.3468)       IS n=  94 d=  +5.1% z= +0.6 | OOS n= 198 d=  -3.5% CI[ -25.2%, +14.1%] z= -0.3 fell30  79%  newhigh30  36%
+     B5 RS vs BTC 30d low (<= 0.1512)       IS n=  86 d=  -1.4% z= -0.2 | OOS n= 162 d=  +7.5% CI[ -18.7%, +50.2%] z= +0.4 fell30  73%  newhigh30  33%
+     B5 RS vs BTC 30d high (>= 0.5417)      IS n=  86 d=  -0.1% z= -0.0 | OOS n= 175 d=  +3.1% CI[ -18.0%, +22.7%] z= +0.3 fell30  79%  newhigh30  37%
+     B6 BTC vs SMA50 low (<= -0.06891)      IS n=  89 d=  -8.6% z= -1.1 | OOS n=  75 d=  -9.3% CI[ -30.6%, +14.2%] z= -0.8 fell30  75%  newhigh30  32%
+     B6 BTC vs SMA50 high (>= 0.104)        IS n=  88 d=  +7.3% z= +0.7 | OOS n= 121 d=  -4.3% CI[ -22.6%,  +8.9%] z= -0.5 fell30  76%  newhigh30  37%
+     B6 BTC 30d low (<= -0.08246)           IS n=  89 d=  -9.6% z= -1.2 | OOS n=  86 d=  +0.8% CI[ -20.9%, +23.3%] z= +0.1 fell30  73%  newhigh30  34%
+     B6 BTC 30d high (>= 0.1412)            IS n=  88 d=  +8.1% z= +0.7 | OOS n= 121 d=  +3.8% CI[ -14.7%, +20.2%] z= +0.4 fell30  75%  newhigh30  37%
+     B1 depth from peak low (<= -0.4359)    IS n=  95 d=  -7.1% z= -1.0 | OOS n= 228 d=  -3.8% CI[ -25.7%, +24.5%] z= -0.3 fell30  79%  newhigh30  25%
+     B1 depth from peak high (>= -0.2627)   IS n=  94 d=  -7.6% z= -0.9 | OOS n= 126 d=  -2.1% CI[ -24.3%, +13.7%] z= -0.2 fell30  70%  newhigh30  52%
+     C3 volume tier low (<= 1.583e+08)      IS n=  95 d= +15.6% z= +1.3 | OOS n= 225 d=  +8.9% CI[ -12.6%, +38.4%] z= +0.7 fell30  71%  newhigh30  35%
+     C3 volume tier high (>= 3.835e+08)     IS n=  94 d=  -9.8% z= -1.2 | OOS n= 118 d=  -7.8% CI[ -25.9%,  +8.3%] z= -0.9 fell30  82%  newhigh30  28%
+     B7 sector heat low (<= 0)              IS n= 172 d=  +7.8% z= +0.9 | OOS n= 136 d= -15.2% CI[ -34.3%,  -0.5%] z= -1.7 fell30  72%  newhigh30  34%
+     B7 sector heat high (>= 1)             IS n= 110 d=  -7.8% z= -0.9 | OOS n= 321 d= +15.8% CI[  -0.6%, +39.1%] z= +1.5 fell30  79%  newhigh30  32%
+     B3 failed rally = yes                  IS n= 189 d=  +4.3% z= +0.5 | OOS n= 348 d=  +9.0% CI[  -7.9%, +32.0%] z= +0.9 fell30  79%  newhigh30  30%
+     A3 has spot market                     IS n= 278 d= +18.2% z= +0.6 | OOS n= 313 d= -23.4% CI[ -53.7%,  -1.5%] z= -1.7 fell30  78%  newhigh30  32%
+     A3 no spot market                      IS n=   4 d= -18.2% z= -0.6 | OOS n= 212 d= +23.4% CI[  +1.5%, +53.7%] z= +1.7 fell30  75%  newhigh30  37%
+     PLACEBO third 0                        IS n=  92 d=  -5.0% z= -0.7 | OOS n= 157 d=  -4.9% CI[ -25.8%, +12.8%] z= -0.5 fell30  78%  newhigh30  31%
+     PLACEBO third 1                        IS n=  93 d=  +7.1% z= +0.7 | OOS n= 186 d= +14.2% CI[  -8.7%, +51.4%] z= +0.9 fell30  75%  newhigh30  34%
+     PLACEBO third 2                        IS n=  97 d=  -2.1% z= -0.3 | OOS n= 182 d=  -9.9% CI[ -29.2%,  +4.5%] z= -1.1 fell30  77%  newhigh30  36%
+
+######## stalled: n IS=1065 OOS=1851 HOLD=386   metric=under30 (subset minus rest; negative = falls more)
+     A1 trades/day low (<= 2.045e+05)       IS n= 356 d=  +5.3% z= +1.3 | OOS n= 503 d=  +2.5% CI[  -3.6%,  +8.2%] z= +0.8 fell30  69%  newhigh30  19%
+     A1 trades/day high (>= 4.134e+05)      IS n= 355 d=  -2.1% z= -0.7 | OOS n= 793 d=  -1.9% CI[  -7.5%,  +3.6%] z= -0.7 fell30  71%  newhigh30  23%
+     A2 whale trade size low (<= 1.057)     IS n= 356 d=  +7.0% z= +2.2 | OOS n= 540 d=  +0.2% CI[  -4.5%,  +5.1%] z= +0.1 fell30  71%  newhigh30  19%
+     A2 whale trade size high (>= 1.249)    IS n= 355 d=  -6.8% z= -2.2 | OOS n= 732 d=  -0.6% CI[  -5.2%,  +3.2%] z= -0.3 fell30  71%  newhigh30  24%
+     Tier1 taker sell low (<= 0.5132)       IS n= 356 d=  -1.9% z= -0.5 | OOS n= 927 d=  +0.9% CI[  -3.7%,  +5.6%] z= +0.4 fell30  65%  newhigh30  24%
+     Tier1 taker sell high (>= 0.5234)      IS n= 355 d=  +2.5% z= +0.7 | OOS n= 246 d=  -9.8% CI[ -14.8%,  -3.5%] z= -3.4 fell30  87%  newhigh30  15%
+PASS A3/A4 spot/perp vol low (<= 0.1775)    IS n= 353 d= -11.9% z= -3.8 | OOS n= 264 d= -10.3% CI[ -17.2%,  -4.2%] z= -3.0 fell30  69%  newhigh30  15%
+     A3/A4 spot/perp vol high (>= 0.3195)   IS n= 353 d=  +2.5% z= +0.8 | OOS n= 422 d=  +2.8% CI[  -2.3%,  +9.6%] z= +0.9 fell30  81%  newhigh30  18%
+     A5/B4 listing age low (<= 241)         IS n= 356 d=  +2.8% z= +0.9 | OOS n= 482 d=  -2.5% CI[  -9.3%,  +3.8%] z= -0.7 fell30  67%  newhigh30  27%
+     A5/B4 listing age high (>= 538)        IS n= 355 d=  -5.1% z= -1.4 | OOS n= 851 d=  +3.7% CI[  -3.4%,  +9.6%] z= +1.1 fell30  75%  newhigh30  16%
+     B2 funding 7d low (<= 7.7e-05)         IS n= 349 d=  -6.4% z= -2.1 | OOS n= 978 d=  -3.8% CI[  -8.7%,  +0.8%] z= -1.6 fell30  69%  newhigh30  18%
+     B2 funding 7d high (>= 0.0001423)      IS n= 349 d=  +5.9% z= +2.1 | OOS n= 408 d=  -0.1% CI[  -7.2%,  +7.1%] z= -0.0 fell30  81%  newhigh30  27%
+     B5 RS vs BTC 7d low (<= -0.09536)      IS n= 356 d=  +4.4% z= +1.1 | OOS n= 849 d=  -3.0% CI[  -9.3%,  +3.9%] z= -0.9 fell30  75%  newhigh30  17%
+     B5 RS vs BTC 7d high (>= -0.02793)     IS n= 355 d=  +0.8% z= +0.2 | OOS n= 651 d=  +0.1% CI[  -5.8%,  +5.5%] z= +0.0 fell30  66%  newhigh30  27%
+     B5 RS vs BTC 30d low (<= -0.05107)     IS n= 356 d=  +0.6% z= +0.2 | OOS n= 631 d=  +6.9% CI[  -0.3%, +13.3%] z= +2.0 fell30  65%  newhigh30  14%
+     B5 RS vs BTC 30d high (>= 0.2416)      IS n= 355 d=  -3.0% z= -0.7 | OOS n= 677 d=  -2.1% CI[  -6.9%,  +3.5%] z= -0.7 fell30  76%  newhigh30  28%
+     B6 BTC vs SMA50 low (<= -0.007205)     IS n= 356 d=  -3.2% z= -1.1 | OOS n= 556 d=  +9.5% CI[  +2.5%, +15.5%] z= +2.9 fell30  63%  newhigh30  16%
+     B6 BTC vs SMA50 high (>= 0.1199)       IS n= 359 d=  +2.1% z= +0.7 | OOS n= 473 d=  -5.9% CI[ -13.5%,  +1.4%] z= -1.5 fell30  84%  newhigh30  28%
+     B6 BTC 30d low (<= -0.02402)           IS n= 360 d=  -2.7% z= -0.9 | OOS n= 450 d=  +9.4% CI[  +2.2%, +14.6%] z= +3.0 fell30  61%  newhigh30  17%
+     B6 BTC 30d high (>= 0.1406)            IS n= 357 d=  +0.0% z= +0.0 | OOS n= 430 d=  -7.1% CI[ -13.4%,  -1.1%] z= -2.2 fell30  79%  newhigh30  35%
+     B1 depth from peak low (<= -0.3699)    IS n= 356 d=  -5.3% z= -1.5 | OOS n= 736 d=  -1.7% CI[  -6.6%,  +3.0%] z= -0.7 fell30  70%  newhigh30   8%
+     B1 depth from peak high (>= -0.234)    IS n= 355 d=  -1.3% z= -0.4 | OOS n= 538 d=  -3.3% CI[  -8.1%,  +2.5%] z= -1.2 fell30  74%  newhigh30  42%
+     C3 volume tier low (<= 5.074e+07)      IS n= 356 d=  +3.6% z= +1.0 | OOS n=1072 d=  +1.8% CI[  -4.4%,  +7.8%] z= +0.6 fell30  70%  newhigh30  21%
+     C3 volume tier high (>= 1.494e+08)     IS n= 355 d=  -2.5% z= -0.8 | OOS n= 369 d=  +2.1% CI[  -5.5%,  +8.7%] z= +0.6 fell30  73%  newhigh30  24%
+     B7 sector heat > 0                     IS n= 294 d=  -0.4% z= -0.1 | OOS n= 921 d=  -1.1% CI[  -6.7%,  +4.2%] z= -0.4 fell30  72%  newhigh30  23%
+     B3 failed rally = yes                  IS n= 841 d=  +3.5% z= +0.9 | OOS n=1550 d=  -4.4% CI[ -12.3%,  +3.7%] z= -1.0 fell30  72%  newhigh30  19%
+     A3 has spot market                     IS n=1057 d= -27.3% z= -1.5 | OOS n=1478 d=  -1.1% CI[  -8.5%,  +6.1%] z= -0.3 fell30  73%  newhigh30  19%
+     A3 no spot market                      IS n=   8 d= +27.3% z= +1.5 | OOS n= 373 d=  +1.1% CI[  -6.1%,  +8.5%] z= +0.3 fell30  63%  newhigh30  29%
+     PLACEBO third 0                        IS n= 368 d=  -1.8% z= -0.6 | OOS n= 604 d=  -2.8% CI[  -7.0%,  +0.7%] z= -1.4 fell30  72%  newhigh30  19%
+     PLACEBO third 1                        IS n= 356 d=  +0.2% z= +0.1 | OOS n= 634 d=  -3.0% CI[  -7.1%,  +1.6%] z= -1.4 fell30  73%  newhigh30  21%
+     PLACEBO third 2                        IS n= 341 d=  +1.6% z= +0.5 | OOS n= 613 d=  +5.9% CI[  +0.8%, +11.1%] z= +2.3 fell30  69%  newhigh30  24%
+
+######## stalled: n IS=1065 OOS=1851 HOLD=386   metric=under60 (subset minus rest; negative = falls more)
+     A1 trades/day low (<= 2.045e+05)       IS n= 356 d=  +8.4% z= +2.2 | OOS n= 503 d=  +8.5% CI[  +3.4%, +13.7%] z= +3.2 fell30  69%  newhigh30  19%
+     A1 trades/day high (>= 4.134e+05)      IS n= 355 d=  -6.2% z= -2.0 | OOS n= 793 d=  -2.3% CI[  -7.7%,  +2.7%] z= -0.8 fell30  71%  newhigh30  23%
+     A2 whale trade size low (<= 1.057)     IS n= 356 d=  +4.6% z= +1.3 | OOS n= 540 d=  +0.4% CI[  -5.2%,  +6.0%] z= +0.1 fell30  71%  newhigh30  19%
+     A2 whale trade size high (>= 1.249)    IS n= 355 d=  +0.6% z= +0.2 | OOS n= 732 d=  -3.0% CI[  -8.4%,  +2.0%] z= -1.2 fell30  71%  newhigh30  24%
+     Tier1 taker sell low (<= 0.5132)       IS n= 356 d=  -5.1% z= -1.6 | OOS n= 927 d=  +1.4% CI[  -3.4%,  +5.7%] z= +0.6 fell30  65%  newhigh30  24%
+     Tier1 taker sell high (>= 0.5234)      IS n= 355 d=  +6.5% z= +2.1 | OOS n= 246 d= -11.6% CI[ -18.2%,  -3.9%] z= -3.1 fell30  87%  newhigh30  15%
+PASS A3/A4 spot/perp vol low (<= 0.1775)    IS n= 353 d=  -9.6% z= -2.3 | OOS n= 264 d=  -9.4% CI[ -16.1%,  -3.0%] z= -2.8 fell30  69%  newhigh30  15%
+     A3/A4 spot/perp vol high (>= 0.3195)   IS n= 353 d=  +6.1% z= +1.8 | OOS n= 422 d=  +1.2% CI[  -4.5%,  +8.8%] z= +0.4 fell30  81%  newhigh30  18%
+     A5/B4 listing age low (<= 241)         IS n= 356 d=  +2.9% z= +0.8 | OOS n= 482 d=  -6.1% CI[ -12.7%,  +0.0%] z= -1.8 fell30  67%  newhigh30  27%
+     A5/B4 listing age high (>= 538)        IS n= 355 d=  -4.9% z= -1.4 | OOS n= 851 d=  +8.8% CI[  +3.2%, +15.0%] z= +2.9 fell30  75%  newhigh30  16%
+PASS B2 funding 7d low (<= 7.7e-05)         IS n= 349 d=  -5.5% z= -1.7 | OOS n= 978 d=  -5.9% CI[ -10.6%,  -1.2%] z= -2.5 fell30  69%  newhigh30  18%
+     B2 funding 7d high (>= 0.0001423)      IS n= 349 d=  +5.2% z= +1.5 | OOS n= 408 d=  +7.8% CI[  +0.9%, +15.0%] z= +2.1 fell30  81%  newhigh30  27%
+     B5 RS vs BTC 7d low (<= -0.09536)      IS n= 356 d=  +2.9% z= +0.8 | OOS n= 849 d=  -4.4% CI[ -10.1%,  +0.8%] z= -1.6 fell30  75%  newhigh30  17%
+     B5 RS vs BTC 7d high (>= -0.02793)     IS n= 355 d=  +0.6% z= +0.2 | OOS n= 651 d=  +2.0% CI[  -3.0%,  +7.1%] z= +0.8 fell30  66%  newhigh30  27%
+     B5 RS vs BTC 30d low (<= -0.05107)     IS n= 356 d=  +2.9% z= +0.8 | OOS n= 631 d=  +1.9% CI[  -4.0%,  +7.3%] z= +0.6 fell30  65%  newhigh30  14%
+     B5 RS vs BTC 30d high (>= 0.2416)      IS n= 355 d=  -2.8% z= -0.8 | OOS n= 677 d=  +2.3% CI[  -3.1%,  +8.0%] z= +0.8 fell30  76%  newhigh30  28%
+     B6 BTC vs SMA50 low (<= -0.007205)     IS n= 356 d=  -8.9% z= -2.8 | OOS n= 556 d=  +3.8% CI[  -3.7%, +10.6%] z= +1.0 fell30  63%  newhigh30  16%
+     B6 BTC vs SMA50 high (>= 0.1199)       IS n= 359 d=  +4.8% z= +1.4 | OOS n= 473 d=  -1.0% CI[  -7.6%,  +6.6%] z= -0.3 fell30  84%  newhigh30  28%
+     B6 BTC 30d low (<= -0.02402)           IS n= 360 d=  -5.0% z= -1.3 | OOS n= 450 d=  +2.5% CI[  -3.8%,  +7.9%] z= +0.8 fell30  61%  newhigh30  17%
+     B6 BTC 30d high (>= 0.1406)            IS n= 357 d=  +4.8% z= +1.2 | OOS n= 430 d=  -2.7% CI[  -7.4%,  +2.6%] z= -1.0 fell30  79%  newhigh30  35%
+     B1 depth from peak low (<= -0.3699)    IS n= 356 d= -10.6% z= -3.1 | OOS n= 736 d=  -5.5% CI[ -10.9%,  +0.2%] z= -1.9 fell30  70%  newhigh30   8%
+     B1 depth from peak high (>= -0.234)    IS n= 355 d=  +5.2% z= +1.3 | OOS n= 538 d=  +1.7% CI[  -2.9%,  +6.9%] z= +0.7 fell30  74%  newhigh30  42%
+     C3 volume tier low (<= 5.074e+07)      IS n= 356 d=  +8.4% z= +2.3 | OOS n=1072 d=  +4.2% CI[  +0.0%,  +9.0%] z= +1.8 fell30  70%  newhigh30  21%
+     C3 volume tier high (>= 1.494e+08)     IS n= 355 d=  -7.9% z= -2.3 | OOS n= 369 d=  -0.9% CI[  -8.1%,  +5.8%] z= -0.2 fell30  73%  newhigh30  24%
+     B7 sector heat > 0                     IS n= 294 d=  -4.2% z= -1.1 | OOS n= 921 d=  -1.9% CI[  -6.5%,  +2.9%] z= -0.8 fell30  72%  newhigh30  23%
+     B3 failed rally = yes                  IS n= 841 d=  -2.4% z= -0.6 | OOS n=1550 d=  -5.9% CI[ -14.0%,  +2.0%] z= -1.4 fell30  72%  newhigh30  19%
+     A3 has spot market                     IS n=1057 d= -15.4% z= -0.9 | OOS n=1478 d=  +1.9% CI[  -4.5%,  +8.2%] z= +0.6 fell30  73%  newhigh30  19%
+     A3 no spot market                      IS n=   8 d= +15.4% z= +0.9 | OOS n= 373 d=  -1.9% CI[  -8.2%,  +4.5%] z= -0.6 fell30  63%  newhigh30  29%
+     PLACEBO third 0                        IS n= 368 d=  -2.4% z= -0.7 | OOS n= 604 d=  -0.0% CI[  -6.0%,  +5.0%] z= -0.0 fell30  72%  newhigh30  19%
+     PLACEBO third 1                        IS n= 356 d=  +3.7% z= +1.0 | OOS n= 634 d=  -2.3% CI[  -8.2%,  +4.0%] z= -0.7 fell30  73%  newhigh30  21%
+     PLACEBO third 2                        IS n= 341 d=  -1.3% z= -0.4 | OOS n= 613 d=  +2.3% CI[  -2.8%,  +8.0%] z= +0.9 fell30  69%  newhigh30  24%
+
+######## stalled: n IS=1065 OOS=1851 HOLD=386   metric=ex30 (subset minus rest; negative = falls more)
+     A1 trades/day low (<= 2.045e+05)       IS n= 356 d=  -0.6% z= -0.3 | OOS n= 503 d=  -0.8% CI[  -4.1%,  +2.6%] z= -0.5 fell30  69%  newhigh30  19%
+     A1 trades/day high (>= 4.134e+05)      IS n= 355 d=  +3.4% z= +1.2 | OOS n= 793 d=  -0.0% CI[  -3.8%,  +3.9%] z= -0.0 fell30  71%  newhigh30  23%
+     A2 whale trade size low (<= 1.057)     IS n= 356 d=  -2.1% z= -1.0 | OOS n= 540 d=  +1.7% CI[  -2.3%,  +6.0%] z= +0.8 fell30  71%  newhigh30  19%
+     A2 whale trade size high (>= 1.249)    IS n= 355 d=  +3.8% z= +1.1 | OOS n= 732 d=  +0.2% CI[  -3.6%,  +4.0%] z= +0.1 fell30  71%  newhigh30  24%
+     Tier1 taker sell low (<= 0.5132)       IS n= 356 d=  -1.4% z= -0.5 | OOS n= 927 d=  +2.9% CI[  -0.6%,  +7.0%] z= +1.5 fell30  65%  newhigh30  24%
+     Tier1 taker sell high (>= 0.5234)      IS n= 355 d=  +2.9% z= +1.3 | OOS n= 246 d=  -3.0% CI[  -7.7%,  +3.1%] z= -1.1 fell30  87%  newhigh30  15%
+PASS A3/A4 spot/perp vol low (<= 0.1775)    IS n= 353 d=  -8.6% z= -4.7 | OOS n= 264 d=  -8.6% CI[ -12.3%,  -5.1%] z= -4.5 fell30  69%  newhigh30  15%
+     A3/A4 spot/perp vol high (>= 0.3195)   IS n= 353 d=  +5.1% z= +1.8 | OOS n= 422 d=  -0.5% CI[  -4.0%,  +3.3%] z= -0.3 fell30  81%  newhigh30  18%
+     A5/B4 listing age low (<= 241)         IS n= 356 d=  +7.0% z= +2.3 | OOS n= 482 d=  +2.2% CI[  -2.7%,  +7.6%] z= +0.8 fell30  67%  newhigh30  27%
+PASS A5/B4 listing age high (>= 538)        IS n= 355 d=  -6.1% z= -2.8 | OOS n= 851 d=  -4.7% CI[  -8.6%,  -1.3%] z= -2.5 fell30  75%  newhigh30  16%
+     B2 funding 7d low (<= 7.7e-05)         IS n= 349 d=  -5.6% z= -2.9 | OOS n= 978 d=  -4.1% CI[  -8.5%,  -0.4%] z= -2.1 fell30  69%  newhigh30  18%
+     B2 funding 7d high (>= 0.0001423)      IS n= 349 d=  +7.1% z= +2.4 | OOS n= 408 d=  +0.8% CI[  -3.7%,  +6.5%] z= +0.3 fell30  81%  newhigh30  27%
+     B5 RS vs BTC 7d low (<= -0.09536)      IS n= 356 d=  +1.8% z= +0.7 | OOS n= 849 d=  -1.6% CI[  -5.3%,  +1.9%] z= -0.9 fell30  75%  newhigh30  17%
+     B5 RS vs BTC 7d high (>= -0.02793)     IS n= 355 d=  +2.2% z= +0.6 | OOS n= 651 d=  +3.3% CI[  -1.0%,  +8.3%] z= +1.4 fell30  66%  newhigh30  27%
+     B5 RS vs BTC 30d low (<= -0.05107)     IS n= 356 d=  -1.9% z= -0.7 | OOS n= 631 d=  +0.4% CI[  -4.0%,  +4.3%] z= +0.2 fell30  65%  newhigh30  14%
+     B5 RS vs BTC 30d high (>= 0.2416)      IS n= 355 d=  +0.1% z= +0.0 | OOS n= 677 d=  +2.4% CI[  -1.9%,  +8.0%] z= +1.0 fell30  76%  newhigh30  28%
+     B6 BTC vs SMA50 low (<= -0.007205)     IS n= 356 d=  -5.8% z= -2.4 | OOS n= 556 d=  +4.2% CI[  +0.2%,  +9.5%] z= +1.8 fell30  63%  newhigh30  16%
+     B6 BTC vs SMA50 high (>= 0.1199)       IS n= 359 d=  +3.9% z= +1.5 | OOS n= 473 d=  -4.5% CI[  -8.3%,  -0.9%] z= -2.4 fell30  84%  newhigh30  28%
+     B6 BTC 30d low (<= -0.02402)           IS n= 360 d=  -5.9% z= -2.4 | OOS n= 450 d=  +5.2% CI[  +0.3%, +11.4%] z= +1.9 fell30  61%  newhigh30  17%
+     B6 BTC 30d high (>= 0.1406)            IS n= 357 d=  -0.8% z= -0.3 | OOS n= 430 d=  -3.9% CI[  -7.5%,  -0.6%] z= -2.1 fell30  79%  newhigh30  35%
+     B1 depth from peak low (<= -0.3699)    IS n= 356 d=  -6.5% z= -2.9 | OOS n= 736 d=  -2.6% CI[  -6.3%,  +1.2%] z= -1.4 fell30  70%  newhigh30   8%
+     B1 depth from peak high (>= -0.234)    IS n= 355 d=  +2.1% z= +0.9 | OOS n= 538 d=  -1.2% CI[  -4.8%,  +3.4%] z= -0.6 fell30  74%  newhigh30  42%
+     C3 volume tier low (<= 5.074e+07)      IS n= 356 d=  -1.0% z= -0.5 | OOS n=1072 d=  +3.3% CI[  -0.4%,  +7.1%] z= +1.7 fell30  70%  newhigh30  21%
+     C3 volume tier high (>= 1.494e+08)     IS n= 355 d=  +1.7% z= +0.6 | OOS n= 369 d=  -4.1% CI[  -8.6%,  -0.3%] z= -2.0 fell30  73%  newhigh30  24%
+     B7 sector heat > 0                     IS n= 294 d=  -0.5% z= -0.3 | OOS n= 921 d=  -3.0% CI[  -6.6%,  +0.3%] z= -1.6 fell30  72%  newhigh30  23%
+     B3 failed rally = yes                  IS n= 841 d=  +1.1% z= +0.4 | OOS n=1550 d=  -0.5% CI[  -5.4%,  +4.4%] z= -0.2 fell30  72%  newhigh30  19%
+     A3 has spot market                     IS n=1057 d=  +2.8% z= +0.4 | OOS n=1478 d= -10.2% CI[ -17.7%,  -2.8%] z= -2.6 fell30  73%  newhigh30  19%
+     A3 no spot market                      IS n=   8 d=  -2.8% z= -0.4 | OOS n= 373 d= +10.2% CI[  +2.8%, +17.7%] z= +2.6 fell30  63%  newhigh30  29%
+     PLACEBO third 0                        IS n= 368 d=  -1.6% z= -1.1 | OOS n= 604 d=  -1.8% CI[  -5.7%,  +2.0%] z= -1.0 fell30  72%  newhigh30  19%
+     PLACEBO third 1                        IS n= 356 d=  +2.6% z= +1.1 | OOS n= 634 d=  -1.8% CI[  -5.0%,  +2.0%] z= -1.0 fell30  73%  newhigh30  21%
+     PLACEBO third 2                        IS n= 341 d=  -1.0% z= -0.6 | OOS n= 613 d=  +3.6% CI[  +0.1%,  +7.4%] z= +1.9 fell30  69%  newhigh30  24%
+
+######## stalled: n IS=1065 OOS=1851 HOLD=386   metric=ex60 (subset minus rest; negative = falls more)
+     A1 trades/day low (<= 2.045e+05)       IS n= 356 d=  +3.9% z= +1.0 | OOS n= 503 d=  +2.9% CI[  -3.7%, +10.0%] z= +0.8 fell30  69%  newhigh30  19%
+     A1 trades/day high (>= 4.134e+05)      IS n= 355 d=  -2.6% z= -0.8 | OOS n= 793 d=  -1.2% CI[  -8.4%,  +7.4%] z= -0.3 fell30  71%  newhigh30  23%
+     A2 whale trade size low (<= 1.057)     IS n= 356 d=  +1.1% z= +0.3 | OOS n= 540 d=  +8.6% CI[  -0.0%, +19.5%] z= +1.6 fell30  71%  newhigh30  19%
+     A2 whale trade size high (>= 1.249)    IS n= 355 d=  +3.6% z= +0.9 | OOS n= 732 d=  -5.7% CI[ -12.9%,  +0.7%] z= -1.6 fell30  71%  newhigh30  24%
+     Tier1 taker sell low (<= 0.5132)       IS n= 356 d=  -6.5% z= -1.9 | OOS n= 927 d=  +4.8% CI[  -1.9%, +13.3%] z= +1.2 fell30  65%  newhigh30  24%
+     Tier1 taker sell high (>= 0.5234)      IS n= 355 d= +10.6% z= +2.7 | OOS n= 246 d=  -1.3% CI[  -8.6%, +10.8%] z= -0.3 fell30  87%  newhigh30  15%
+PASS A3/A4 spot/perp vol low (<= 0.1775)    IS n= 353 d= -10.1% z= -3.5 | OOS n= 264 d= -13.2% CI[ -18.8%,  -8.1%] z= -4.6 fell30  69%  newhigh30  15%
+     A3/A4 spot/perp vol high (>= 0.3195)   IS n= 353 d=  +5.2% z= +1.4 | OOS n= 422 d=  -0.9% CI[  -6.5%,  +5.4%] z= -0.3 fell30  81%  newhigh30  18%
+     A5/B4 listing age low (<= 241)         IS n= 356 d=  +7.6% z= +2.4 | OOS n= 482 d=  +8.6% CI[  -1.2%, +21.0%] z= +1.5 fell30  67%  newhigh30  27%
+     A5/B4 listing age high (>= 538)        IS n= 355 d=  -8.2% z= -2.9 | OOS n= 851 d=  -6.4% CI[ -13.2%,  -0.8%] z= -2.0 fell30  75%  newhigh30  16%
+     B2 funding 7d low (<= 7.7e-05)         IS n= 349 d=  -8.0% z= -3.4 | OOS n= 978 d=  -9.3% CI[ -18.1%,  -2.4%] z= -2.2 fell30  69%  newhigh30  18%
+     B2 funding 7d high (>= 0.0001423)      IS n= 349 d=  +9.9% z= +3.2 | OOS n= 408 d=  +9.5% CI[  +0.5%, +26.6%] z= +1.3 fell30  81%  newhigh30  27%
+     B5 RS vs BTC 7d low (<= -0.09536)      IS n= 356 d=  +2.0% z= +0.7 | OOS n= 849 d=  -4.0% CI[ -10.6%,  +1.6%] z= -1.3 fell30  75%  newhigh30  17%
+     B5 RS vs BTC 7d high (>= -0.02793)     IS n= 355 d=  -0.5% z= -0.2 | OOS n= 651 d=  +5.0% CI[  -2.4%, +14.3%] z= +1.1 fell30  66%  newhigh30  27%
+     B5 RS vs BTC 30d low (<= -0.05107)     IS n= 356 d=  +0.3% z= +0.1 | OOS n= 631 d=  -0.3% CI[  -7.6%,  +7.3%] z= -0.1 fell30  65%  newhigh30  14%
+     B5 RS vs BTC 30d high (>= 0.2416)      IS n= 355 d=  +0.2% z= +0.1 | OOS n= 677 d=  +3.2% CI[  -4.0%, +13.7%] z= +0.7 fell30  76%  newhigh30  28%
+     B6 BTC vs SMA50 low (<= -0.007205)     IS n= 356 d= -11.2% z= -3.7 | OOS n= 556 d=  +1.3% CI[  -5.2%,  +9.3%] z= +0.3 fell30  63%  newhigh30  16%
+     B6 BTC vs SMA50 high (>= 0.1199)       IS n= 359 d= +10.3% z= +2.9 | OOS n= 473 d=  -7.6% CI[ -13.9%,  -2.4%] z= -2.7 fell30  84%  newhigh30  28%
+     B6 BTC 30d low (<= -0.02402)           IS n= 360 d= -11.0% z= -3.8 | OOS n= 450 d=  +1.2% CI[  -5.2%,  +8.9%] z= +0.3 fell30  61%  newhigh30  17%
+     B6 BTC 30d high (>= 0.1406)            IS n= 357 d=  +7.5% z= +1.8 | OOS n= 430 d=  -6.0% CI[ -12.4%,  -0.6%] z= -2.1 fell30  79%  newhigh30  35%
+     B1 depth from peak low (<= -0.3699)    IS n= 356 d=  -9.7% z= -3.6 | OOS n= 736 d=  -6.7% CI[ -13.9%,  -0.4%] z= -1.9 fell30  70%  newhigh30   8%
+     B1 depth from peak high (>= -0.234)    IS n= 355 d=  +4.6% z= +1.3 | OOS n= 538 d=  +2.2% CI[  -5.1%, +13.5%] z= +0.4 fell30  74%  newhigh30  42%
+     C3 volume tier low (<= 5.074e+07)      IS n= 356 d=  +5.0% z= +1.3 | OOS n=1072 d=  +7.2% CI[  +0.6%, +14.3%] z= +2.1 fell30  70%  newhigh30  21%
+     C3 volume tier high (>= 1.494e+08)     IS n= 355 d=  -4.7% z= -1.4 | OOS n= 369 d=  -8.2% CI[ -15.5%,  -2.4%] z= -2.4 fell30  73%  newhigh30  24%
+     B7 sector heat > 0                     IS n= 294 d=  -4.5% z= -1.8 | OOS n= 921 d=  -5.2% CI[ -13.3%,  +1.5%] z= -1.3 fell30  72%  newhigh30  23%
+     B3 failed rally = yes                  IS n= 841 d=  +0.0% z= +0.0 | OOS n=1550 d=  +1.9% CI[  -4.4%,  +8.1%] z= +0.6 fell30  72%  newhigh30  19%
+     A3 has spot market                     IS n=1057 d=  +6.4% z= +0.6 | OOS n=1478 d= -16.1% CI[ -32.0%,  -3.5%] z= -2.2 fell30  73%  newhigh30  19%
+     A3 no spot market                      IS n=   8 d=  -6.4% z= -0.6 | OOS n= 373 d= +16.1% CI[  +3.5%, +32.0%] z= +2.2 fell30  63%  newhigh30  29%
+     PLACEBO third 0                        IS n= 368 d=  -3.4% z= -1.4 | OOS n= 604 d=  -5.9% CI[ -12.1%,  -1.2%] z= -2.1 fell30  72%  newhigh30  19%
+     PLACEBO third 1                        IS n= 356 d=  +4.1% z= +1.2 | OOS n= 634 d=  +2.8% CI[  -4.2%, +12.7%] z= +0.6 fell30  73%  newhigh30  21%
+     PLACEBO third 2                        IS n= 341 d=  -0.7% z= -0.2 | OOS n= 613 d=  +3.0% CI[  -3.2%,  +8.4%] z= +1.0 fell30  69%  newhigh30  24%

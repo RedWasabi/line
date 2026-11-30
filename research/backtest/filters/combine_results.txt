@@ -1,0 +1,59 @@
+
+================ stalled
+unfiltered list
+    IS n=1065 worse30  52% med30   -0.6% | worse60  53% med60   -0.8% nh30  33%
+    OOS n=1851 worse30  53% med30   -1.1% | worse60  52% med60   -0.9% nh30  21%
+    HOLD n= 328 worse30  60% med30   -3.4% | worse60  65% med60   -9.1% nh30  24%
+-- 1) forward selection on IS (holdout shown for completeness)
+  + step 1: A3/A4 spot/perp vol low (<= 0.1775)
+    IS n= 353 worse30  60% med30   -2.3% | worse60  59% med60   -2.6% nh30  23%
+    OOS n= 264 worse30  62% med30   -3.0% | worse60  60% med60   -4.6% nh30  15%
+    HOLD n= 100 worse30  60% med30   -3.0% | worse60  55% med60   -6.0% nh30  21%
+  + step 2: B1 depth from peak low (<= -0.3699)
+    IS n= 148 worse30  66% med30   -3.2% | worse60  66% med60   -6.5% nh30  11%
+    OOS n= 132 worse30  65% med30   -3.7% | worse60  67% med60   -6.2% nh30   5%
+    HOLD n=  47 worse30  64% med30   -4.5% | worse60  66% med60  -12.8% nh30   6%
+-- 2) points score from individually passing filters
+  points = 0
+    IS n= 559 worse30  47% med30   +0.5% | worse60  48% med60   +1.0% nh30  42%
+    OOS n= 825 worse30  51% med30   -0.1% | worse60  48% med60   +0.4% nh30  25%
+    HOLD n=  64 worse30  53% med30   -2.3% | worse60  63% med60  -20.6% nh30  33%
+  points = 1
+    IS n= 311 worse30  55% med30   -1.7% | worse60  58% med60   -2.2% nh30  26%
+    OOS n= 810 worse30  52% med30   -1.0% | worse60  54% med60   -1.5% nh30  20%
+    HOLD n= 169 worse30  62% med30   -3.8% | worse60  70% med60   -8.1% nh30  23%
+  points = 2
+    IS n= 195 worse30  61% med30   -3.0% | worse60  58% med60   -3.1% nh30  17%
+    OOS n= 216 worse30  64% med30   -3.9% | worse60  60% med60   -5.6% nh30  13%
+    HOLD n=  95 worse30  62% med30   -3.3% | worse60  55% med60   -7.2% nh30  20%
+-- 3) walk-forward logistic regression vs points (AUC for 'worse than market at 30d')
+    test year 2022: n= 183 AUC logistic 0.414  AUC points 0.560
+    test year 2023: n= 430 AUC logistic 0.540  AUC points 0.552
+    test year 2024: n= 857 AUC logistic 0.450  AUC points 0.521
+    test year 2025: n= 753 AUC logistic 0.539  AUC points 0.552
+    test year 2026: n= 564 AUC logistic 0.565  AUC points 0.553
+
+================ exhausted
+unfiltered list
+    IS n= 282 worse30  59% med30   -3.3% | worse60  58% med60   -5.7% nh30  40%
+    OOS n= 525 worse30  66% med30   -9.4% | worse60  65% med60  -10.8% nh30  34%
+    HOLD n= 124 worse30  73% med30  -14.8% | worse60  75% med60  -26.1% nh30  31%
+-- 1) forward selection on IS (holdout shown for completeness)
+  + step 1: A2 whale trade size low (<= 1.348)
+    IS n=  92 worse30  68% med30   -5.1% | worse60  59% med60   -4.1% nh30  33%
+    OOS n= 132 worse30  68% med30   -9.4% | worse60  69% med60  -11.6% nh30  29%
+    HOLD n=  33 worse30  76% med30  -17.9% | worse60  71% med60  -25.0% nh30  33%
+-- 2) points score from individually passing filters
+  points = 0
+    IS n= 190 worse30  56% med30   -2.8% | worse60  56% med60   -4.9% nh30  43%
+    OOS n= 390 worse30  63% med30   -7.9% | worse60  61% med60   -8.7% nh30  36%
+    HOLD n=  81 worse30  68% med30  -14.8% | worse60  75% med60  -26.1% nh30  32%
+  points = 1
+    IS n=  92 worse30  66% med30   -6.3% | worse60  61% med60   -5.8% nh30  34%
+    OOS n= 135 worse30  72% med30  -11.3% | worse60  76% med60  -14.4% nh30  27%
+    HOLD n=  43 worse30  81% med30  -16.0% | worse60  73% med60  -23.3% nh30  28%
+-- 3) walk-forward logistic regression vs points (AUC for 'worse than market at 30d')
+    test year 2023: n=  73 AUC logistic 0.418  AUC points 0.565
+    test year 2024: n= 148 AUC logistic 0.661  AUC points 0.497
+    test year 2025: n= 274 AUC logistic 0.541  AUC points 0.522
+    test year 2026: n= 227 AUC logistic 0.492  AUC points 0.599

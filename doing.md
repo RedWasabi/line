@@ -7,6 +7,15 @@
 0.  **Short Research & Paper Trading (Nov 30, 2026)**:
     - Deep research + backtest of post-pump shorts on Binance perps 2021–2026 (`research/backtest/`, report in `reports/`). No robust short-term edge; multi-wave pumps cause most losses; long-hold (60–90d) shorts after exhaustion positive 2024–26 but negative 2021–23.
     - Replaced the paper-trade log with `fade_monitor.py`: a daily alert-only Fade Watch (🎯 exhausted after pump, 🕰️ risen for weeks / stalled / not back to base, 🔺 new-wave warnings, 📊 live follow-up). State in Gist `fade_monitor.json`; tests in `tests/test_fade_monitor.py`; backtest in `research/backtest/stale_bt.py`.
+0.  **Filter backtest of 15 ideas (Nov 30, 2026)**: `research/backtest/filters/`, report `reports/Filter backtest เหรียญหมดแรง.md`.
+    - Winner everywhere: spot volume ≤ 17–18% of futures volume. Unfiltered Breakdown/Radar alerts ≈ random hour; stalled list ≈ market.
+    - Added `alert_score.py` (fade score 0–5; flash alerts only at ≥ 3), spot/futures filter + ⭐ in `fade_monitor.py`.
+    - RVol dormant-baseline fix (floor $5k/15m candle, cap 99x, 🫥 tag) after QTUM showed 2358x.
+    - Check first GitHub Actions run: futures API may be blocked (HTTP 451) → score/filter switch off safely.
+0.  **Alert Scorecard & Fade badges (Nov 30, 2026)**:
+    - `alert_tracker.py` logs every Tier 1 / Breakdown / Pre-Drop alert and measures 24h / 72h / 7d outcome + new-high rate; daily 📊 scorecard after the 00 UTC report.
+    - Hourly cards and flash alerts show 👀EX / 👀ST when the coin is on the Fade Watch lists; Fade state now comes from the same Gist request.
+    - Review the scorecard after 1–2 months to decide which alert types to keep.
 0.  **Hardening Pass (Nov 30, 2026)**:
     - **News Bot (v2.17)**: Fed RSS URL now follows the current UTC year (was hardcoded `2026all.xml`); Whale Alert key sent via `params` and errors log only the exception type (no key leakage); priority keywords use whole-word regex (`eth` no longer matches "whether", `sec` no longer matches "second").
     - **Binance Bot (v4.2)**: Gist load has a 15s timeout; tracked coins survive temporary dips below $1M volume (hidden from reports/flash alerts, still purged if `bidPrice == 0`); legacy `loser_l1`/`loser_l2` now expire on wall-clock time instead of never / 288 ticks.

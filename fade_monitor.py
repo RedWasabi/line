@@ -12,11 +12,15 @@ Lists (computed once per UTC day from closed daily candles):
                  no new high for >= 7 days, no +20% day in that time, and price is still
                  >= 30% above the base (has not gone back). 7-day average volume above floor.
 
-Backtest (Binance perps incl. delisted, 2021-2026, research/backtest/stale_bt.py), next 60 days:
-  exhausted : fell 80% of the time in 2024-26 (median -30%), 65% in 2021-23; 40-47% made a new high first
-  stalled   : fell 74% in 2024-26 (median -25%), 66-68% in 2021-23; 31-40% made a new high first
-  all liquid perps (baseline): fell 68% / 60% (median -17% / -9%)
-So the lists tilt the odds but most alts fall anyway, and a new wave up is common.
+Filter backtest (research/backtest/filters/, report "reports/Filter backtest เหรียญหมดแรง.md").
+Measured against the same-day median of all liquid perps ("worse than market" over 30 days):
+  exhausted              : 59% (2021-23) / 66% (2024-26/05) / 73% (holdout 2026-06..11)
+  exhausted + ⭐ spot-light: 66% / 72% / 81%     (spot volume <= 17% of futures volume)
+  stalled, unfiltered    : 52% / 53% / 60%      -> no better than any coin, so it is now FILTERED:
+  stalled + spot-light   : 60% / 62% / 60%      (shown)
+  stalled + spot-light + ⭐ >= 37% below the 90d high: 66% / 65% / 64%, new high within 30d only 5-11%
+Coins with NO spot market at all did worse as fade candidates (they squeeze), so they are excluded
+from the stalled list. 27-34% of exhausted coins still make a new high within 30 days.
 
 Data: Binance USDT-M futures; falls back to Spot data-api.binance.vision if futures is blocked.
 State: GitHub Gist file `fade_monitor.json` (same Gist as watchlist.json). Disable: FADE_MONITOR=0.
@@ -24,6 +28,7 @@ State: GitHub Gist file `fade_monitor.json` (same Gist as watchlist.json). Disab
 import json
 import logging
 import os
+import re
 import statistics
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -52,6 +57,9 @@ RISE_MIN = 1.00
 STALL_DAYS = 7
 KEEP_MIN = 0.30
 CALM_DAY_PCT = 0.20
+# filters that passed the backtest (IS 2021-23 + OOS 2024-26, see module docstring)
+SPOT_SHARE_MAX = 0.17     # 7d spot quote volume / 7d futures quote volume ("futures-driven" coin)
+DEEP_DRAWDOWN = 0.37      # stalled ⭐: close >= 37% below the 90-day high
 # follow-up
 FOLLOW_DAYS = (14, 30, 60)
 REFLAG_GAP_DAYS = 30
@@ -115,6 +123,21 @@ class Market:
                         "qvol": float(t["quoteVolume"])}
         return out
 
+    def spot_qv(self, sym, days=7):
+        """{day_open_ms: spot quote volume} for the spot pair of a perp (1000PEPEUSDT -> PEPEUSDT).
+        {} when the coin has no spot market; None when it cannot be determined."""
+        spot_sym = re.sub(r"^(1000000|1000|1M)", "", sym)
+        try:
+            r = self.s.get(f"{SPOT}/klines", params={"symbol": spot_sym, "interval": "1d", "limit": days + 2},
+                           timeout=15)
+        except requests.RequestException:
+            return None
+        if r.status_code == 400:
+            return {}
+        if r.status_code != 200:
+            return None
+        return {int(k[0]): float(k[7]) for k in r.json()}
+
     def klines(self, sym, interval, limit=None):
         params = {"symbol": sym, "interval": interval}
         if limit:
@@ -129,6 +152,23 @@ def new_state():
     return {"version": 2, "last_scan_day": "", "flags": {}, "results": []}
 
 
+def state_from_content(content):
+    """Builds state from the raw fade_monitor.json text (None/empty -> fresh state)."""
+    st = new_state()
+    if content:
+        st.update(json.loads(content))
+    return st
+
+
+def active_flags(state, now_ts, max_age_days=2):
+    """{symbol: 'exhausted'|'stalled'} for coins on the latest daily lists (not invalidated by a new high)."""
+    if not state:
+        return {}
+    now_ms = int(now_ts * 1000)
+    return {s: f["kind"] for s, f in state.get("flags", {}).items()
+            if not f.get("newhigh") and now_ms - f.get("last_seen", f.get("ts", 0)) <= max_age_days * DAY_MS}
+
+
 def load_state():
     if not GIST_ID or not GH_PAT:
         return new_state()
@@ -138,11 +178,8 @@ def load_state():
         if r.status_code != 200:
             logger.error(f"[fade] Gist load failed: {r.status_code}")
             return None  # do not overwrite a state we could not read
-        f = r.json().get("files", {}).get(STATE_FILE)
-        st = new_state()
-        if f and f.get("content"):
-            st.update(json.loads(f["content"]))
-        return st
+        f = r.json().get("files", {}).get(STATE_FILE) or {}
+        return state_from_content(f.get("content"))
     except Exception as e:
         logger.error(f"[fade] Gist load error: {type(e).__name__}")
         return None
@@ -225,6 +262,19 @@ def stalled_info(d, floors):
             "still_up": c / base - 1, "days_since_high": i - p, "weeks_up": (i - first) // 7, "close": c}
 
 
+def spot_share(d, spot):
+    """7-day spot quote volume / 7-day futures quote volume over the same closed days.
+    None = unknown; 0.0 = no spot market (excluded from the stalled list)."""
+    if spot is None:
+        return None
+    last7 = d[-7:]
+    perp = sum(k["qv"] for k in last7)
+    if not spot:
+        return 0.0
+    sv = sum(spot.get(k["t"], 0.0) for k in last7)
+    return sv / perp if perp > 0 else None
+
+
 # ----------------------------------------------------------------------------- scan
 def _fetch_daily(mkt, syms):
     def one(sym):
@@ -261,7 +311,15 @@ def daily_scan(state, mkt, tick, now_ms):
         if not hit:
             continue
         kind = "exhausted" if ex else "stalled"
-        (exhausted if ex else stalled).append(dict(hit, sym=sym, qvol=tick[sym]["qvol"] if sym in tick else 0))
+        share = None
+        if mkt.source == "fapi" and hasattr(mkt, "spot_qv"):
+            share = spot_share(d, mkt.spot_qv(sym))
+        spot_light = share is not None and 0 < share <= SPOT_SHARE_MAX
+        if kind == "stalled" and share is not None and not spot_light:
+            continue  # unfiltered stalled list had no edge over the market; keep futures-driven coins only
+        star = spot_light if kind == "exhausted" else (spot_light and hit["from_peak"] <= -DEEP_DRAWDOWN)
+        (exhausted if ex else stalled).append(dict(hit, sym=sym, qvol=tick[sym]["qvol"] if sym in tick else 0,
+                                                   spot_share=share, star=star))
         if f and now_ms - f.get("last_seen", f["ts"]) < REFLAG_GAP_DAYS * DAY_MS:
             f["last_seen"] = now_ms
             f["kind"] = kind
@@ -270,17 +328,18 @@ def daily_scan(state, mkt, tick, now_ms):
         if f:
             _archive(state, sym, f)
         flags[sym] = {"kind": kind, "day": _day_str(now_ms), "ts": now_ms, "price": hit["close"],
-                      "peak": hit["peak"], "last_seen": now_ms, "newhigh": False}
+                      "peak": hit["peak"], "last_seen": now_ms, "newhigh": False, "star": star}
         new_syms.add(sym)
 
     _follow_up(state, tick, now_ms)
-    exhausted.sort(key=lambda x: x["from_peak"])
-    stalled.sort(key=lambda x: -x["still_up"])
+    exhausted.sort(key=lambda x: (not x["star"], x["from_peak"]))
+    stalled.sort(key=lambda x: (not x["star"], -x["still_up"]))
     return exhausted, stalled, new_syms, new_high
 
 
 def _archive(state, sym, f):
     state["results"].append({"sym": sym, "kind": f["kind"], "day": f["day"], "newhigh": f.get("newhigh", False),
+                             "star": f.get("star", False),
                              **{f"chg{h}": f.get(f"chg{h}") for h in FOLLOW_DAYS}})
     state["results"] = state["results"][-MAX_RESULTS:]
 
@@ -300,9 +359,10 @@ def _follow_up(state, tick, now_ms):
             state["flags"].pop(sym)
 
 
-def follow_stats(state, kind, h):
-    rows = [r.get(f"chg{h}") for r in state["results"] if r["kind"] == kind]
-    rows += [f.get(f"chg{h}") for f in state["flags"].values() if f["kind"] == kind]
+def follow_stats(state, kind, h, star_only=False):
+    recs = [r for r in state["results"] if r["kind"] == kind] + \
+           [f for f in state["flags"].values() if f["kind"] == kind]
+    rows = [r.get(f"chg{h}") for r in recs if not star_only or r.get("star")]
     rows = [x for x in rows if x is not None]
     if not rows:
         return None
@@ -314,29 +374,39 @@ def _vol(q):
     return f"${q/1e9:.1f}B" if q >= 1e9 else f"${q/1e6:.0f}M"
 
 
+def _spot_s(x):
+    s = x.get("spot_share")
+    if s is None:
+        return ""
+    return " · ไม่มี Spot" if s == 0 else f" · Spot {s*100:.0f}% ของ Fut"
+
+
 def format_report(exhausted, stalled, new_syms, new_high, state, source):
     L = ["👀 <b>Fade Watch — เหรียญที่น่าจะหมดแรง</b>",
-         "<i>รายการเฝ้าดูเท่านั้น ไม่ใช่สัญญาณซื้อขาย · 🆕 = เข้ารายการวันนี้</i>"]
+         "<i>รายการเฝ้าดูเท่านั้น ไม่ใช่สัญญาณซื้อขาย · 🆕 = เข้ารายการวันนี้ · "
+         "⭐ = ผ่านตัวกรองที่ backtest แล้วแม่นกว่า · % ด้านล่าง = โอกาสแย่กว่าตลาดใน 30 วัน (ปกติ 50%)</i>"]
     if source != "fapi":
-        L.append("<i>ใช้ข้อมูล Spot (เข้าถึง Futures API ไม่ได้)</i>")
+        L.append("<i>ใช้ข้อมูล Spot (เข้าถึง Futures API ไม่ได้) — ใช้ตัวกรอง Spot/Futures ไม่ได้</i>")
 
     L.append(f"\n🎯 <b>หมดแรงหลังปั๊ม</b> ({len(exhausted)})")
-    L.append("<i>ปั๊ม +30% ใน 14 วัน แล้วร่วงจากยอด ≥17.5% · ย้อนหลัง 60 วันถัดมาลง 65–80% ของครั้ง แต่ ~40% เด้งทำ high ใหม่ก่อน</i>")
+    L.append("<i>ปั๊ม +30% ใน 14 วัน แล้วร่วงจากยอด ≥17.5% · ย้อนหลังแย่กว่าตลาด 66–73% · "
+             "⭐ volume Spot ≤17% ของ Futures: 72–81% · ~30% ยังเด้งทำ high ใหม่</i>")
     for x in exhausted[:TOP_N]:
-        tag = "🆕 " if x["sym"] in new_syms else ""
+        tag = ("🆕 " if x["sym"] in new_syms else "") + ("⭐ " if x.get("star") else "")
         keep = "ต่ำกว่าก่อนปั๊มแล้ว" if x["keep"] < 0 else f"เหลือกำไรปั๊ม {x['keep']*100:.0f}%"
         L.append(f"{tag}<b>{x['sym'][:-4]}</b> ปั๊ม +{x['pump_pct']*100:.0f}% ({x['days']}วันก่อน) · "
-                 f"จากยอด {x['from_peak']*100:.0f}% · {keep} · vol {_vol(x['qvol'])}")
+                 f"จากยอด {x['from_peak']*100:.0f}% · {keep} · vol {_vol(x['qvol'])}{_spot_s(x)}")
     if len(exhausted) > TOP_N:
         L.append(f"… และอีก {len(exhausted) - TOP_N}")
 
     L.append(f"\n🕰️ <b>ขึ้นมาหลายสัปดาห์ หยุดทำ high แล้ว แต่ยังไม่กลับฐาน</b> ({len(stalled)})")
-    L.append("<i>ขึ้น ≥100% จากฐาน 90 วัน · ไม่มี high ใหม่ ≥7 วัน · ไม่มีวันไหน +20% · ย้อนหลัง 60 วันถัดมาลง 66–74% (เหรียญทั่วไป 60–68%)</i>")
+    L.append("<i>ขึ้น ≥100% จากฐาน · ไม่มี high ใหม่ ≥7 วัน · ไม่มีวัน +20% · เฉพาะเหรียญที่ Spot ≤17% ของ Futures "
+             "(ถ้าไม่กรองแทบไม่ต่างจากตลาด) · ย้อนหลังแย่กว่าตลาด 60–62% · ⭐ ห่าง high ≥37%: 64–66% และทำ high ใหม่แค่ 5–11%</i>")
     for x in stalled[:TOP_N]:
-        tag = "🆕 " if x["sym"] in new_syms else ""
+        tag = ("🆕 " if x["sym"] in new_syms else "") + ("⭐ " if x.get("star") else "")
         L.append(f"{tag}<b>{x['sym'][:-4]}</b> ยังสูงกว่าฐาน +{x['still_up']*100:.0f}% (เคย +{x['rise']*100:.0f}%) · "
                  f"จากยอด {x['from_peak']*100:.0f}% · ไม่ทำ high {x['days_since_high']}วัน · "
-                 f"ขึ้นมา {x['weeks_up']}สัปดาห์ · vol {_vol(x['qvol'])}")
+                 f"ขึ้นมา {x['weeks_up']}สัปดาห์ · vol {_vol(x['qvol'])}{_spot_s(x)}")
     if len(stalled) > TOP_N:
         L.append(f"… และอีก {len(stalled) - TOP_N}")
 
@@ -345,10 +415,11 @@ def format_report(exhausted, stalled, new_syms, new_high, state, source):
                  ", ".join(s[:-4] for s in new_high))
 
     lines = []
-    for kind, name in (("exhausted", "🎯"), ("stalled", "🕰️")):
+    for kind, name, star in (("exhausted", "🎯", False), ("exhausted", "🎯⭐", True),
+                             ("stalled", "🕰️", False), ("stalled", "🕰️⭐", True)):
         parts = []
         for h in FOLLOW_DAYS:
-            s = follow_stats(state, kind, h)
+            s = follow_stats(state, kind, h, star_only=star)
             if s:
                 parts.append(f"{h}ว: n={s[0]} ลง {s[1]*100:.0f}% med {s[2]*100:+.0f}%")
         if parts:

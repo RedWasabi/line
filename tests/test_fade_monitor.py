@@ -129,6 +129,35 @@ class TestRun(unittest.TestCase):
         self.assertNotIn("PUMPUSDT", state["flags"])
         self.assertTrue(any(r["sym"] == "PUMPUSDT" and r["chg60"] < 0 for r in state["results"]))
 
+    def test_spot_share_filter_and_stars(self):
+        c1, h1 = exhausted_closes()
+        daily = {"PUMPUSDT": series(c1, h1), "RUNUSDT": series(stalled_closes()),
+                 "SPOTHEAVYUSDT": series(stalled_closes()), "NOSPOTUSDT": series(stalled_closes())}
+        tick = {s: {"last": 10.0, "chg": 0, "qvol": 80e6} for s in daily}
+
+        class SpotMarket(FakeMarket):
+            def spot_qv(self, sym, days=7):
+                if sym == "NOSPOTUSDT":
+                    return {}
+                share = 0.5 if sym == "SPOTHEAVYUSDT" else 0.1
+                return {k["t"]: k["qv"] * share for k in self.daily[sym]}
+
+        msgs = []
+        st = F.run(T0 / 1000 + 300, msgs.append, dry_run=True, market=SpotMarket(daily, tick), state=F.new_state())
+        self.assertIn("RUNUSDT", st["flags"])            # futures-driven stalled coin kept
+        self.assertNotIn("SPOTHEAVYUSDT", st["flags"])   # spot-heavy stalled coin dropped
+        self.assertNotIn("NOSPOTUSDT", st["flags"])      # no spot market -> dropped (squeeze-prone)
+        self.assertTrue(st["flags"]["PUMPUSDT"]["star"])  # exhausted + spot-light -> star
+        self.assertFalse(st["flags"]["RUNUSDT"]["star"])  # only -21% from peak, star needs -37%
+        self.assertIn("⭐ <b>PUMP</b>", msgs[0])
+        self.assertIn("Spot 10% ของ Fut", msgs[0])
+
+    def test_spot_share_math(self):
+        d = [{"t": k, "qv": 100.0} for k in range(10)]
+        self.assertAlmostEqual(F.spot_share(d, {k: 20.0 for k in range(10)}), 0.2)
+        self.assertEqual(F.spot_share(d, {}), 0.0)
+        self.assertIsNone(F.spot_share(d, None))
+
     def test_run_never_raises(self):
         class Broken(FakeMarket):
             def tickers(self):

@@ -6,6 +6,8 @@ import requests
 import logging
 from dotenv import load_dotenv
 
+import alert_score
+import alert_tracker
 import fade_monitor
 
 # Setup Logging
@@ -37,12 +39,19 @@ EXPIRY_SECONDS = 72 * 3600      # 72 hours wall-clock expiry (cron-frequency inv
 MAX_WATCHLIST_SECONDS = 10 * 86400  # 10 days global limit for non-L1 layers
 REPORT_INTERVAL_SEC = 3300      # ~55 mins (ensures 1 report per hour even with jitter)
 FLASH_ALERT_COOLDOWN_SEC = 5400 # 90 mins per-coin cooldown for 15m Flash Bearish Alerts
+RVOL_MIN_BASELINE_QUOTE = 5_000 # RVol baseline floor per 15m candle (~half of a $1M/day pair)
+RVOL_CAP = 99.0                 # anything beyond this is shown as 99x
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
 DRY_RUN_OUT_FILE = os.environ.get("DRY_RUN_OUT_FILE", "")
 
 # API Endpoints
 BINANCE_BASE_URL = "https://data-api.binance.vision/api/v3"
 GIST_API_URL = f"https://api.github.com/gists/{GIST_ID}"
+
+# Other Gist files read in the same request as watchlist.json (e.g. fade_monitor.json).
+# None means the Gist could not be read this run.
+GIST_EXTRA_FILES = None
+FADE_BADGES = {"exhausted": "👀<b>EX</b>", "stalled": "👀<b>ST</b>"}
 
 
 def _clamp(value, low, high):
@@ -88,11 +97,18 @@ def load_state():
         logger.warning("GIST_ID or GH_PAT not set. Starting with empty state.")
         return {}
     
+    global GIST_EXTRA_FILES
+    GIST_EXTRA_FILES = None
     headers = {"Authorization": f"token {GH_PAT}"}
     try:
         response = requests.get(GIST_API_URL, headers=headers, timeout=15)
         if response.status_code == 200:
             gist_data = response.json()
+            # truncated (>1MB) files are marked False so callers fetch them themselves
+            GIST_EXTRA_FILES = {
+                name: (False if f.get("truncated") else f.get("content"))
+                for name, f in gist_data.get('files', {}).items() if name != 'watchlist.json'
+            }
             content = gist_data['files']['watchlist.json']['content']
             data = json.loads(content)
             # Basic schema check: ensure coin items have 'layer' key. Ignore metadata.
@@ -336,7 +352,20 @@ def compute_metrics_from_klines(raw_klines):
 
     baseline_24h_vols = [c["vol_base"] for c in candles[:-3]]
     med_24h = statistics.median(baseline_24h_vols) if baseline_24h_vols else 0.0
+    # Dormant-baseline guard: a near-dead pair (e.g. QTUM spot ~$500 per 15m) turns any real
+    # trade burst into thousands of x. Measure against at least RVOL_MIN_BASELINE_QUOTE per
+    # candle (converted to base units at the finalized close).
+    thin_baseline = False
+    if final_c["close"] > 0:
+        floor_base = RVOL_MIN_BASELINE_QUOTE / final_c["close"]
+        if med_24h < floor_base:
+            thin_baseline = True
+            med_24h = floor_base
+            avg_5h = max(avg_5h, floor_base)
+            rvol_5h = final_vol / avg_5h
     rvol_24h = final_vol / med_24h if med_24h > 0 else rvol_5h
+    rvol_24h = min(rvol_24h, RVOL_CAP)
+    rvol_5h = min(rvol_5h, RVOL_CAP)
 
     # Taker Buy/Sell Ratio & 3-candle CVD on finalized candles (candles[-5:-2])
     if final_c["vol_quote"] > 0:
@@ -376,6 +405,7 @@ def compute_metrics_from_klines(raw_klines):
         "k_low": k_low,
         "rvol_5h": rvol_5h,
         "rvol_24h": rvol_24h,
+        "thin_baseline": thin_baseline,
         "rvol": rvol_24h if rvol_24h > 0 else rvol_5h,
         "taker_buy_ratio": taker_buy_ratio,
         "sell_ratio": sell_ratio,
@@ -654,9 +684,11 @@ def format_compact_card(layer_key, item, now_ts):
             surge_badge = f"{rvol_icon or '📈'}<b>Sell {sell_pct:.0f}%</b>"
         else:
             surge_badge = f"{rvol_icon or '📈'}<b>Buy {100 - sell_pct:.0f}%</b>"
+        rvol_s = f"{rvol:.0f}x+" if rvol >= RVOL_CAP else f"{rvol:.1f}x"
+        thin_s = " 🫥ฐานเงียบ" if coin.get("thin_base") else ""
         return (
             f"{zone_emoji} <b>{sym_label}</b>{status_emoji} <code>{p_str}</code> (<b>{ch24:+.1f}%</b>) | "
-            f"{surge_badge} (<b>{rvol:.1f}x</b>, {vol_s})"
+            f"{surge_badge} (<b>{rvol_s}</b>, {vol_s}){thin_s}"
         )
 
     elapsed_sec = now_ts - coin.get("added_at", now_ts)
@@ -680,6 +712,10 @@ def format_compact_card(layer_key, item, now_ts):
         warn_badge = f" ⚠️<b>{score}</b>"
     elif show_bf:
         warn_badge = " 🛡️<b>BF</b>"
+    if item.get("fade") in FADE_BADGES:
+        warn_badge += " " + FADE_BADGES[item["fade"]]
+    if layer_key in ("pre_drop", "fomo_breakdown"):
+        warn_badge += alert_score.badge(item.get("fscore"))
 
     if layer_key == "fomo_breakdown":
         entered_ts = coin.get("layer_entered_at", now_ts - coin.get("hc", 0) * 900)
@@ -763,6 +799,7 @@ def process_coin_state(symbol, coin, ticker, metrics, now_ts):
     bull_flag_risk = (ema20_1h is not None) and (curr_price >= ema20_1h)
 
     coin["rvol"] = rvol
+    coin["thin_base"] = bool(metrics.get("thin_baseline")) if metrics else False
     coin["bearish_score"] = score
     coin["bearish_reasons"] = reasons
     coin["sell_ratio"] = round(sell_ratio, 3)
@@ -972,6 +1009,9 @@ def send_flash_bearish_alerts(flash_events):
         sym = short_symbol(ev["symbol"])
         zone_emoji = get_zone_emoji(ev["vol_usd"])
         tier_badge = "🩸<b>BD</b>" if ev["tier"] == 2 else f"⚠️<b>{ev['score']}</b>"
+        if ev.get("fade") in FADE_BADGES:
+            tier_badge += " " + FADE_BADGES[ev["fade"]]
+        tier_badge += alert_score.badge(ev.get("fscore"))
         p_str = format_price(ev["curr_price"])
         rsi_str = f" | RSI <b>{ev['rsi']:.0f}</b>" if ev["rsi"] is not None else ""
         reason_str = ", ".join(ev["reasons"]) if ev["reasons"] else "Structure Break"
@@ -1009,6 +1049,7 @@ def build_hourly_sections(report_data, now_ts):
     ]
     pre_drop_items.sort(
         key=lambda x: (
+            (x.get("fscore") or (-1,))[0],   # backtested fade score first
             (now_ts - x["coin"].get("added_at", now_ts)) >= 9 * 3600,
             x["coin"].get("bearish_score", 0),
             now_ts - x["coin"].get("added_at", now_ts),
@@ -1019,7 +1060,7 @@ def build_hourly_sections(report_data, now_ts):
 
     breakdown_items = sorted(
         report_data.get("fomo_breakdown", []),
-        key=lambda x: now_ts - x["coin"].get("added_at", now_ts),
+        key=lambda x: ((x.get("fscore") or (-1,))[0], now_ts - x["coin"].get("added_at", now_ts)),
         reverse=True,
     )
 
@@ -1088,6 +1129,18 @@ def main():
     state_full = load_state()
     metadata = state_full.pop('_metadata', {"last_report_time": 0})
     state = state_full
+    # Fade-confidence score for bearish alerts (futures API; lazily used, None if disabled)
+    scorer = alert_score.Scorer() if os.environ.get("ALERT_SCORE", "1") == "1" else None
+
+    # Fade Watch state comes from the same Gist response (no extra request); None = not readable
+    fade_state = None
+    fade_content = (GIST_EXTRA_FILES or {}).get(fade_monitor.STATE_FILE)
+    if GIST_EXTRA_FILES is not None and fade_content is not False:
+        try:
+            fade_state = fade_monitor.state_from_content(fade_content)
+        except ValueError:
+            logger.error("fade_monitor.json is not valid JSON; Fade Watch will load it itself.")
+    fade_flags = fade_monitor.active_flags(fade_state, now_ts)
 
     # Aggressive Hour-Boundary Trigger (v3.15)
     now_utc = time.gmtime(now_ts)
@@ -1195,7 +1248,17 @@ def main():
             continue
 
         if flash_event and flash_event["vol_usd"] >= MIN_VOLUME_USD:
-            flash_events.append(flash_event)
+            flash_event["fade"] = fade_flags.get(symbol)
+            flash_event["fscore"] = scorer.score(symbol) if scorer else None
+            pts = flash_event["fscore"][0] if flash_event["fscore"] else None
+            # Backtest: low-score alerts were no better than a random hour -> logged, not pushed
+            if pts is None or pts >= alert_score.STRONG:
+                flash_events.append(flash_event)
+            else:
+                logger.info(f"Flash alert for {symbol} held back (fade score {pts}/5)")
+            alert_tracker.log_alert(metadata, symbol, "bd" if flash_event["tier"] == 2 else "t1",
+                                    flash_event["curr_price"], flash_event["hp"], now_ts,
+                                    fade_kind=flash_event["fade"], pts=pts)
 
         if should_send and float(ticker['quoteVolume']) >= MIN_VOLUME_USD:
             final_layer = updated_coin['layer']
@@ -1210,6 +1273,7 @@ def main():
                 "vol_usd": vol_usd,
                 "ch24": ch24,
                 "rvol": rvol,
+                "fade": fade_flags.get(symbol),
             }
             if final_layer in report_data:
                 report_data[final_layer].append(item_data)
@@ -1227,8 +1291,19 @@ def main():
     if flash_events:
         send_flash_bearish_alerts(flash_events)
 
+    # Live scorecard: advance every logged alert with current prices (24h / 72h / 7d outcomes)
+    alert_tracker.update(metadata, ticker_map, now_ts)
+
     # 5. Sort and Format Compact Hourly Reports
     if should_send:
+        for item in report_data["gainer_l1"] + report_data["gainer_l2"]:
+            if is_pre_drop_candidate(item["coin"], item["curr_price"], item["ch24"], now_ts):
+                item["fscore"] = scorer.score(item["symbol"]) if scorer else None
+                alert_tracker.log_alert(metadata, item["symbol"], "radar", item["curr_price"],
+                                        item["coin"].get("hp"), now_ts, fade_kind=item.get("fade"),
+                                        pts=item["fscore"][0] if item["fscore"] else None)
+        for item in report_data["fomo_breakdown"]:
+            item["fscore"] = scorer.score(item["symbol"]) if scorer else None
         sections = build_hourly_sections(report_data, now_ts)
         header = "📊 <b>Binance Screening Report (Hourly)</b>"
         current_msg = header + "\n" if sections else ""
@@ -1254,13 +1329,19 @@ def main():
         if current_msg.strip():
             send_telegram_message(current_msg.strip())
 
+        # Once a day (first report of the UTC day): how the alerts actually played out
+        if curr_hour_str == "00":
+            summary = alert_tracker.format_summary(metadata)
+            if summary:
+                send_telegram_message(summary)
+
     # 6. Save State
     new_state['_metadata'] = metadata
     save_state(new_state)
 
     # 7. Daily Fade Watch list (alert only, once per UTC day; never raises)
     if os.environ.get("FADE_MONITOR", "1") == "1":
-        fade_monitor.run(now_ts, send_telegram_message, dry_run=DRY_RUN)
+        fade_monitor.run(now_ts, send_telegram_message, dry_run=DRY_RUN, state=fade_state)
     logger.info("Process completed successfully.")
 
 if __name__ == "__main__":

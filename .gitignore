@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 .DS_Store
 research/backtest/data/
+research/backtest/filters/*_rows.json
+research/backtest/filters/track1_stdout.txt

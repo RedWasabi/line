@@ -1,0 +1,266 @@
+=== Alerts vs baseline (any hour of the same pump windows)
+IS   t1    n=   24 | 24h fell  25% (base  52%, z=-3.4) med  +6.4% (base  -0.4%) | 72h fell  25% (base  52%, z=-2.5) med +17.3% (base  -0.6%) | 168h fell  30% (base  52%, z=-1.6) med +27.8% (base  -1.1%) | newhigh72  62%
+IS   bd    n= 4236 | 24h fell  52% (base  52%, z=+0.7) med  -0.5% (base  -0.4%) | 72h fell  53% (base  52%, z=+1.6) med  -1.0% (base  -0.6%) | 168h fell  53% (base  52%, z=+1.4) med  -1.6% (base  -1.1%) | newhigh72  32%
+IS   radar n= 4391 | 24h fell  52% (base  52%, z=+0.4) med  -0.4% (base  -0.4%) | 72h fell  53% (base  52%, z=+1.2) med  -0.9% (base  -0.6%) | 168h fell  54% (base  52%, z=+1.5) med  -1.6% (base  -1.1%) | newhigh72  32%
+OOS  t1    n=   49 | 24h fell  55% (base  53%, z=+0.3) med  -1.3% (base  -0.7%) | 72h fell  47% (base  56%, z=-1.2) med  +0.7% (base  -2.1%) | 168h fell  59% (base  59%, z=+0.0) med  -4.0% (base  -4.4%) | newhigh72  31%
+OOS  bd    n= 9850 | 24h fell  53% (base  53%, z=-0.1) med  -0.6% (base  -0.7%) | 72h fell  57% (base  56%, z=+1.6) med  -2.2% (base  -2.1%) | 168h fell  61% (base  59%, z=+4.5) med  -4.9% (base  -4.4%) | newhigh72  27%
+OOS  radar n=10403 | 24h fell  54% (base  53%, z=+1.0) med  -0.7% (base  -0.7%) | 72h fell  57% (base  56%, z=+1.6) med  -2.0% (base  -2.1%) | 168h fell  60% (base  59%, z=+3.8) med  -4.7% (base  -4.4%) | newhigh72  28%
+HOLD t1    n=   26 | 24h fell  58% (base  54%, z=+0.3) med  -1.8% (base  -0.8%) | 72h fell  60% (base  58%, z=+0.2) med  -1.4% (base  -2.4%) | 168h fell  48% (base  59%, z=-0.9) med  +0.2% (base  -4.3%) | newhigh72  40%
+HOLD bd    n= 2873 | 24h fell  53% (base  54%, z=-0.8) med  -0.7% (base  -0.8%) | 72h fell  58% (base  58%, z=-0.3) med  -2.5% (base  -2.4%) | 168h fell  60% (base  59%, z=+1.1) med  -4.1% (base  -4.3%) | newhigh72  23%
+HOLD radar n= 3039 | 24h fell  53% (base  54%, z=-1.1) med  -0.7% (base  -0.8%) | 72h fell  58% (base  58%, z=-0.4) med  -2.4% (base  -2.4%) | 168h fell  60% (base  59%, z=+0.5) med  -4.0% (base  -4.3%) | newhigh72  25%
+
+######## t1: n IS=24 OOS=49 metric=fell72 (subset minus rest; negative = falls more)
+     B1 pullback>=17.5% & keep<=60% = yes   IS n=    1 d=   n/a z= +nan | OOS n=   13 d= +11.5% CI[ -19.8%, +41.0%] z= +0.8 newhigh72  +23.1%
+     B3 1h lower high = yes                 IS n=   18 d= -11.1% z= -0.6 | OOS n=   33 d=  +4.5% CI[ -19.8%, +30.3%] z= +0.4 newhigh72  +33.3%
+     A3 has spot market                     IS n=   24 d=   n/a z= +nan | OOS n=   17 d=  -0.2% CI[ -26.6%, +27.2%] z= -0.0 newhigh72  +41.2%
+     PLACEBO third 0                        IS n=    7 d= +15.1% z= +0.8 | OOS n=   16 d=  -4.5% CI[ -34.7%, +24.7%] z= -0.3 newhigh72  +18.8%
+     PLACEBO third 1                        IS n=   10 d=  -8.6% z= -0.4 | OOS n=   17 d= -18.2% CI[ -43.9%,  +6.4%] z= -1.4 newhigh72  +29.4%
+     PLACEBO third 2                        IS n=    7 d=  -5.0% z= -0.2 | OOS n=   16 d= +23.3% CI[  -4.3%, +52.1%] z= +1.6 newhigh72  +43.8%
+
+######## t1: n IS=24 OOS=49 metric=ret72 (subset minus rest; negative = falls more)
+     B1 pullback>=17.5% & keep<=60% = yes   IS n=    1 d=   n/a z= +nan | OOS n=   13 d=  -2.1% CI[ -15.6%, +12.6%] z= -0.3 newhigh72  +23.1%
+     B3 1h lower high = yes                 IS n=   18 d= -23.9% z= -0.7 | OOS n=   33 d=  -0.2% CI[ -11.9%, +10.8%] z= -0.0 newhigh72  +33.3%
+     A3 has spot market                     IS n=   24 d=   n/a z= +nan | OOS n=   17 d=  +5.5% CI[  -4.6%, +17.3%] z= +1.0 newhigh72  +41.2%
+     PLACEBO third 0                        IS n=    7 d= +28.4% z= +1.0 | OOS n=   16 d=  +0.9% CI[ -13.5%, +14.6%] z= +0.1 newhigh72  +18.8%
+     PLACEBO third 1                        IS n=   10 d=  -9.9% z= -0.6 | OOS n=   17 d=  -8.1% CI[ -16.9%,  +0.8%] z= -1.7 newhigh72  +29.4%
+     PLACEBO third 2                        IS n=    7 d= -16.7% z= -1.2 | OOS n=   16 d=  +7.4% CI[  -4.1%, +19.6%] z= +1.3 newhigh72  +43.8%
+
+######## t1: n IS=24 OOS=49 metric=fell24 (subset minus rest; negative = falls more)
+     B1 pullback>=17.5% & keep<=60% = yes   IS n=    1 d=   n/a z= +nan | OOS n=   13 d=  +1.7% CI[ -31.2%, +32.1%] z= +0.1 newhigh72  +23.1%
+     B3 1h lower high = yes                 IS n=   18 d= -11.1% z= -0.8 | OOS n=   33 d= -16.9% CI[ -43.4%, +15.6%] z= -1.1 newhigh72  +33.3%
+     A3 has spot market                     IS n=   24 d=   n/a z= +nan | OOS n=   17 d= +21.3% CI[ -10.0%, +51.5%] z= +1.4 newhigh72  +41.2%
+     PLACEBO third 0                        IS n=    7 d=  -5.0% z= -0.2 | OOS n=   16 d= -11.0% CI[ -40.2%, +19.4%] z= -0.7 newhigh72  +18.8%
+     PLACEBO third 1                        IS n=   10 d=  -8.6% z= -0.5 | OOS n=   17 d=  +3.3% CI[ -30.8%, +36.8%] z= +0.2 newhigh72  +29.4%
+     PLACEBO third 2                        IS n=    7 d= +15.1% z= +0.8 | OOS n=   16 d=  +7.6% CI[ -20.5%, +32.6%] z= +0.5 newhigh72  +43.8%
+
+######## t1: n IS=24 OOS=49 metric=ret168 (subset minus rest; negative = falls more)
+     B1 pullback>=17.5% & keep<=60% = yes   IS n=    1 d=   n/a z= +nan | OOS n=   13 d= -21.0% CI[ -39.9%,  -6.6%] z= -2.4 newhigh72  +23.1%
+     B3 1h lower high = yes                 IS n=   18 d=  -7.4% z= -0.3 | OOS n=   33 d=  -4.4% CI[ -21.0%, +10.2%] z= -0.5 newhigh72  +33.3%
+     A3 has spot market                     IS n=   24 d=   n/a z= +nan | OOS n=   17 d= +13.3% CI[  -3.5%, +29.6%] z= +1.6 newhigh72  +41.2%
+     PLACEBO third 0                        IS n=    7 d= +20.5% z= +1.3 | OOS n=   16 d=  -0.6% CI[ -21.9%, +25.1%] z= -0.1 newhigh72  +18.8%
+     PLACEBO third 1                        IS n=   10 d=  -0.2% z= -0.0 | OOS n=   17 d= -11.2% CI[ -25.1%,  +2.4%] z= -1.6 newhigh72  +29.4%
+     PLACEBO third 2                        IS n=    7 d= -20.2% z= -1.0 | OOS n=   16 d= +12.0% CI[  -2.7%, +29.3%] z= +1.4 newhigh72  +43.8%
+
+######## bd: n IS=4236 OOS=9850 metric=fell72 (subset minus rest; negative = falls more)
+     A1 trades 24h low (<= 3.575e+05)       IS n= 1413 d=  +8.8% z= +4.2 | OOS n= 2866 d=  +1.5% CI[  -1.3%,  +4.6%] z= +1.0 newhigh72  +19.5%
+PASS A1 trades 24h high (>= 1.045e+06)      IS n= 1412 d=  -7.1% z= -3.7 | OOS n= 4082 d=  -2.7% CI[  -5.3%,  -0.4%] z= -2.2 newhigh72  +32.3%
+     A2 whale trade size low (<= 1.356)     IS n= 1413 d=  +3.9% z= +1.8 | OOS n= 2444 d=  +3.6% CI[  +0.6%,  +6.9%] z= +2.2 newhigh72  +26.6%
+PASS A2 whale trade size high (>= 1.67)     IS n= 1412 d=  -4.4% z= -2.1 | OOS n= 4677 d=  -5.1% CI[  -8.0%,  -2.3%] z= -3.5 newhigh72  +27.2%
+PASS A3/A4 spot/perp vol low (<= 0.1843)    IS n= 1387 d=  -7.3% z= -2.6 | OOS n= 2271 d=  -7.0% CI[ -10.5%,  -3.4%] z= -3.8 newhigh72  +22.8%
+     A3/A4 spot/perp vol high (>= 0.4049)   IS n= 1387 d=  +7.9% z= +2.4 | OOS n=  269 d=  +6.3% CI[  -2.9%, +14.9%] z= +1.4 newhigh72  +31.2%
+     A5 listing age low (<= 105)            IS n= 1419 d=  +9.4% z= +2.9 | OOS n= 2945 d=  +2.1% CI[  -1.5%,  +5.5%] z= +1.2 newhigh72  +30.2%
+     A5 listing age high (>= 307)           IS n= 1418 d=  -8.5% z= -3.0 | OOS n= 3931 d=  -1.8% CI[  -5.3%,  +1.9%] z= -1.0 newhigh72  +25.2%
+PASS B2 funding (last 3) low (<= 5.813e-05) IS n= 1413 d=  -3.8% z= -1.5 | OOS n= 6321 d=  -5.1% CI[  -8.8%,  -1.2%] z= -2.5 newhigh72  +24.9%
+     B2 funding (last 3) high (>= 0.0001412) IS n= 1412 d=  +7.2% z= +2.2 | OOS n= 2182 d=  +3.5% CI[  -1.4%,  +7.8%] z= +1.5 newhigh72  +33.8%
+     B5 RS vs BTC 7d low (<= 0.1115)        IS n= 1358 d=  +3.8% z= +1.7 | OOS n= 3168 d=  +4.9% CI[  +1.4%,  +8.3%] z= +2.8 newhigh72  +23.9%
+PASS B5 RS vs BTC 7d high (>= 0.3263)       IS n= 1357 d=  -3.1% z= -1.7 | OOS n= 3274 d=  -5.0% CI[  -7.9%,  -2.2%] z= -3.4 newhigh72  +31.6%
+     B6 BTC vs SMA50 low (<= -0.06172)      IS n= 1276 d=  -7.7% z= -2.3 | OOS n= 1865 d=  +0.1% CI[  -5.2%,  +5.7%] z= +0.0 newhigh72  +24.5%
+     B6 BTC vs SMA50 high (>= 0.1035)       IS n= 1274 d=  -2.0% z= -0.6 | OOS n= 1907 d= +11.2% CI[  +4.4%, +17.7%] z= +3.3 newhigh72  +35.5%
+     B6 BTC 30d low (<= -0.07699)           IS n= 1275 d=  -9.3% z= -2.7 | OOS n= 1877 d=  +1.0% CI[  -4.9%,  +6.2%] z= +0.4 newhigh72  +24.9%
+     B6 BTC 30d high (>= 0.1369)            IS n= 1273 d=  +0.3% z= +0.1 | OOS n= 1918 d= +10.1% CI[  +3.4%, +16.4%] z= +3.1 newhigh72  +34.3%
+     C3 volume 24h low (<= 1.069e+08)       IS n= 1413 d=  +8.0% z= +3.9 | OOS n= 5323 d=  +1.9% CI[  -0.4%,  +4.4%] z= +1.6 newhigh72  +23.2%
+     C3 volume 24h high (>= 3.954e+08)      IS n= 1412 d=  -7.0% z= -3.5 | OOS n= 1791 d=  -1.9% CI[  -5.0%,  +0.9%] z= -1.3 newhigh72  +34.9%
+     B7 sector heat low (<= 0)              IS n= 2332 d=  -0.6% z= -0.3 | OOS n= 2471 d=  +0.1% CI[  -3.9%,  +3.4%] z= +0.0 newhigh72  +28.9%
+     B7 sector heat high (>= 1)             IS n= 1903 d=  +0.7% z= +0.3 | OOS n= 5924 d=  -1.9% CI[  -4.9%,  +1.3%] z= -1.2 newhigh72  +26.6%
+     B1 pullback>=17.5% & keep<=60% = yes   IS n= 1481 d=  +3.1% z= +0.9 | OOS n= 4864 d=  -3.6% CI[  -6.9%,  -0.6%] z= -2.4 newhigh72  +12.9%
+     B3 1h lower high = yes                 IS n= 3625 d=  +1.8% z= +0.6 | OOS n= 8654 d=  -2.6% CI[  -6.1%,  +0.7%] z= -1.5 newhigh72  +25.5%
+     A3 has spot market                     IS n= 4160 d=  -2.8% z= -0.4 | OOS n= 5489 d=  -3.3% CI[  -6.5%,  +0.5%] z= -1.8 newhigh72  +26.2%
+     PLACEBO third 0                        IS n= 1391 d=  -0.2% z= -0.1 | OOS n= 3237 d=  +2.5% CI[  +0.7%,  +4.4%] z= +2.7 newhigh72  +27.7%
+     PLACEBO third 1                        IS n= 1437 d=  +1.9% z= +1.2 | OOS n= 3295 d=  -1.7% CI[  -3.7%,  +0.5%] z= -1.5 newhigh72  +27.6%
+     PLACEBO third 2                        IS n= 1408 d=  -1.7% z= -1.1 | OOS n= 3318 d=  -0.8% CI[  -2.9%,  +1.3%] z= -0.7 newhigh72  +27.2%
+
+######## bd: n IS=4236 OOS=9850 metric=ret72 (subset minus rest; negative = falls more)
+     A1 trades 24h low (<= 3.575e+05)       IS n= 1413 d=  +2.4% z= +2.5 | OOS n= 2866 d=  -1.1% CI[  -2.5%,  +0.2%] z= -1.7 newhigh72  +19.5%
+     A1 trades 24h high (>= 1.045e+06)      IS n= 1412 d=  -3.0% z= -3.5 | OOS n= 4082 d=  +1.2% CI[  -0.7%,  +3.2%] z= +1.2 newhigh72  +32.3%
+     A2 whale trade size low (<= 1.356)     IS n= 1413 d=  +1.5% z= +1.6 | OOS n= 2444 d=  +1.2% CI[  -0.8%,  +3.7%] z= +1.0 newhigh72  +26.6%
+     A2 whale trade size high (>= 1.67)     IS n= 1412 d=  -1.6% z= -2.0 | OOS n= 4677 d=  -2.1% CI[  -3.8%,  -0.4%] z= -2.3 newhigh72  +27.2%
+     A3/A4 spot/perp vol low (<= 0.1843)    IS n= 1387 d=  -3.3% z= -2.7 | OOS n= 2271 d=  -2.2% CI[  -4.2%,  +0.2%] z= -1.9 newhigh72  +22.8%
+     A3/A4 spot/perp vol high (>= 0.4049)   IS n= 1387 d=  +3.4% z= +2.2 | OOS n=  269 d=  +0.4% CI[  -3.4%,  +4.2%] z= +0.2 newhigh72  +31.2%
+     A5 listing age low (<= 105)            IS n= 1419 d=  +5.1% z= +3.6 | OOS n= 2945 d=  +1.9% CI[  -0.6%,  +4.8%] z= +1.3 newhigh72  +30.2%
+     A5 listing age high (>= 307)           IS n= 1418 d=  -3.5% z= -2.9 | OOS n= 3931 d=  -1.4% CI[  -3.5%,  +0.4%] z= -1.5 newhigh72  +25.2%
+     B2 funding (last 3) low (<= 5.813e-05) IS n= 1413 d=  -1.7% z= -1.7 | OOS n= 6321 d=  -2.7% CI[  -5.3%,  -0.4%] z= -2.2 newhigh72  +24.9%
+     B2 funding (last 3) high (>= 0.0001412) IS n= 1412 d=  +4.7% z= +3.5 | OOS n= 2182 d=  +3.3% CI[  +0.4%,  +6.9%] z= +2.0 newhigh72  +33.8%
+     B5 RS vs BTC 7d low (<= 0.1115)        IS n= 1358 d=  -0.0% z= -0.0 | OOS n= 3168 d=  +0.5% CI[  -1.3%,  +2.2%] z= +0.6 newhigh72  +23.9%
+     B5 RS vs BTC 7d high (>= 0.3263)       IS n= 1357 d=  +0.6% z= +0.6 | OOS n= 3274 d=  -0.6% CI[  -2.6%,  +1.6%] z= -0.6 newhigh72  +31.6%
+     B6 BTC vs SMA50 low (<= -0.06172)      IS n= 1276 d=  -4.5% z= -3.4 | OOS n= 1865 d=  -1.5% CI[  -4.0%,  +0.7%] z= -1.3 newhigh72  +24.5%
+     B6 BTC vs SMA50 high (>= 0.1035)       IS n= 1274 d=  +1.2% z= +0.9 | OOS n= 1907 d=  +3.3% CI[  +0.3%,  +6.2%] z= +2.2 newhigh72  +35.5%
+     B6 BTC 30d low (<= -0.07699)           IS n= 1275 d=  -4.8% z= -3.5 | OOS n= 1877 d=  -0.8% CI[  -3.4%,  +1.5%] z= -0.6 newhigh72  +24.9%
+     B6 BTC 30d high (>= 0.1369)            IS n= 1273 d=  +1.2% z= +0.9 | OOS n= 1918 d=  +2.3% CI[  -0.5%,  +5.0%] z= +1.7 newhigh72  +34.3%
+     C3 volume 24h low (<= 1.069e+08)       IS n= 1413 d=  +2.7% z= +2.7 | OOS n= 5323 d=  -0.8% CI[  -2.4%,  +1.0%] z= -0.9 newhigh72  +23.2%
+     C3 volume 24h high (>= 3.954e+08)      IS n= 1412 d=  -2.9% z= -3.4 | OOS n= 1791 d=  +0.4% CI[  -2.1%,  +2.9%] z= +0.3 newhigh72  +34.9%
+     B7 sector heat low (<= 0)              IS n= 2332 d=  -0.4% z= -0.4 | OOS n= 2471 d=  -0.9% CI[  -2.9%,  +0.8%] z= -0.9 newhigh72  +28.9%
+     B7 sector heat high (>= 1)             IS n= 1903 d=  +0.4% z= +0.4 | OOS n= 5924 d=  -1.3% CI[  -3.8%,  +0.9%] z= -1.2 newhigh72  +26.6%
+     B1 pullback>=17.5% & keep<=60% = yes   IS n= 1481 d=  -1.0% z= -0.7 | OOS n= 4864 d=  -0.2% CI[  -1.8%,  +1.8%] z= -0.2 newhigh72  +12.9%
+     B3 1h lower high = yes                 IS n= 3625 d=  -1.3% z= -1.2 | OOS n= 8654 d=  -1.8% CI[  -4.2%,  +0.3%] z= -1.5 newhigh72  +25.5%
+     A3 has spot market                     IS n= 4160 d=  -3.3% z= -0.9 | OOS n= 5489 d=  -2.2% CI[  -4.4%,  -0.0%] z= -2.0 newhigh72  +26.2%
+     PLACEBO third 0                        IS n= 1391 d=  -0.1% z= -0.1 | OOS n= 3237 d=  -0.1% CI[  -1.4%,  +1.2%] z= -0.2 newhigh72  +27.7%
+     PLACEBO third 1                        IS n= 1437 d=  +0.9% z= +1.3 | OOS n= 3295 d=  -1.3% CI[  -2.6%,  -0.2%] z= -2.1 newhigh72  +27.6%
+     PLACEBO third 2                        IS n= 1408 d=  -0.8% z= -1.3 | OOS n= 3318 d=  +1.4% CI[  +0.1%,  +3.1%] z= +1.9 newhigh72  +27.2%
+
+######## bd: n IS=4236 OOS=9850 metric=fell24 (subset minus rest; negative = falls more)
+     A1 trades 24h low (<= 3.575e+05)       IS n= 1413 d=  +5.6% z= +2.1 | OOS n= 2866 d=  +1.0% CI[  -1.3%,  +3.1%] z= +0.8 newhigh72  +19.5%
+PASS A1 trades 24h high (>= 1.045e+06)      IS n= 1412 d=  -6.8% z= -3.3 | OOS n= 4082 d=  -2.5% CI[  -4.4%,  -0.6%] z= -2.5 newhigh72  +32.3%
+     A2 whale trade size low (<= 1.356)     IS n= 1413 d=  +3.8% z= +1.7 | OOS n= 2444 d=  +1.9% CI[  -0.4%,  +4.2%] z= +1.6 newhigh72  +26.6%
+PASS A2 whale trade size high (>= 1.67)     IS n= 1412 d=  -4.1% z= -2.0 | OOS n= 4677 d=  -2.6% CI[  -4.7%,  -0.5%] z= -2.4 newhigh72  +27.2%
+PASS A3/A4 spot/perp vol low (<= 0.1843)    IS n= 1387 d=  -7.0% z= -2.4 | OOS n= 2271 d=  -7.7% CI[ -10.3%,  -4.9%] z= -5.5 newhigh72  +22.8%
+     A3/A4 spot/perp vol high (>= 0.4049)   IS n= 1387 d=  +5.3% z= +1.4 | OOS n=  269 d=  +4.2% CI[  -2.1%,  +9.7%] z= +1.4 newhigh72  +31.2%
+     A5 listing age low (<= 105)            IS n= 1419 d=  +6.9% z= +2.8 | OOS n= 2945 d=  +2.3% CI[  -0.3%,  +5.0%] z= +1.6 newhigh72  +30.2%
+     A5 listing age high (>= 307)           IS n= 1418 d=  -7.0% z= -2.4 | OOS n= 3931 d=  -1.8% CI[  -4.7%,  +1.1%] z= -1.2 newhigh72  +25.2%
+PASS B2 funding (last 3) low (<= 5.813e-05) IS n= 1413 d=  -5.1% z= -2.5 | OOS n= 6321 d=  -4.7% CI[  -7.6%,  -1.9%] z= -3.3 newhigh72  +24.9%
+     B2 funding (last 3) high (>= 0.0001412) IS n= 1412 d=  +5.7% z= +1.8 | OOS n= 2182 d=  +4.1% CI[  +0.6%,  +7.1%] z= +2.4 newhigh72  +33.8%
+     B5 RS vs BTC 7d low (<= 0.1115)        IS n= 1358 d=  +4.4% z= +1.0 | OOS n= 3168 d=  +3.7% CI[  +0.6%,  +6.6%] z= +2.5 newhigh72  +23.9%
+PASS B5 RS vs BTC 7d high (>= 0.3263)       IS n= 1357 d=  -5.9% z= -2.3 | OOS n= 3274 d=  -2.8% CI[  -5.1%,  -0.2%] z= -2.1 newhigh72  +31.6%
+     B6 BTC vs SMA50 low (<= -0.06172)      IS n= 1276 d=  -3.0% z= -0.6 | OOS n= 1865 d=  -0.6% CI[  -4.4%,  +3.4%] z= -0.3 newhigh72  +24.5%
+     B6 BTC vs SMA50 high (>= 0.1035)       IS n= 1274 d=  -0.8% z= -0.3 | OOS n= 1907 d=  +8.7% CI[  +2.8%, +14.0%] z= +3.0 newhigh72  +35.5%
+     B6 BTC 30d low (<= -0.07699)           IS n= 1275 d=  -3.5% z= -0.7 | OOS n= 1877 d=  -1.0% CI[  -4.7%,  +2.4%] z= -0.5 newhigh72  +24.9%
+     B6 BTC 30d high (>= 0.1369)            IS n= 1273 d=  -0.2% z= -0.1 | OOS n= 1918 d=  +7.4% CI[  +1.8%, +12.4%] z= +2.6 newhigh72  +34.3%
+     C3 volume 24h low (<= 1.069e+08)       IS n= 1413 d=  +5.1% z= +2.0 | OOS n= 5323 d=  +1.4% CI[  -0.5%,  +3.5%] z= +1.4 newhigh72  +23.2%
+PASS C3 volume 24h high (>= 3.954e+08)      IS n= 1412 d=  -4.8% z= -2.4 | OOS n= 1791 d=  -2.3% CI[  -4.6%,  -0.2%] z= -2.0 newhigh72  +34.9%
+     B7 sector heat low (<= 0)              IS n= 2332 d=  -1.1% z= -0.3 | OOS n= 2471 d=  -1.6% CI[  -4.4%,  +1.0%] z= -1.2 newhigh72  +28.9%
+     B7 sector heat high (>= 1)             IS n= 1903 d=  +1.0% z= +0.3 | OOS n= 5924 d=  -1.2% CI[  -3.6%,  +1.3%] z= -0.9 newhigh72  +26.6%
+PASS B1 pullback>=17.5% & keep<=60% = yes   IS n= 1481 d=  -3.0% z= -1.7 | OOS n= 4864 d=  -3.5% CI[  -6.0%,  -0.4%] z= -2.5 newhigh72  +12.9%
+PASS B3 1h lower high = yes                 IS n= 3625 d=  -2.8% z= -1.2 | OOS n= 8654 d=  -5.8% CI[  -8.8%,  -2.5%] z= -3.6 newhigh72  +25.5%
+PASS A3 has spot market                     IS n= 4160 d=  -6.4% z= -1.3 | OOS n= 5489 d=  -4.0% CI[  -7.0%,  -1.2%] z= -2.6 newhigh72  +26.2%
+     PLACEBO third 0                        IS n= 1391 d=  +2.3% z= +1.2 | OOS n= 3237 d=  +0.4% CI[  -1.2%,  +2.1%] z= +0.4 newhigh72  +27.7%
+     PLACEBO third 1                        IS n= 1437 d=  -0.3% z= -0.2 | OOS n= 3295 d=  -0.4% CI[  -2.4%,  +1.6%] z= -0.4 newhigh72  +27.6%
+     PLACEBO third 2                        IS n= 1408 d=  -2.0% z= -1.1 | OOS n= 3318 d=  +0.0% CI[  -1.9%,  +1.9%] z= +0.0 newhigh72  +27.2%
+
+######## bd: n IS=4236 OOS=9850 metric=ret168 (subset minus rest; negative = falls more)
+     A1 trades 24h low (<= 3.575e+05)       IS n= 1413 d=  +4.9% z= +3.1 | OOS n= 2866 d=  -1.0% CI[  -4.8%,  +1.9%] z= -0.6 newhigh72  +19.5%
+     A1 trades 24h high (>= 1.045e+06)      IS n= 1412 d=  -5.7% z= -4.1 | OOS n= 4082 d=  +0.5% CI[  -4.4%,  +5.7%] z= +0.2 newhigh72  +32.3%
+     A2 whale trade size low (<= 1.356)     IS n= 1413 d=  -0.2% z= -0.2 | OOS n= 2444 d=  +2.2% CI[  -1.2%,  +6.0%] z= +1.1 newhigh72  +26.6%
+     A2 whale trade size high (>= 1.67)     IS n= 1412 d=  -1.2% z= -0.7 | OOS n= 4677 d=  -4.4% CI[  -8.9%,  -0.5%] z= -2.0 newhigh72  +27.2%
+     A3/A4 spot/perp vol low (<= 0.1843)    IS n= 1387 d=  -6.1% z= -2.8 | OOS n= 2271 d=  -4.0% CI[  -9.2%,  +2.3%] z= -1.4 newhigh72  +22.8%
+     A3/A4 spot/perp vol high (>= 0.4049)   IS n= 1387 d=  +5.4% z= +1.8 | OOS n=  269 d=  -0.3% CI[  -6.8%,  +5.9%] z= -0.1 newhigh72  +31.2%
+     A5 listing age low (<= 105)            IS n= 1419 d=  +9.0% z= +3.1 | OOS n= 2945 d=  +4.2% CI[  -1.9%, +11.8%] z= +1.2 newhigh72  +30.2%
+     A5 listing age high (>= 307)           IS n= 1418 d=  -7.2% z= -3.3 | OOS n= 3931 d=  -3.4% CI[  -7.9%,  +0.4%] z= -1.5 newhigh72  +25.2%
+     B2 funding (last 3) low (<= 5.813e-05) IS n= 1413 d=  -1.7% z= -0.9 | OOS n= 6321 d=  -6.5% CI[ -12.9%,  -1.1%] z= -2.1 newhigh72  +24.9%
+     B2 funding (last 3) high (>= 0.0001412) IS n= 1412 d=  +6.8% z= +2.9 | OOS n= 2182 d=  +8.1% CI[  +0.9%, +18.2%] z= +1.8 newhigh72  +33.8%
+     B5 RS vs BTC 7d low (<= 0.1115)        IS n= 1358 d=  +2.2% z= +1.1 | OOS n= 3168 d=  -1.5% CI[  -5.8%,  +1.9%] z= -0.8 newhigh72  +23.9%
+     B5 RS vs BTC 7d high (>= 0.3263)       IS n= 1357 d=  +0.4% z= +0.2 | OOS n= 3274 d=  -0.5% CI[  -3.7%,  +3.1%] z= -0.3 newhigh72  +31.6%
+     B6 BTC vs SMA50 low (<= -0.06172)      IS n= 1276 d=  -6.7% z= -2.4 | OOS n= 1865 d=  -2.5% CI[  -7.4%,  +2.2%] z= -1.1 newhigh72  +24.5%
+     B6 BTC vs SMA50 high (>= 0.1035)       IS n= 1274 d=  +2.7% z= +1.0 | OOS n= 1907 d=  +5.6% CI[  -0.2%, +13.2%] z= +1.6 newhigh72  +35.5%
+     B6 BTC 30d low (<= -0.07699)           IS n= 1275 d=  -7.4% z= -2.6 | OOS n= 1877 d=  -2.0% CI[  -6.9%,  +2.8%] z= -0.8 newhigh72  +24.9%
+     B6 BTC 30d high (>= 0.1369)            IS n= 1273 d=  +2.1% z= +0.8 | OOS n= 1918 d=  +3.3% CI[  -2.0%,  +9.5%] z= +1.1 newhigh72  +34.3%
+     C3 volume 24h low (<= 1.069e+08)       IS n= 1413 d=  +5.4% z= +3.6 | OOS n= 5323 d=  +0.7% CI[  -4.2%,  +5.4%] z= +0.3 newhigh72  +23.2%
+     C3 volume 24h high (>= 3.954e+08)      IS n= 1412 d=  -5.6% z= -4.2 | OOS n= 1791 d=  -1.9% CI[  -6.3%,  +2.0%] z= -0.9 newhigh72  +34.9%
+     B7 sector heat low (<= 0)              IS n= 2332 d=  -0.8% z= -0.4 | OOS n= 2471 d=  -0.1% CI[  -4.3%,  +3.4%] z= -0.0 newhigh72  +28.9%
+     B7 sector heat high (>= 1)             IS n= 1903 d=  +0.8% z= +0.4 | OOS n= 5924 d=  -4.8% CI[ -10.6%,  +0.0%] z= -1.8 newhigh72  +26.6%
+     B1 pullback>=17.5% & keep<=60% = yes   IS n= 1481 d=  -2.2% z= -1.5 | OOS n= 4864 d=  +0.8% CI[  -3.0%,  +5.9%] z= +0.3 newhigh72  +12.9%
+     B3 1h lower high = yes                 IS n= 3625 d=  -1.1% z= -0.7 | OOS n= 8654 d=  -3.1% CI[  -7.8%,  +0.9%] z= -1.3 newhigh72  +25.5%
+     A3 has spot market                     IS n= 4160 d=  -7.6% z= -0.6 | OOS n= 5489 d=  -4.5% CI[ -10.5%,  +0.6%] z= -1.6 newhigh72  +26.2%
+     PLACEBO third 0                        IS n= 1391 d=  +0.5% z= +0.4 | OOS n= 3237 d=  -1.5% CI[  -4.8%,  +1.0%] z= -1.0 newhigh72  +27.7%
+     PLACEBO third 1                        IS n= 1437 d=  +1.9% z= +1.8 | OOS n= 3295 d=  -0.9% CI[  -3.3%,  +1.2%] z= -0.7 newhigh72  +27.6%
+     PLACEBO third 2                        IS n= 1408 d=  -2.5% z= -2.1 | OOS n= 3318 d=  +2.4% CI[  +0.1%,  +5.6%] z= +1.7 newhigh72  +27.2%
+
+######## radar: n IS=4391 OOS=10403 metric=fell72 (subset minus rest; negative = falls more)
+     A1 trades 24h low (<= 3.566e+05)       IS n= 1464 d=  +9.8% z= +4.5 | OOS n= 3179 d=  +2.3% CI[  -0.4%,  +5.4%] z= +1.5 newhigh72  +22.3%
+PASS A1 trades 24h high (>= 1.037e+06)      IS n= 1464 d=  -7.5% z= -3.8 | OOS n= 4224 d=  -3.3% CI[  -5.8%,  -0.8%] z= -2.6 newhigh72  +32.9%
+     A2 whale trade size low (<= 1.353)     IS n= 1464 d=  +4.6% z= +2.2 | OOS n= 2563 d=  +3.6% CI[  +0.6%,  +7.2%] z= +2.1 newhigh72  +28.0%
+PASS A2 whale trade size high (>= 1.67)     IS n= 1464 d=  -4.5% z= -2.2 | OOS n= 4914 d=  -5.6% CI[  -8.4%,  -3.0%] z= -3.9 newhigh72  +27.9%
+PASS A3/A4 spot/perp vol low (<= 0.1848)    IS n= 1437 d=  -7.0% z= -2.4 | OOS n= 2371 d=  -7.3% CI[ -11.0%,  -3.6%] z= -3.9 newhigh72  +23.1%
+     A3/A4 spot/perp vol high (>= 0.4024)   IS n= 1437 d=  +8.1% z= +2.4 | OOS n=  294 d=  +4.0% CI[  -4.6%, +12.4%] z= +1.0 newhigh72  +33.0%
+     A5 listing age low (<= 105)            IS n= 1473 d=  +9.2% z= +2.8 | OOS n= 3087 d=  +2.8% CI[  -0.8%,  +6.4%] z= +1.5 newhigh72  +31.3%
+     A5 listing age high (>= 308)           IS n= 1465 d=  -7.7% z= -2.6 | OOS n= 4108 d=  -2.6% CI[  -6.0%,  +1.2%] z= -1.4 newhigh72  +25.8%
+PASS B2 funding (last 3) low (<= 5.83e-05)  IS n= 1464 d=  -3.0% z= -1.2 | OOS n= 6682 d=  -5.3% CI[  -8.9%,  -1.8%] z= -2.9 newhigh72  +25.7%
+     B2 funding (last 3) high (>= 0.0001388) IS n= 1464 d=  +6.4% z= +1.9 | OOS n= 2306 d=  +3.5% CI[  -0.9%,  +7.3%] z= +1.6 newhigh72  +34.7%
+     B5 RS vs BTC 7d low (<= 0.1107)        IS n= 1408 d=  +5.3% z= +2.3 | OOS n= 3358 d=  +4.3% CI[  +0.7%,  +7.4%] z= +2.5 newhigh72  +24.5%
+PASS B5 RS vs BTC 7d high (>= 0.325)        IS n= 1408 d=  -3.6% z= -1.9 | OOS n= 3427 d=  -4.7% CI[  -7.5%,  -1.9%] z= -3.2 newhigh72  +32.9%
+     B6 BTC vs SMA50 low (<= -0.06209)      IS n= 1319 d=  -5.9% z= -1.6 | OOS n= 1974 d=  -0.1% CI[  -5.3%,  +4.8%] z= -0.0 newhigh72  +25.8%
+     B6 BTC vs SMA50 high (>= 0.103)        IS n= 1317 d=  -1.1% z= -0.3 | OOS n= 2024 d= +10.8% CI[  +4.2%, +17.0%] z= +3.4 newhigh72  +37.0%
+     B6 BTC 30d low (<= -0.07699)           IS n= 1331 d=  -7.5% z= -2.0 | OOS n= 1985 d=  +1.0% CI[  -4.7%,  +6.1%] z= +0.4 newhigh72  +26.2%
+     B6 BTC 30d high (>= 0.1362)            IS n= 1321 d=  +1.3% z= +0.4 | OOS n= 2018 d=  +9.4% CI[  +3.3%, +15.6%] z= +3.0 newhigh72  +35.3%
+     C3 volume 24h low (<= 1.07e+08)        IS n= 1464 d=  +8.5% z= +4.2 | OOS n= 5750 d=  +2.3% CI[  -0.1%,  +4.9%] z= +1.8 newhigh72  +24.8%
+     C3 volume 24h high (>= 3.953e+08)      IS n= 1464 d=  -7.6% z= -3.7 | OOS n= 1839 d=  -2.1% CI[  -5.4%,  +0.7%] z= -1.3 newhigh72  +35.9%
+     B7 sector heat low (<= 0)              IS n= 2420 d=  -0.1% z= -0.1 | OOS n= 2594 d=  -0.3% CI[  -4.2%,  +3.2%] z= -0.2 newhigh72  +29.6%
+     B7 sector heat high (>= 1)             IS n= 1970 d=  +0.2% z= +0.1 | OOS n= 6259 d=  -2.3% CI[  -5.1%,  +0.7%] z= -1.5 newhigh72  +27.5%
+     B1 pullback>=17.5% & keep<=60% = yes   IS n= 1520 d=  +3.3% z= +0.9 | OOS n= 4997 d=  -3.7% CI[  -6.9%,  -0.7%] z= -2.5 newhigh72  +12.5%
+     B3 1h lower high = yes                 IS n= 3724 d=  +1.7% z= +0.5 | OOS n= 9016 d=  -3.9% CI[  -7.0%,  -0.8%] z= -2.5 newhigh72  +25.9%
+PASS A3 has spot market                     IS n= 4310 d=  -0.7% z= -0.1 | OOS n= 5737 d=  -4.3% CI[  -7.4%,  -0.6%] z= -2.4 newhigh72  +26.7%
+     PLACEBO third 0                        IS n= 1408 d=  -3.0% z= -2.0 | OOS n= 3457 d=  +1.4% CI[  -0.4%,  +3.2%] z= +1.5 newhigh72  +29.3%
+     PLACEBO third 1                        IS n= 1520 d=  +3.6% z= +2.4 | OOS n= 3485 d=  -0.9% CI[  -2.7%,  +0.9%] z= -1.0 newhigh72  +28.7%
+     PLACEBO third 2                        IS n= 1463 d=  -0.8% z= -0.5 | OOS n= 3461 d=  -0.5% CI[  -2.4%,  +1.5%] z= -0.5 newhigh72  +27.5%
+
+######## radar: n IS=4391 OOS=10403 metric=ret72 (subset minus rest; negative = falls more)
+     A1 trades 24h low (<= 3.566e+05)       IS n= 1464 d=  +2.5% z= +2.5 | OOS n= 3179 d=  -0.5% CI[  -2.0%,  +1.2%] z= -0.6 newhigh72  +22.3%
+     A1 trades 24h high (>= 1.037e+06)      IS n= 1464 d=  -2.9% z= -3.3 | OOS n= 4224 d=  +1.0% CI[  -0.7%,  +2.8%] z= +1.1 newhigh72  +32.9%
+     A2 whale trade size low (<= 1.353)     IS n= 1464 d=  +0.9% z= +1.1 | OOS n= 2563 d=  +0.9% CI[  -0.8%,  +3.3%] z= +0.9 newhigh72  +28.0%
+     A2 whale trade size high (>= 1.67)     IS n= 1464 d=  -1.1% z= -1.4 | OOS n= 4914 d=  -2.0% CI[  -3.7%,  -0.4%] z= -2.3 newhigh72  +27.9%
+     A3/A4 spot/perp vol low (<= 0.1848)    IS n= 1437 d=  -3.3% z= -2.5 | OOS n= 2371 d=  -2.5% CI[  -4.4%,  -0.3%] z= -2.4 newhigh72  +23.1%
+     A3/A4 spot/perp vol high (>= 0.4024)   IS n= 1437 d=  +3.4% z= +1.9 | OOS n=  294 d=  +0.4% CI[  -2.7%,  +3.4%] z= +0.3 newhigh72  +33.0%
+     A5 listing age low (<= 105)            IS n= 1473 d=  +5.4% z= +3.3 | OOS n= 3087 d=  +1.9% CI[  -0.7%,  +4.8%] z= +1.3 newhigh72  +31.3%
+     A5 listing age high (>= 308)           IS n= 1465 d=  -3.4% z= -2.7 | OOS n= 4108 d=  -1.8% CI[  -3.7%,  -0.1%] z= -1.9 newhigh72  +25.8%
+     B2 funding (last 3) low (<= 5.83e-05)  IS n= 1464 d=  -1.6% z= -1.5 | OOS n= 6682 d=  -2.4% CI[  -4.8%,  -0.4%] z= -2.1 newhigh72  +25.7%
+     B2 funding (last 3) high (>= 0.0001388) IS n= 1464 d=  +4.8% z= +3.5 | OOS n= 2306 d=  +2.8% CI[  +0.1%,  +6.2%] z= +1.8 newhigh72  +34.7%
+     B5 RS vs BTC 7d low (<= 0.1107)        IS n= 1408 d=  -0.1% z= -0.1 | OOS n= 3358 d=  +0.3% CI[  -1.3%,  +2.0%] z= +0.4 newhigh72  +24.5%
+     B5 RS vs BTC 7d high (>= 0.325)        IS n= 1408 d=  +0.9% z= +0.8 | OOS n= 3427 d=  -0.3% CI[  -2.2%,  +1.7%] z= -0.3 newhigh72  +32.9%
+     B6 BTC vs SMA50 low (<= -0.06209)      IS n= 1319 d=  -4.7% z= -3.4 | OOS n= 1974 d=  -1.4% CI[  -4.0%,  +0.8%] z= -1.1 newhigh72  +25.8%
+     B6 BTC vs SMA50 high (>= 0.103)        IS n= 1317 d=  +1.3% z= +0.9 | OOS n= 2024 d=  +3.4% CI[  +0.2%,  +6.5%] z= +2.2 newhigh72  +37.0%
+     B6 BTC 30d low (<= -0.07699)           IS n= 1331 d=  -5.0% z= -3.5 | OOS n= 1985 d=  -0.7% CI[  -3.5%,  +1.7%] z= -0.6 newhigh72  +26.2%
+     B6 BTC 30d high (>= 0.1362)            IS n= 1321 d=  +1.3% z= +0.9 | OOS n= 2018 d=  +2.4% CI[  -0.5%,  +4.9%] z= +1.7 newhigh72  +35.3%
+     C3 volume 24h low (<= 1.07e+08)        IS n= 1464 d=  +2.6% z= +2.7 | OOS n= 5750 d=  -0.7% CI[  -2.3%,  +1.0%] z= -0.8 newhigh72  +24.8%
+     C3 volume 24h high (>= 3.953e+08)      IS n= 1464 d=  -2.6% z= -3.0 | OOS n= 1839 d=  +1.1% CI[  -1.3%,  +3.7%] z= +0.9 newhigh72  +35.9%
+     B7 sector heat low (<= 0)              IS n= 2420 d=  -0.2% z= -0.2 | OOS n= 2594 d=  -1.0% CI[  -3.0%,  +0.6%] z= -1.1 newhigh72  +29.6%
+     B7 sector heat high (>= 1)             IS n= 1970 d=  +0.2% z= +0.2 | OOS n= 6259 d=  -1.7% CI[  -3.9%,  +0.4%] z= -1.5 newhigh72  +27.5%
+     B1 pullback>=17.5% & keep<=60% = yes   IS n= 1520 d=  -1.0% z= -0.7 | OOS n= 4997 d=  -0.6% CI[  -2.1%,  +1.4%] z= -0.6 newhigh72  +12.5%
+     B3 1h lower high = yes                 IS n= 3724 d=  -1.3% z= -1.2 | OOS n= 9016 d=  -1.8% CI[  -4.0%,  -0.0%] z= -1.8 newhigh72  +25.9%
+     A3 has spot market                     IS n= 4310 d=  -3.6% z= -0.9 | OOS n= 5737 d=  -2.5% CI[  -4.5%,  -0.4%] z= -2.4 newhigh72  +26.7%
+     PLACEBO third 0                        IS n= 1408 d=  -0.6% z= -0.8 | OOS n= 3457 d=  +0.2% CI[  -1.1%,  +1.4%] z= +0.3 newhigh72  +29.3%
+     PLACEBO third 1                        IS n= 1520 d=  +0.8% z= +1.4 | OOS n= 3485 d=  -1.3% CI[  -2.3%,  -0.4%] z= -2.8 newhigh72  +28.7%
+     PLACEBO third 2                        IS n= 1463 d=  -0.3% z= -0.4 | OOS n= 3461 d=  +1.2% CI[  -0.2%,  +2.6%] z= +1.6 newhigh72  +27.5%
+
+######## radar: n IS=4391 OOS=10403 metric=fell24 (subset minus rest; negative = falls more)
+     A1 trades 24h low (<= 3.566e+05)       IS n= 1464 d=  +5.4% z= +1.9 | OOS n= 3179 d=  +1.1% CI[  -1.1%,  +3.3%] z= +0.9 newhigh72  +22.3%
+     A1 trades 24h high (>= 1.037e+06)      IS n= 1464 d=  -5.8% z= -2.7 | OOS n= 4224 d=  -2.0% CI[  -3.9%,  -0.1%] z= -2.0 newhigh72  +32.9%
+     A2 whale trade size low (<= 1.353)     IS n= 1464 d=  +4.1% z= +2.3 | OOS n= 2563 d=  +2.0% CI[  -0.2%,  +4.3%] z= +1.7 newhigh72  +28.0%
+PASS A2 whale trade size high (>= 1.67)     IS n= 1464 d=  -4.4% z= -2.3 | OOS n= 4914 d=  -2.8% CI[  -4.9%,  -0.9%] z= -2.8 newhigh72  +27.9%
+PASS A3/A4 spot/perp vol low (<= 0.1848)    IS n= 1437 d=  -7.2% z= -2.4 | OOS n= 2371 d=  -7.5% CI[ -10.4%,  -4.8%] z= -5.2 newhigh72  +23.1%
+     A3/A4 spot/perp vol high (>= 0.4024)   IS n= 1437 d=  +5.3% z= +1.4 | OOS n=  294 d=  +4.8% CI[  -2.8%, +10.7%] z= +1.4 newhigh72  +33.0%
+     A5 listing age low (<= 105)            IS n= 1473 d=  +7.3% z= +3.0 | OOS n= 3087 d=  +2.1% CI[  -0.6%,  +4.8%] z= +1.6 newhigh72  +31.3%
+     A5 listing age high (>= 308)           IS n= 1465 d=  -7.1% z= -2.5 | OOS n= 4108 d=  -2.3% CI[  -4.8%,  +0.5%] z= -1.7 newhigh72  +25.8%
+PASS B2 funding (last 3) low (<= 5.83e-05)  IS n= 1464 d=  -5.0% z= -2.4 | OOS n= 6682 d=  -5.1% CI[  -7.9%,  -2.4%] z= -3.5 newhigh72  +25.7%
+     B2 funding (last 3) high (>= 0.0001388) IS n= 1464 d=  +5.3% z= +1.6 | OOS n= 2306 d=  +5.0% CI[  +1.6%,  +8.3%] z= +2.9 newhigh72  +34.7%
+     B5 RS vs BTC 7d low (<= 0.1107)        IS n= 1408 d=  +5.5% z= +1.3 | OOS n= 3358 d=  +2.5% CI[  -0.5%,  +5.1%] z= +1.8 newhigh72  +24.5%
+     B5 RS vs BTC 7d high (>= 0.325)        IS n= 1408 d=  -6.2% z= -2.4 | OOS n= 3427 d=  -2.2% CI[  -4.6%,  +0.4%] z= -1.7 newhigh72  +32.9%
+     B6 BTC vs SMA50 low (<= -0.06209)      IS n= 1319 d=  -2.7% z= -0.5 | OOS n= 1974 d=  +0.1% CI[  -3.7%,  +4.3%] z= +0.1 newhigh72  +25.8%
+     B6 BTC vs SMA50 high (>= 0.103)        IS n= 1317 d=  -1.6% z= -0.5 | OOS n= 2024 d=  +9.5% CI[  +3.7%, +14.4%] z= +3.6 newhigh72  +37.0%
+     B6 BTC 30d low (<= -0.07699)           IS n= 1331 d=  -2.3% z= -0.5 | OOS n= 1985 d=  +0.0% CI[  -3.6%,  +3.4%] z= +0.0 newhigh72  +26.2%
+     B6 BTC 30d high (>= 0.1362)            IS n= 1321 d=  +0.1% z= +0.1 | OOS n= 2018 d=  +7.9% CI[  +2.2%, +12.6%] z= +2.9 newhigh72  +35.3%
+     C3 volume 24h low (<= 1.07e+08)        IS n= 1464 d=  +3.9% z= +1.6 | OOS n= 5750 d=  +1.2% CI[  -0.7%,  +3.3%] z= +1.2 newhigh72  +24.8%
+     C3 volume 24h high (>= 3.953e+08)      IS n= 1464 d=  -4.5% z= -2.3 | OOS n= 1839 d=  -2.2% CI[  -4.6%,  +0.0%] z= -1.8 newhigh72  +35.9%
+     B7 sector heat low (<= 0)              IS n= 2420 d=  -0.6% z= -0.2 | OOS n= 2594 d=  -2.0% CI[  -4.7%,  +0.5%] z= -1.5 newhigh72  +29.6%
+     B7 sector heat high (>= 1)             IS n= 1970 d=  +0.5% z= +0.1 | OOS n= 6259 d=  -1.0% CI[  -3.5%,  +1.2%] z= -0.8 newhigh72  +27.5%
+PASS B1 pullback>=17.5% & keep<=60% = yes   IS n= 1520 d=  -2.6% z= -1.5 | OOS n= 4997 d=  -3.5% CI[  -6.2%,  -0.5%] z= -2.5 newhigh72  +12.5%
+PASS B3 1h lower high = yes                 IS n= 3724 d=  -2.7% z= -1.2 | OOS n= 9016 d=  -6.2% CI[  -9.3%,  -2.9%] z= -3.7 newhigh72  +25.9%
+PASS A3 has spot market                     IS n= 4310 d=  -6.5% z= -1.1 | OOS n= 5737 d=  -4.0% CI[  -6.6%,  -1.2%] z= -2.8 newhigh72  +26.7%
+     PLACEBO third 0                        IS n= 1408 d=  +0.3% z= +0.2 | OOS n= 3457 d=  +1.9% CI[  +0.1%,  +3.8%] z= +2.1 newhigh72  +29.3%
+     PLACEBO third 1                        IS n= 1520 d=  -1.0% z= -0.7 | OOS n= 3485 d=  -0.8% CI[  -2.8%,  +1.1%] z= -0.8 newhigh72  +28.7%
+     PLACEBO third 2                        IS n= 1463 d=  +0.8% z= +0.5 | OOS n= 3461 d=  -1.1% CI[  -3.0%,  +0.9%] z= -1.1 newhigh72  +27.5%
+
+######## radar: n IS=4391 OOS=10403 metric=ret168 (subset minus rest; negative = falls more)
+     A1 trades 24h low (<= 3.566e+05)       IS n= 1464 d=  +5.3% z= +3.2 | OOS n= 3179 d=  +1.0% CI[  -2.8%,  +5.5%] z= +0.5 newhigh72  +22.3%
+     A1 trades 24h high (>= 1.037e+06)      IS n= 1464 d=  -5.6% z= -4.0 | OOS n= 4224 d=  +0.0% CI[  -4.6%,  +5.0%] z= +0.0 newhigh72  +32.9%
+     A2 whale trade size low (<= 1.353)     IS n= 1464 d=  -0.7% z= -0.5 | OOS n= 2563 d=  +2.0% CI[  -1.1%,  +5.9%] z= +1.1 newhigh72  +28.0%
+     A2 whale trade size high (>= 1.67)     IS n= 1464 d=  -0.5% z= -0.3 | OOS n= 4914 d=  -4.7% CI[  -9.2%,  -1.0%] z= -2.3 newhigh72  +27.9%
+     A3/A4 spot/perp vol low (<= 0.1848)    IS n= 1437 d=  -6.3% z= -2.7 | OOS n= 2371 d=  -4.5% CI[  -9.3%,  +1.3%] z= -1.7 newhigh72  +23.1%
+     A3/A4 spot/perp vol high (>= 0.4024)   IS n= 1437 d=  +5.9% z= +1.9 | OOS n=  294 d=  -0.9% CI[  -6.8%,  +5.3%] z= -0.3 newhigh72  +33.0%
+     A5 listing age low (<= 105)            IS n= 1473 d=  +9.4% z= +3.1 | OOS n= 3087 d=  +4.5% CI[  -1.5%, +11.6%] z= +1.3 newhigh72  +31.3%
+     A5 listing age high (>= 308)           IS n= 1465 d=  -7.4% z= -3.3 | OOS n= 4108 d=  -3.8% CI[  -8.1%,  -0.1%] z= -1.8 newhigh72  +25.8%
+     B2 funding (last 3) low (<= 5.83e-05)  IS n= 1464 d=  -1.6% z= -0.8 | OOS n= 6682 d=  -6.6% CI[ -12.7%,  -1.5%] z= -2.2 newhigh72  +25.7%
+     B2 funding (last 3) high (>= 0.0001388) IS n= 1464 d=  +7.1% z= +3.0 | OOS n= 2306 d=  +7.6% CI[  +0.7%, +17.2%] z= +1.7 newhigh72  +34.7%
+     B5 RS vs BTC 7d low (<= 0.1107)        IS n= 1408 d=  +2.0% z= +1.1 | OOS n= 3358 d=  -1.1% CI[  -5.2%,  +2.1%] z= -0.6 newhigh72  +24.5%
+     B5 RS vs BTC 7d high (>= 0.325)        IS n= 1408 d=  +1.0% z= +0.5 | OOS n= 3427 d=  -0.4% CI[  -3.7%,  +3.0%] z= -0.2 newhigh72  +32.9%
+     B6 BTC vs SMA50 low (<= -0.06209)      IS n= 1319 d=  -6.9% z= -2.5 | OOS n= 1974 d=  -2.1% CI[  -7.1%,  +2.3%] z= -0.9 newhigh72  +25.8%
+     B6 BTC vs SMA50 high (>= 0.103)        IS n= 1317 d=  +2.5% z= +0.9 | OOS n= 2024 d=  +5.4% CI[  -0.5%, +13.0%] z= +1.5 newhigh72  +37.0%
+     B6 BTC 30d low (<= -0.07699)           IS n= 1331 d=  -7.6% z= -2.6 | OOS n= 1985 d=  -1.5% CI[  -6.4%,  +3.4%] z= -0.6 newhigh72  +26.2%
+     B6 BTC 30d high (>= 0.1362)            IS n= 1321 d=  +2.1% z= +0.8 | OOS n= 2018 d=  +3.1% CI[  -2.2%,  +9.3%] z= +1.1 newhigh72  +35.3%
+     C3 volume 24h low (<= 1.07e+08)        IS n= 1464 d=  +5.4% z= +3.5 | OOS n= 5750 d=  +0.9% CI[  -3.8%,  +5.4%] z= +0.4 newhigh72  +24.8%
+     C3 volume 24h high (>= 3.953e+08)      IS n= 1464 d=  -5.4% z= -4.0 | OOS n= 1839 d=  -0.8% CI[  -6.2%,  +5.2%] z= -0.3 newhigh72  +35.9%
+     B7 sector heat low (<= 0)              IS n= 2420 d=  -0.9% z= -0.5 | OOS n= 2594 d=  -0.1% CI[  -4.0%,  +3.3%] z= -0.0 newhigh72  +29.6%
+     B7 sector heat high (>= 1)             IS n= 1970 d=  +0.9% z= +0.5 | OOS n= 6259 d=  -5.0% CI[ -10.7%,  -0.3%] z= -1.9 newhigh72  +27.5%
+     B1 pullback>=17.5% & keep<=60% = yes   IS n= 1520 d=  -2.6% z= -1.7 | OOS n= 4997 d=  +0.1% CI[  -3.3%,  +4.8%] z= +0.1 newhigh72  +12.5%
+     B3 1h lower high = yes                 IS n= 3724 d=  -1.6% z= -1.1 | OOS n= 9016 d=  -3.2% CI[  -7.5%,  +0.4%] z= -1.6 newhigh72  +25.9%
+     A3 has spot market                     IS n= 4310 d=  -6.8% z= -0.6 | OOS n= 5737 d=  -5.0% CI[ -10.4%,  -0.1%] z= -1.8 newhigh72  +26.7%
+     PLACEBO third 0                        IS n= 1408 d=  +0.5% z= +0.4 | OOS n= 3457 d=  +0.6% CI[  -3.3%,  +4.6%] z= +0.3 newhigh72  +29.3%
+     PLACEBO third 1                        IS n= 1520 d=  +0.8% z= +0.9 | OOS n= 3485 d=  -0.4% CI[  -2.6%,  +1.9%] z= -0.3 newhigh72  +28.7%
+     PLACEBO third 2                        IS n= 1463 d=  -1.3% z= -1.0 | OOS n= 3461 d=  -0.2% CI[  -2.7%,  +2.1%] z= -0.2 newhigh72  +27.5%

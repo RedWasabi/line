@@ -8,12 +8,16 @@ from unittest.mock import patch
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ["FADE_MONITOR"] = "0"  # main() tests must not hit the network via fade_monitor
+os.environ["ALERT_SCORE"] = "0"  # no futures API calls from main() tests
 
 import binance_bot
 
 
 def make_kline(open_p, high_p, low_p, close_p, vol_base=1000.0, buy_ratio=0.55):
-    """Creates a synthetic Binance 15m kline array."""
+    """Creates a synthetic Binance 15m kline array.
+    Volumes are scaled x100 so the synthetic pair trades well above the RVol dormant-baseline
+    floor (RVOL_MIN_BASELINE_QUOTE); ratios between candles are unchanged."""
+    vol_base = vol_base * 100
     vol_quote = vol_base * close_p
     taker_buy_base = vol_base * buy_ratio
     taker_buy_quote = vol_quote * buy_ratio
@@ -33,6 +37,21 @@ def make_kline(open_p, high_p, low_p, close_p, vol_base=1000.0, buy_ratio=0.55):
 
 
 class TestMicrostructureAndScoring(unittest.TestCase):
+
+    def test_dormant_baseline_does_not_explode_rvol(self):
+        # QTUM-like: ~$500 per candle for 2 days, then a real $1M burst
+        klines = [[0, "0.66", "0.67", "0.65", "0.66", "750", 0, "495", 10, "375", "247"] for _ in range(237)]
+        klines += [[0, "0.66", "0.70", "0.65", "0.68", "1719808", 0, "1169469", 999, "900000", "612000"]] * 3
+        m = binance_bot.compute_metrics_from_klines(klines)
+        self.assertTrue(m["thin_baseline"])
+        # measured against the $5k floor, not the $495 median: ~234x -> capped at 99
+        self.assertEqual(m["rvol"], binance_bot.RVOL_CAP)
+        # same burst on a normal pair ($200k per candle) is a sane ~6x
+        normal = [[0, "0.66", "0.67", "0.65", "0.66", "300000", 0, "198000", 10, "150000", "99000"] for _ in range(237)]
+        normal += klines[-3:]
+        m2 = binance_bot.compute_metrics_from_klines(normal)
+        self.assertFalse(m2["thin_baseline"])
+        self.assertAlmostEqual(m2["rvol"], 1719808 / 300000, places=2)
 
     def test_24h_median_rvol_resists_pump_inflation(self):
         # 75 quiet baseline candles (vol=100), followed by 21 elevated pump candles (vol=500),
