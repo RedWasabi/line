@@ -1,4 +1,5 @@
 import os
+import json
 import time
 import feedparser
 import requests
@@ -23,7 +24,11 @@ load_dotenv()
 # Configuration - Constants
 LIMIT_PER_SOURCE = 5
 MAX_TOTAL_NEWS = 20
+MAX_SUMMARY_CHARS = 350
 GROQ_MODEL = "llama-3.3-70b-versatile"
+HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; CryptoIntelBot/2.16)"}
+DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
+DRY_RUN_OUT_FILE = os.environ.get("DRY_RUN_OUT_FILE", "")
 
 RSS_FEEDS = [
     "https://www.federalreserve.gov/newsevents/press/all/2026all.xml", 
@@ -103,35 +108,49 @@ def get_whale_movements(limit=5):
         logger.error(f"Error fetching Whale Alert: {e}")
     return None
 
+def _clean_summary(raw_html, max_len=MAX_SUMMARY_CHARS):
+    """Strips HTML tags and truncates RSS summaries to keep LLM token usage bounded."""
+    text = re.sub(r'<[^>]+>', ' ', raw_html or "")
+    text = html.unescape(re.sub(r'\s+', ' ', text)).strip()
+    if len(text) > max_len:
+        return text[:max_len].rstrip() + "..."
+    return text
+
+
 def get_aggregated_news(urls, limit=LIMIT_PER_SOURCE):
-    """Scrapes news from multiple RSS URLs with priority tagging for crypto impact (v2.14)."""
+    """Scrapes news from multiple RSS URLs with timeout protection and priority tagging."""
     all_news = []
     crypto_keywords = ["crypto", "bitcoin", "btc", "ethereum", "eth", "stablecoin", "etf", "sec", "fed", "inflation", "liquidity"]
-    
+
     for url in urls:
         try:
             logger.info(f"Fetching news from {url}...")
-            feed = feedparser.parse(url)
+            resp = requests.get(url, timeout=15, headers=HTTP_HEADERS)
+            if resp.status_code != 200:
+                logger.warning(f"RSS HTTP {resp.status_code} for {url}")
+                continue
+            feed = feedparser.parse(resp.content)
             if not feed.entries:
                 continue
             for entry in feed.entries[:limit]:
-                title = entry.get("title", "")
-                summary = entry.get("summary", "")
-                
+                title = entry.get("title", "").strip()
+                summary = _clean_summary(entry.get("summary", ""))
+
                 # Check for high-signal keywords to boost analytical depth
                 is_priority = any(kw in title.lower() for kw in crypto_keywords)
                 priority_tag = "[🔥 HIGH PRIORITY]" if is_priority else ""
-                
-                if not any(n['title'] == title for n in all_news):
+
+                if title and not any(n['raw_title'] == title for n in all_news):
                     all_news.append({
-                        "title": f"{priority_tag} {title}", 
-                        "summary": summary, 
+                        "raw_title": title,
+                        "title": f"{priority_tag} {title}".strip(),
+                        "summary": summary,
                         "source": url,
                         "is_priority": is_priority
                     })
         except Exception as e:
             logger.error(f"Error fetching RSS feed {url}: {e}")
-            
+
     # Sort priority news to the top so LLM sees them first
     all_news.sort(key=lambda x: x['is_priority'], reverse=True)
     return all_news
@@ -166,15 +185,43 @@ def get_hn_crypto_news(limit=LIMIT_PER_SOURCE):
     
     return all_news
 
+def _log_retry_error(retry_state):
+    exc = retry_state.outcome.exception() if retry_state.outcome else None
+    logger.warning(
+        f"API busy or error ({exc}). Retrying in {retry_state.next_action.sleep}s... "
+        f"(Attempt {retry_state.attempt_number})"
+    )
+
+
 @retry(
     stop=stop_after_attempt(5),
     wait=wait_exponential(multiplier=1, min=4, max=60),
     retry=retry_if_exception_type(Exception),
-    before_sleep=lambda retry_state: logger.warning(f"API busy or error. Retrying in {retry_state.next_action.sleep} seconds... (Attempt {retry_state.attempt_number})")
+    before_sleep=_log_retry_error
 )
 def summarize_market_news(news_items, quant_data=None):
     """Summarizes market-moving news using Groq with deep insight and modern HTML formatting."""
     if not GROQ_API_KEY:
+        if DRY_RUN:
+            logger.warning("[DRY_RUN] GROQ_API_KEY not set. Building deterministic dry-run preview.")
+            flow = (quant_data or {}).get("stable_flow")
+            flow_str = (
+                f"{'+' if flow['total_24h_flow_usd'] >= 0 else ''}${flow['total_24h_flow_usd']/1e6:.1f}M"
+                if flow else "N/A"
+            )
+            lines = [
+                "📊 <b>สรุปภาวะตลาด (DRY_RUN Preview)</b>",
+                f"<blockquote>Stablecoin 24h Net Flow: <code>{flow_str}</code> • Retrieved <code>{len(news_items)}</code> news items.</blockquote>",
+                "",
+                "<b>[📌 Macro & Tech Highlights]</b>",
+            ]
+            for item in news_items[:5]:
+                lines.append(
+                    f"📰 <b>{item['title']}</b>\n"
+                    f"<blockquote>{item['summary'] or 'No summary provided.'}</blockquote>\n"
+                    f"<b>Impact:</b> Neutral (Dry-Run Validation)"
+                )
+            return "\n\n".join(lines)
         logger.error("Error: GROQ_API_KEY environment variable is not set.")
         return None
     
@@ -233,25 +280,29 @@ def summarize_market_news(news_items, quant_data=None):
     return completion.choices[0].message.content
 
 def bulletproof_sanitizer(text):
-    """Deeply sanitizes LLM output to ensure perfect Telegram HTML compatibility (v2.10)."""
-    # 1. First, escape all existing HTML characters to neutralize hallucinations
+    """Deeply sanitizes LLM output to ensure perfect Telegram HTML compatibility (v2.17)."""
+    # 1. Normalize common line-break / block tags and strip attributes from whitelisted tags first
+    text = re.sub(r'<br\s*/?>', '\n', text, flags=re.IGNORECASE)
+    text = re.sub(r'</?(p|div)(?:\s+[^>]*)?>', '\n', text, flags=re.IGNORECASE)
+    text = re.sub(r'<(b|i|code|blockquote)\s+[^>]*>', r'<\1>', text, flags=re.IGNORECASE)
+    text = re.sub(r'<(/?)strong(?:\s+[^>]*)?>', r'<\1b>', text, flags=re.IGNORECASE)
+    text = re.sub(r'<(/?)em(?:\s+[^>]*)?>', r'<\1i>', text, flags=re.IGNORECASE)
+
+    # 2. Remove remaining unsupported HTML tags before escaping stray characters
+    text = re.sub(r'</?(?!b|i|code|blockquote)[a-z][a-z0-9]*(?:\s+[^>]*)?>', '', text, flags=re.IGNORECASE)
+
+    # 3. Protect whitelisted tags, then escape stray <, >, &
     protected_tags = ["<b>", "</b>", "<i>", "</i>", "<code>", "</code>", "<blockquote>", "</blockquote>"]
     for i, tag in enumerate(protected_tags):
         text = text.replace(tag, f"__TAG_{i}__")
-    
-    # Escape everything else (handles stray <, >, &)
+
     text = html.escape(text, quote=False)
-    
-    # Restore protected tags
+
     for i, tag in enumerate(protected_tags):
         text = text.replace(f"__TAG_{i}__", tag)
-    
-    # 2. Strip any hallucinated tag attributes
-    text = re.sub(r'<(b|i|code|blockquote)\s+[^>]*>', r'<\1>', text, flags=re.IGNORECASE)
-    
-    # 3. Final cleanup: Remove completely unsupported tags
-    text = re.sub(r'</?(?!b|i|code|blockquote)[a-z0-9]+(?:\s+[^>]*)?>', '', text, flags=re.IGNORECASE)
-    
+
+    # Collapse excessive newlines introduced by tag stripping
+    text = re.sub(r'\n{3,}', '\n\n', text)
     return text.strip()
 
 def split_message(text, max_length=4000):
@@ -297,17 +348,35 @@ def split_message(text, max_length=4000):
     return parts
 
 def send_telegram_message(text):
-    """Sends the summarized text to Telegram with support for pagination (v2.10)."""
+    """Sends the summarized text to Telegram with support for pagination (v2.17)."""
+    clean_text = bulletproof_sanitizer(text)
+    parts = split_message(clean_text)
+    total_parts = len(parts)
+
+    if DRY_RUN:
+        for i, part in enumerate(parts):
+            page_indicator = f" (หน้า {i+1}/{total_parts})" if total_parts > 1 else ""
+            msg = part + page_indicator
+            logger.info(f"[DRY_RUN] News Telegram preview (Part {i+1}/{total_parts}):\n{msg}\n{'-' * 40}")
+            if DRY_RUN_OUT_FILE:
+                try:
+                    existing = []
+                    if os.path.exists(DRY_RUN_OUT_FILE):
+                        with open(DRY_RUN_OUT_FILE, "r", encoding="utf-8") as f:
+                            existing = json.load(f)
+                    existing.append(msg)
+                    with open(DRY_RUN_OUT_FILE, "w", encoding="utf-8") as f:
+                        json.dump(existing, f, ensure_ascii=False, indent=2)
+                except Exception as e:
+                    logger.warning(f"Could not write DRY_RUN_OUT_FILE: {e}")
+        return True
+
     if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
         logger.error("Error: Telegram credentials not set.")
         return False
 
-    clean_text = bulletproof_sanitizer(text)
-    parts = split_message(clean_text)
-    total_parts = len(parts)
-    
     url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-    
+
     success = True
     for i, part in enumerate(parts):
         page_indicator = f" (หน้า {i+1}/{total_parts})" if total_parts > 1 else ""
@@ -316,9 +385,9 @@ def send_telegram_message(text):
             "text": part + page_indicator,
             "parse_mode": "HTML"
         }
-        
+
         try:
-            response = requests.post(url, json=payload)
+            response = requests.post(url, json=payload, timeout=15)
             if response.status_code == 200:
                 logger.info(f"Telegram part {i+1} sent successfully.")
             else:

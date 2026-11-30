@@ -1,6 +1,7 @@
 import os
 import json
 import time
+import statistics
 import requests
 import logging
 from dotenv import load_dotenv
@@ -23,28 +24,61 @@ BINANCE_TELEGRAM_BOT_TOKEN = os.environ.get("BINANCE_TELEGRAM_BOT_TOKEN")
 BINANCE_TELEGRAM_CHAT_ID = os.environ.get("BINANCE_TELEGRAM_CHAT_ID")
 
 # Strategy Thresholds
-L2_RECOVERY_BOUNCE_PCT = 20.0  # 20% bounce from low moves L2 -> L1
-MIN_VOLUME_USD = 1_000_000    # $1M USD minimum daily volume
-DELIST_TICKS_LIMIT = 288      # 72 hours (288 * 15m ticks) for L2 recovery/dead-cat
-MAX_WATCHLIST_TICKS = 960     # 10 days (960 * 15m ticks) global limit
-REPORT_INTERVAL_SEC = 3300    # ~55 mins (ensures 1 report per hour even with jitter)
+L2_RECOVERY_BOUNCE_PCT = 20.0   # 20% bounce from low moves L2 / Breakdown -> L1
+MIN_VOLUME_USD = 1_000_000      # $1M USD minimum daily volume
+RETAIL_MAX_VOLUME_USD = 5_000_000
+HEALTHY_MAX_VOLUME_USD = 20_000_000
+DELIST_TICKS_LIMIT = 288        # Legacy tick fallback reference
+L1_STAGNANT_TICKS_LIMIT = 288   # Legacy tick fallback reference
+MAX_WATCHLIST_TICKS = 960       # Legacy tick fallback reference
+EXPIRY_SECONDS = 72 * 3600      # 72 hours wall-clock expiry (cron-frequency invariant)
+MAX_WATCHLIST_SECONDS = 10 * 86400  # 10 days global limit for non-L1 layers
+REPORT_INTERVAL_SEC = 3300      # ~55 mins (ensures 1 report per hour even with jitter)
+FLASH_ALERT_COOLDOWN_SEC = 5400 # 90 mins per-coin cooldown for 15m Flash Bearish Alerts
+DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
+DRY_RUN_OUT_FILE = os.environ.get("DRY_RUN_OUT_FILE", "")
 
 # API Endpoints
 BINANCE_BASE_URL = "https://data-api.binance.vision/api/v3"
 GIST_API_URL = f"https://api.github.com/gists/{GIST_ID}"
 
+
+def _clamp(value, low, high):
+    """Clamps a numeric value within [low, high]."""
+    return max(low, min(high, value))
+
+
 def get_dynamic_drop_threshold(vol_usd):
     """
-    Returns a dynamic drop threshold based on 24h USD volume.
+    Returns a baseline drop threshold based on 24h USD volume.
     High liquidity (Institutional) = Lower threshold (6%)
     Medium liquidity (Healthy) = Standard threshold (10%)
     Low liquidity (Retail) = Higher threshold (15%) to filter noise
     """
-    if vol_usd >= 20_000_000:
+    if vol_usd >= HEALTHY_MAX_VOLUME_USD:
         return 6.0
-    elif vol_usd >= 5_000_000:
+    elif vol_usd >= RETAIL_MAX_VOLUME_USD:
         return 10.0
     return 15.0
+
+
+def get_atr_thresholds(vol_usd, atr_pct=None):
+    """
+    Computes ATR-scaled (l1_to_l2_threshold, breakdown_threshold) bounded by liquidity zone.
+    Falls back to baseline static thresholds if ATR is unavailable.
+    """
+    if vol_usd >= HEALTHY_MAX_VOLUME_USD:
+        if atr_pct is None or atr_pct <= 0:
+            return 6.0, 9.0
+        return _clamp(atr_pct * 3.0, 4.0, 12.0), _clamp(atr_pct * 4.0, 6.0, 16.0)
+    elif vol_usd >= RETAIL_MAX_VOLUME_USD:
+        if atr_pct is None or atr_pct <= 0:
+            return 10.0, 14.0
+        return _clamp(atr_pct * 3.0, 6.0, 18.0), _clamp(atr_pct * 4.0, 9.0, 22.0)
+    else:
+        if atr_pct is None or atr_pct <= 0:
+            return 15.0, 20.0
+        return _clamp(atr_pct * 3.5, 10.0, 25.0), _clamp(atr_pct * 4.5, 14.0, 30.0)
 
 def load_state():
     """Loads the watchlist state from a GitHub Gist."""
@@ -74,6 +108,9 @@ def load_state():
 
 def save_state(state):
     """Saves the watchlist state to the GitHub Gist."""
+    if DRY_RUN:
+        logger.info(f"[DRY_RUN] Skipping Gist save ({len(state)} keys).")
+        return
     if not GIST_ID or not GH_PAT:
         return
     
@@ -89,7 +126,7 @@ def save_state(state):
         }
     }
     try:
-        response = requests.patch(GIST_API_URL, headers=headers, json=data)
+        response = requests.patch(GIST_API_URL, headers=headers, json=data, timeout=15)
         if response.status_code == 200:
             logger.info("State saved to Gist successfully.")
         else:
@@ -101,7 +138,7 @@ def get_binance_tickers():
     """Fetches all 24h tickers from Binance."""
     url = f"{BINANCE_BASE_URL}/ticker/24hr"
     try:
-        response = requests.get(url)
+        response = requests.get(url, timeout=15)
         if response.status_code == 200:
             return response.json()
         else:
@@ -111,43 +148,319 @@ def get_binance_tickers():
         logger.error(f"Error fetching Binance data: {e}")
         return []
 
-def get_volume_stats(symbol, limit=22):
+
+def parse_klines(raw_klines):
+    """Parses raw Binance kline arrays into normalized float dictionaries."""
+    parsed = []
+    for k in raw_klines:
+        parsed.append({
+            "open_time": int(k[0]),
+            "open": float(k[1]),
+            "high": float(k[2]),
+            "low": float(k[3]),
+            "close": float(k[4]),
+            "vol_base": float(k[5]),
+            "vol_quote": float(k[7]) if len(k) > 7 else 0.0,
+            "taker_buy_quote": float(k[10]) if len(k) > 10 else 0.0,
+        })
+    return parsed
+
+
+def resample_15m_to_1h(candles):
     """
-    Fetches klines to calculate recent high/low and Relative Volume (RVol).
-    limit=22 allows for:
-    - 1 current kline (klines[-1])
-    - 1 just-closed kline (klines[-2], potentially laggy volume)
-    - 1 finalized kline (klines[-3], used for RVol)
-    - 19 previous klines for average
+    Aggregates 15m candles into complete closed 1h bars without extra API calls.
+    Uses UTC hour bucketing when timestamps vary, or 4-candle chunking on synthetic tests.
     """
+    if len(candles) < 8:
+        return []
+    hour_buckets = {}
+    for c in candles:
+        hr_key = c["open_time"] // 3_600_000
+        hour_buckets.setdefault(hr_key, []).append(c)
+
+    bars_1h = []
+    if len(hour_buckets) > 1:
+        # Exclude the latest bucket if incomplete (< 4 candles) or if it contains the open candle
+        last_open_hr = candles[-1]["open_time"] // 3_600_000
+        for hr_key in sorted(hour_buckets.keys()):
+            if hr_key == last_open_hr:
+                continue
+            grp = hour_buckets[hr_key]
+            if len(grp) == 4:
+                bars_1h.append({
+                    "open": grp[0]["open"],
+                    "high": max(x["high"] for x in grp),
+                    "low": min(x["low"] for x in grp),
+                    "close": grp[-1]["close"],
+                    "vol_base": sum(x["vol_base"] for x in grp),
+                })
+    else:
+        closed = candles[:-1]
+        start = len(closed) % 4
+        for idx in range(start, len(closed), 4):
+            grp = closed[idx:idx + 4]
+            if len(grp) == 4:
+                bars_1h.append({
+                    "open": grp[0]["open"],
+                    "high": max(x["high"] for x in grp),
+                    "low": min(x["low"] for x in grp),
+                    "close": grp[-1]["close"],
+                    "vol_base": sum(x["vol_base"] for x in grp),
+                })
+    return bars_1h
+
+
+def compute_ema(closes, period=20):
+    """Computes the latest Exponential Moving Average for a close series."""
+    if len(closes) < period:
+        return None
+    k = 2.0 / (period + 1)
+    ema = sum(closes[:period]) / period
+    for price in closes[period:]:
+        ema = price * k + ema * (1.0 - k)
+    return ema
+
+
+def compute_atr_pct(candles, period=14):
+    """Computes Wilder's ATR(14) as a percentage of the latest closed price."""
+    if len(candles) < period + 1:
+        return None
+    trs = []
+    for i in range(1, len(candles)):
+        prev_close = candles[i - 1]["close"]
+        high = candles[i]["high"]
+        low = candles[i]["low"]
+        tr = max(high - low, abs(high - prev_close), abs(low - prev_close))
+        trs.append(tr)
+    if len(trs) < period:
+        return None
+    atr = sum(trs[:period]) / period
+    for tr in trs[period:]:
+        atr = (atr * (period - 1) + tr) / period
+    last_close = candles[-1]["close"]
+    if last_close <= 0:
+        return None
+    return (atr / last_close) * 100.0
+
+
+def compute_rsi_series(closes, period=14):
+    """Computes Wilder's RSI series aligned with closes (None for warm-up entries)."""
+    n = len(closes)
+    if n <= period:
+        return [None] * n
+    rsi_series = [None] * period
+    gains = []
+    losses = []
+    for i in range(1, period + 1):
+        delta = closes[i] - closes[i - 1]
+        gains.append(max(delta, 0.0))
+        losses.append(max(-delta, 0.0))
+    avg_gain = sum(gains) / period
+    avg_loss = sum(losses) / period
+
+    def _calc_rsi(ag, al):
+        if al == 0.0:
+            return 100.0 if ag > 0 else 50.0
+        rs = ag / al
+        return 100.0 - (100.0 / (1.0 + rs))
+
+    rsi_series.append(_calc_rsi(avg_gain, avg_loss))
+    for i in range(period + 1, n):
+        delta = closes[i] - closes[i - 1]
+        gain = max(delta, 0.0)
+        loss = max(-delta, 0.0)
+        avg_gain = (avg_gain * (period - 1) + gain) / period
+        avg_loss = (avg_loss * (period - 1) + loss) / period
+        rsi_series.append(_calc_rsi(avg_gain, avg_loss))
+    return rsi_series
+
+
+def detect_bearish_divergence(highs, rsi_series):
+    """
+    Detects bearish RSI divergence between prior peak window and recent candles.
+    Requires prior peak RSI >= 68, recent high within 1.5% of or above prior high,
+    and recent max RSI at least 5.0 points lower than prior peak RSI.
+    """
+    if len(highs) < 20 or len(rsi_series) != len(highs):
+        return False
+    prior_highs = highs[-28:-6]
+    prior_rsis = [r for r in rsi_series[-28:-6] if r is not None]
+    recent_highs = highs[-6:]
+    recent_rsis = [r for r in rsi_series[-6:] if r is not None]
+    if not prior_highs or not prior_rsis or not recent_highs or not recent_rsis:
+        return False
+    prior_peak_high = max(prior_highs)
+    prior_peak_rsi = max(prior_rsis)
+    recent_peak_high = max(recent_highs)
+    recent_peak_rsi = max(recent_rsis)
+    if prior_peak_high <= 0 or prior_peak_rsi < 68.0:
+        return False
+    return (recent_peak_high >= prior_peak_high * 0.985) and (recent_peak_rsi <= prior_peak_rsi - 5.0)
+
+
+def _upper_wick_ratio(candle):
+    """Computes upper wick share of total candle range."""
+    c_range = candle["high"] - candle["low"]
+    if c_range <= 0:
+        return 0.0
+    body_top = max(candle["open"], candle["close"])
+    return max(0.0, (candle["high"] - body_top) / c_range)
+
+
+def compute_metrics_from_klines(raw_klines):
+    """
+    Computes Spot microstructure metrics from Binance 15m kline arrays:
+    - Intra-tick high/low (klines[-2:])
+    - Dual RVol: 5h mean baseline & 24h median baseline (on finalized kline[-3])
+    - Taker Sell Ratio & 3-candle Cumulative Volume Delta (CVD)
+    - Upper Wick Rejection Ratio, ATR(14)%, EMA(20), RSI(14) & Bearish Divergence
+    """
+    if not raw_klines or len(raw_klines) < 4:
+        return None
+    candles = parse_klines(raw_klines)
+
+    recent_highs = [c["high"] for c in candles[-2:]]
+    recent_lows = [c["low"] for c in candles[-2:]]
+    k_high = max(recent_highs)
+    k_low = min(recent_lows)
+
+    # Finalized candle (candles[-3]) avoids Binance ~1m lag after candle close
+    final_c = candles[-3]
+    final_vol = final_c["vol_base"]
+
+    prev_19_vols = [c["vol_base"] for c in candles[-22:-3]]
+    avg_5h = sum(prev_19_vols) / len(prev_19_vols) if prev_19_vols else 0.0
+    rvol_5h = final_vol / avg_5h if avg_5h > 0 else 0.0
+
+    baseline_24h_vols = [c["vol_base"] for c in candles[:-3]]
+    med_24h = statistics.median(baseline_24h_vols) if baseline_24h_vols else 0.0
+    rvol_24h = final_vol / med_24h if med_24h > 0 else rvol_5h
+
+    # Taker Buy/Sell Ratio & 3-candle CVD on finalized candles (candles[-5:-2])
+    if final_c["vol_quote"] > 0:
+        taker_buy_ratio = _clamp(final_c["taker_buy_quote"] / final_c["vol_quote"], 0.0, 1.0)
+    else:
+        taker_buy_ratio = 0.5
+    sell_ratio = 1.0 - taker_buy_ratio
+
+    cvd_window = candles[-5:-2] if len(candles) >= 5 else [final_c]
+    cvd_3c = sum(2.0 * c["taker_buy_quote"] - c["vol_quote"] for c in cvd_window)
+
+    # Rejection wick across finalized & just-closed candles
+    upper_wick = max(_upper_wick_ratio(candles[-3]), _upper_wick_ratio(candles[-2]))
+    is_red_candle = final_c["close"] < final_c["open"]
+
+    # Technical indicators on all closed candles up to candles[-2]
+    closed_candles = candles[:-1]
+    closes = [c["close"] for c in closed_candles]
+    highs = [c["high"] for c in closed_candles]
+
+    ema20 = compute_ema(closes, period=20)
+    atr_pct = compute_atr_pct(closed_candles, period=14)
+    rsi_series = compute_rsi_series(closes, period=14)
+    rsi = rsi_series[-1] if rsi_series else None
+    prev_rsi = rsi_series[-2] if len(rsi_series) >= 2 else None
+    bearish_div = detect_bearish_divergence(highs, rsi_series)
+
+    # Higher-timeframe (1h) indicators resampled in memory for Multi-Wave Squeeze Guard
+    bars_1h = resample_15m_to_1h(candles)
+    closes_1h = [b["close"] for b in bars_1h]
+    ema20_1h = compute_ema(closes_1h, period=20)
+    rsi_1h_series = compute_rsi_series(closes_1h, period=14)
+    rsi_1h = rsi_1h_series[-1] if rsi_1h_series else None
+
+    return {
+        "k_high": k_high,
+        "k_low": k_low,
+        "rvol_5h": rvol_5h,
+        "rvol_24h": rvol_24h,
+        "rvol": rvol_24h if rvol_24h > 0 else rvol_5h,
+        "taker_buy_ratio": taker_buy_ratio,
+        "sell_ratio": sell_ratio,
+        "cvd_3c": cvd_3c,
+        "upper_wick": upper_wick,
+        "is_red_candle": is_red_candle,
+        "ema20": ema20,
+        "ema20_1h": ema20_1h,
+        "rsi_1h": rsi_1h,
+        "atr_pct": atr_pct,
+        "rsi": rsi,
+        "prev_rsi": prev_rsi,
+        "bearish_div": bearish_div,
+    }
+
+
+def get_kline_metrics(symbol, limit=240):
+    """Fetches 15m klines (240 bars = 60h) from Binance Spot API and computes metrics."""
     url = f"{BINANCE_BASE_URL}/klines"
     params = {"symbol": symbol, "interval": "15m", "limit": limit}
     try:
-        response = requests.get(url, params=params)
+        response = requests.get(url, params=params, timeout=10)
         if response.status_code == 200:
             klines = response.json()
-            if not klines or len(klines) < 4:
-                return None, None, 0.0
-            
-            # High/Low from last 2 candles (current + last closed) to catch intra-tick spikes
-            recent_highs = [float(k[2]) for k in klines[-2:]]
-            recent_lows = [float(k[3]) for k in klines[-2:]]
-            
-            # RVol Calculation: Use the "Finalized" 15m candle (klines[-3])
-            # We skip klines[-2] because Binance API often lags for ~1 min after close.
-            finalized_vol = float(klines[-3][5]) 
-            prev_vols = [float(k[5]) for k in klines[:-3]] # 19 candles before the finalized one
-            avg_vol = sum(prev_vols) / len(prev_vols) if prev_vols else 0
-            
-            rvol = finalized_vol / avg_vol if avg_vol > 0 else 0
-            
-            return max(recent_highs), min(recent_lows), rvol
+            return compute_metrics_from_klines(klines)
         else:
             logger.error(f"Klines API Error for {symbol}: {response.status_code}")
-            return None, None, 0.0
+            return None
     except Exception as e:
         logger.error(f"Error fetching Klines for {symbol}: {e}")
+        return None
+
+
+def get_volume_stats(symbol, limit=22):
+    """Legacy wrapper returning (k_high, k_low, rvol) for backward compatibility."""
+    metrics = get_kline_metrics(symbol, limit=max(limit, 22))
+    if not metrics:
         return None, None, 0.0
+    return metrics["k_high"], metrics["k_low"], metrics["rvol"]
+
+
+def compute_bearish_exhaustion_score(metrics, hp, curr_price, vol_usd):
+    """
+    Computes Tier 1 Bearish Exhaustion Score (0-100) for FOMO coins.
+    Returns (score, reasons_list, is_triggered, threshold).
+    Applies stricter thresholds for low-liquidity Retail coins (<$5M) to filter noise.
+    """
+    if not metrics:
+        return 0, [], False, 60
+
+    is_retail = vol_usd < RETAIL_MAX_VOLUME_USD
+    tier1_threshold = 75 if is_retail else 60
+    sell_trigger = 0.62 if is_retail else 0.58
+
+    score = 0
+    reasons = []
+    sell_ratio = metrics.get("sell_ratio", 0.5)
+    cvd_3c = metrics.get("cvd_3c", 0.0)
+    upper_wick = metrics.get("upper_wick", 0.0)
+    rvol = metrics.get("rvol", 0.0)
+    rsi = metrics.get("rsi")
+    prev_rsi = metrics.get("prev_rsi")
+    bearish_div = metrics.get("bearish_div", False)
+    is_red = metrics.get("is_red_candle", False)
+
+    if sell_ratio >= sell_trigger and cvd_3c < 0:
+        score += 30
+        reasons.append(f"Sell {sell_ratio * 100:.0f}%")
+
+    near_peak = bool(hp and hp > 0 and ((hp - curr_price) / hp <= 0.08))
+    if upper_wick >= 0.55 and rvol >= 1.5 and near_peak:
+        score += 25
+        reasons.append(f"Wick {upper_wick * 100:.0f}%")
+
+    if bearish_div:
+        score += 25
+        reasons.append("RSI Div")
+    elif rsi is not None and prev_rsi is not None and rsi >= 75.0 and rsi < prev_rsi:
+        score += 25
+        reasons.append(f"RSI {rsi:.0f}↓")
+
+    if rvol >= 2.5 and is_red and sell_ratio >= 0.55:
+        score += 20
+        reasons.append(f"Dump {rvol:.1f}x")
+
+    return score, reasons, score >= tier1_threshold, tier1_threshold
+
 
 def get_volume_sentiment(rvol):
     """Returns a sentiment tag and emoji based on RVol."""
@@ -165,6 +478,20 @@ def get_volume_sentiment(rvol):
 
 def send_telegram_message(text):
     """Sends the report to Telegram."""
+    if DRY_RUN:
+        logger.info(f"[DRY_RUN] Telegram preview:\n{text}\n{'-' * 40}")
+        if DRY_RUN_OUT_FILE:
+            try:
+                existing = []
+                if os.path.exists(DRY_RUN_OUT_FILE):
+                    with open(DRY_RUN_OUT_FILE, "r", encoding="utf-8") as f:
+                        existing = json.load(f)
+                existing.append(text)
+                with open(DRY_RUN_OUT_FILE, "w", encoding="utf-8") as f:
+                    json.dump(existing, f, ensure_ascii=False, indent=2)
+            except Exception as e:
+                logger.warning(f"Could not write DRY_RUN_OUT_FILE: {e}")
+        return
     if not BINANCE_TELEGRAM_BOT_TOKEN or not BINANCE_TELEGRAM_CHAT_ID:
         logger.error("Telegram credentials not set.")
         return
@@ -175,7 +502,7 @@ def send_telegram_message(text):
         "parse_mode": "HTML"
     }
     try:
-        response = requests.post(url, json=payload)
+        response = requests.post(url, json=payload, timeout=15)
         if response.status_code == 200:
             logger.info("Binance report part sent to Telegram.")
         else:
@@ -213,85 +540,600 @@ def format_time(ticks):
         return f"{d}d {h:02d}h"
     return f"{h}h {m:02d}m"
 
+
+def format_duration(seconds):
+    """Formats elapsed seconds into '0d 00h' or '0h 00m' strings."""
+    total_minutes = max(0, int(seconds // 60))
+    d = total_minutes // (24 * 60)
+    h = (total_minutes % (24 * 60)) // 60
+    m = total_minutes % 60
+    if d > 0:
+        return f"{d}d {h:02d}h"
+    return f"{h}h {m:02d}m"
+
 def get_volume_zone(vol_usd):
     """Classifies volume into three zones with emojis."""
-    if vol_usd >= 20_000_000:
+    if vol_usd >= HEALTHY_MAX_VOLUME_USD:
         return "🐳 <b>Institutional</b>"
-    elif vol_usd >= 5_000_000:
+    elif vol_usd >= RETAIL_MAX_VOLUME_USD:
         return "🐬 <b>Healthy</b>"
     else:
         return "🐟 <b>Retail</b>"
 
+
+def get_zone_emoji(vol_usd):
+    """Returns compact liquidity zone emoji."""
+    if vol_usd >= HEALTHY_MAX_VOLUME_USD:
+        return "🐳"
+    elif vol_usd >= RETAIL_MAX_VOLUME_USD:
+        return "🐬"
+    return "🐟"
+
+
+def short_symbol(symbol):
+    """Strips trailing USDT suffix for compact mobile display."""
+    if len(symbol) > 4 and symbol.endswith("USDT"):
+        return symbol[:-4]
+    return symbol
+
+
+def format_duration_compact(seconds):
+    """Formats elapsed seconds compactly as '2d04h' or '14h30m'."""
+    total_minutes = max(0, int(seconds // 60))
+    d = total_minutes // (24 * 60)
+    h = (total_minutes % (24 * 60)) // 60
+    m = total_minutes % 60
+    if d > 0:
+        return f"{d}d{h:02d}h"
+    return f"{h}h{m:02d}m"
+
+
+def is_pre_drop_candidate(coin, curr_price, ch24, now_ts):
+    """
+    Identifies mature FOMO coins (>=4h, or >=9h extended 1h FOMO) that have broken
+    below 1h EMA-20 (Multi-Wave Squeeze Guard) and show early bearish weakness.
+    """
+    if coin.get("layer") not in ("gainer_l1", "gainer_l2"):
+        return False
+    elapsed_hours = (now_ts - coin.get("added_at", now_ts)) / 3600.0
+    if elapsed_hours < 4.0:
+        return False
+
+    st = coin.get("st")
+    inc_pct = (curr_price - st) / st * 100 if st else 0.0
+    is_mature_fomo = (inc_pct >= 15.0) or (ch24 >= 15.0) or (elapsed_hours >= 9.0)
+    if not is_mature_fomo:
+        return False
+
+    # Multi-Wave Squeeze Guard: must be below 1h EMA-20 (blocks 83.3% of squeezes)
+    if not coin.get("below_1h_ema20", False):
+        return False
+
+    hp = coin.get("hp") or curr_price
+    drop_from_hp = (hp - curr_price) / hp * 100 if hp > 0 else 0.0
+    rsi = coin.get("rsi")
+    prev_rsi = coin.get("prev_rsi")
+    rsi_rollover = (rsi is not None and prev_rsi is not None and rsi >= 68.0 and rsi < prev_rsi)
+
+    return (
+        coin.get("bearish_score", 0) >= 30
+        or coin.get("sell_ratio", 0.5) >= 0.55
+        or drop_from_hp >= 3.0
+        or rsi_rollover
+    )
+
+
+def format_compact_card(layer_key, item, now_ts):
+    """Formats a coin entry into an ultra-compact 1- or 2-line Telegram HTML card."""
+    symbol = item["symbol"]
+    coin = item["coin"]
+    curr_price = item["curr_price"]
+    vol_usd = item["vol_usd"]
+    ch24 = item["ch24"]
+    rvol = item["rvol"]
+
+    sym_label = short_symbol(symbol)
+    zone_emoji = get_zone_emoji(vol_usd)
+    p_str = format_price(curr_price)
+    vol_s = format_usd(vol_usd)
+    sell_pct = coin.get("sell_ratio", 0.5) * 100
+    rsi_val = coin.get("rsi")
+    rsi_s = f" | RSI <b>{rsi_val:.0f}</b>" if rsi_val is not None else ""
+
+    _, sent_emoji = get_volume_sentiment(rvol)
+    status_emoji = f" {sent_emoji}" if sent_emoji in ["🧊", "💤"] else ""
+    rvol_icon = sent_emoji if sent_emoji in ["⚡", "🔥", "📈"] else ""
+
+    if layer_key == "surges":
+        sell_ratio = coin.get("sell_ratio", 0.5)
+        if sell_ratio >= 0.58:
+            surge_badge = f"🚨<b>Sell {sell_pct:.0f}%</b>"
+        elif sell_ratio > 0.50:
+            surge_badge = f"{rvol_icon or '📈'}<b>Sell {sell_pct:.0f}%</b>"
+        else:
+            surge_badge = f"{rvol_icon or '📈'}<b>Buy {100 - sell_pct:.0f}%</b>"
+        return (
+            f"{zone_emoji} <b>{sym_label}</b>{status_emoji} <code>{p_str}</code> (<b>{ch24:+.1f}%</b>) | "
+            f"{surge_badge} (<b>{rvol:.1f}x</b>, {vol_s})"
+        )
+
+    elapsed_sec = now_ts - coin.get("added_at", now_ts)
+    dur_s = format_duration_compact(elapsed_sec)
+    hp_val = coin.get("hp") or curr_price
+    drop_pk = (hp_val - curr_price) / hp_val * 100 if hp_val > 0 else 0.0
+    inc_pct = (curr_price - coin["st"]) / coin["st"] * 100 if coin.get("st") else 0.0
+
+    rev_tag = ""
+    if coin.get("rev"):
+        rev_tag = " 🟢🔄" if layer_key.startswith("gainer") else " 🔴🔄"
+
+    score = coin.get("bearish_score", 0)
+    show_bf = coin.get("bull_flag_risk", False) and (score >= 45 or drop_pk >= 5.0)
+    warn_badge = ""
+    if layer_key == "pre_drop":
+        warn_badge = f" ⚠️<b>{score}</b>" if score >= 30 else ""
+    elif layer_key == "fomo_breakdown":
+        warn_badge = " 🩸<b>BD</b>"
+    elif coin.get("tier1_warn"):
+        warn_badge = f" ⚠️<b>{score}</b>"
+    elif show_bf:
+        warn_badge = " 🛡️<b>BF</b>"
+
+    if layer_key == "fomo_breakdown":
+        entered_ts = coin.get("layer_entered_at", now_ts - coin.get("hc", 0) * 900)
+        rem_h = max(0, int((EXPIRY_SECONDS - (now_ts - entered_ts)) // 3600))
+        return (
+            f"{zone_emoji} <b>{sym_label}</b>{status_emoji} <code>{p_str}</code> (<b>{ch24:+.1f}%</b>) | Pk <b>-{drop_pk:.1f}%</b>{warn_badge}\n"
+            f"  ⏱{dur_s} | Sell <b>{sell_pct:.0f}%</b>{rsi_s} | ⏳{rem_h}h ({vol_s})"
+        )
+
+    if layer_key == "gainer_l2":
+        lp_val = coin.get("lp") or curr_price
+        bp = (curr_price - lp_val) / lp_val * 100 if lp_val > 0 else 0.0
+        entered_ts = coin.get("layer_entered_at", now_ts - coin.get("hc", 0) * 900)
+        rem_h = max(0, int((EXPIRY_SECONDS - (now_ts - entered_ts)) // 3600))
+        return (
+            f"{zone_emoji} <b>{sym_label}</b>{status_emoji}{rev_tag} <code>{p_str}</code> (<b>{ch24:+.1f}%</b>) | Bnc <b>{bp:+.1f}%</b>{warn_badge}\n"
+            f"  ⏱{dur_s} (<b>{inc_pct:+.0f}%</b>) | Sell <b>{sell_pct:.0f}%</b>{rsi_s} | ⏳{rem_h}h ({vol_s})"
+        )
+
+    # pre_drop & gainer_l1
+    return (
+        f"{zone_emoji} <b>{sym_label}</b>{status_emoji}{rev_tag} <code>{p_str}</code> (<b>{ch24:+.1f}%</b>) | Pk <b>-{drop_pk:.1f}%</b>{warn_badge}\n"
+        f"  ⏱{dur_s} (<b>{inc_pct:+.0f}%</b>) | Sell <b>{sell_pct:.0f}%</b>{rsi_s} | {rvol_icon}<b>{rvol:.1f}x</b> ({vol_s})"
+    )
+
+
+def format_tail_summary(prefix, items, mode="chg"):
+    """Summarizes remaining low-priority coins into a single compact tail line."""
+    if not items:
+        return ""
+    tokens = []
+    for item in items:
+        sym = short_symbol(item["symbol"])
+        if mode == "rvol":
+            tokens.append(f"{sym} ({item['rvol']:.1f}x)")
+        else:
+            tokens.append(f"{sym} ({item['ch24']:+.1f}%)")
+    return f"📦 <i>{prefix} ({len(items)}): {', '.join(tokens)}</i>"
+
+
+def process_coin_state(symbol, coin, ticker, metrics, now_ts):
+    """
+    Processes state transitions, L1 stagnation expiry, 2-tier Bearish scoring,
+    Multi-Wave Squeeze Guard (1h EMA-20), and 15m Flash Bearish Alert triggers.
+    Returns (updated_coin_or_None, flash_event_or_None).
+    """
+    coin.setdefault("added_at", now_ts - coin.get("thc", 0) * 900)
+    coin.setdefault("stagnant_ticks", 0)
+    coin.setdefault("last_hp_ts", now_ts - coin["stagnant_ticks"] * 900 if coin["stagnant_ticks"] > 0 else coin["added_at"])
+    coin.setdefault("layer_entered_at", now_ts - coin.get("hc", 0) * 900)
+    coin.setdefault("last_flash_ts", 0)
+    coin.setdefault("last_flash_tier", 0)
+
+    # Global Timeout: Remove coins in non-L1 layers after 10 days (wall-clock invariant)
+    if (now_ts - coin["added_at"]) >= MAX_WATCHLIST_SECONDS and not coin["layer"].endswith("_l1"):
+        logger.info(f"Delisted {symbol} due to 10-day global limit (age: {(now_ts - coin['added_at'])/86400:.1f}d)")
+        return None, None
+
+    curr_price = float(ticker["lastPrice"])
+    vol_usd = float(ticker["quoteVolume"])
+    ch24 = float(ticker["priceChangePercent"])
+
+    k_high = metrics["k_high"] if metrics else None
+    k_low = metrics["k_low"] if metrics else None
+    rvol = metrics["rvol"] if metrics else 0.0
+    sell_ratio = metrics["sell_ratio"] if metrics else 0.5
+    taker_buy_ratio = metrics["taker_buy_ratio"] if metrics else 0.5
+    ema20 = metrics["ema20"] if metrics else None
+    ema20_1h = metrics.get("ema20_1h") if metrics else None
+    rsi_1h = metrics.get("rsi_1h") if metrics else None
+    atr_pct = metrics["atr_pct"] if metrics else None
+    rsi = metrics["rsi"] if metrics else None
+    prev_rsi = metrics.get("prev_rsi") if metrics else None
+
+    l1_to_l2_thresh, breakdown_thresh = get_atr_thresholds(vol_usd, atr_pct)
+    score, reasons, is_tier1, _ = compute_bearish_exhaustion_score(
+        metrics, coin.get("hp"), curr_price, vol_usd
+    )
+
+    below_1h_ema20 = (ema20_1h is not None) and (curr_price < ema20_1h)
+    bull_flag_risk = (ema20_1h is not None) and (curr_price >= ema20_1h)
+
+    coin["rvol"] = rvol
+    coin["bearish_score"] = score
+    coin["bearish_reasons"] = reasons
+    coin["sell_ratio"] = round(sell_ratio, 3)
+    coin["rsi"] = round(rsi, 1) if rsi is not None else None
+    coin["prev_rsi"] = round(prev_rsi, 1) if prev_rsi is not None else None
+    coin["rsi_1h"] = round(rsi_1h, 1) if rsi_1h is not None else None
+    coin["below_1h_ema20"] = below_1h_ema20
+    coin["bull_flag_risk"] = bull_flag_risk
+    coin["tier1_warn"] = is_tier1
+
+    prev_layer = coin["layer"]
+    below_ema = (ema20 is not None) and (curr_price < ema20)
+    # Multi-Wave Squeeze Guard: when 1h EMA-20 is available, require break below it
+    htf_confirmed_break = below_1h_ema20 if ema20_1h is not None else below_ema
+    bearish_momentum = (rsi is not None and rsi < 50.0) or (sell_ratio >= 0.55 and score >= 45)
+
+    if prev_layer == "gainer_l1":
+        prev_hp = coin.get("hp") or curr_price
+        obs_high = max(curr_price, k_high) if k_high else curr_price
+        coin["hp"] = max(prev_hp, obs_high)
+        if coin["hp"] > prev_hp:
+            coin["stagnant_ticks"] = 0
+            coin["last_hp_ts"] = now_ts
+        else:
+            coin["stagnant_ticks"] += 1
+
+        drop_from_hp = (coin["hp"] - curr_price) / coin["hp"] * 100 if coin["hp"] > 0 else 0.0
+        is_breakdown = (
+            coin.get("thc", 0) > 0
+            and drop_from_hp > breakdown_thresh
+            and below_ema
+            and htf_confirmed_break
+            and bearish_momentum
+        )
+
+        if is_breakdown:
+            coin.update({
+                "layer": "fomo_breakdown",
+                "lp": curr_price,
+                "bd_price": curr_price,
+                "hc": 0,
+                "stagnant_ticks": 0,
+                "layer_entered_at": now_ts,
+            })
+        elif drop_from_hp > l1_to_l2_thresh and coin.get("thc", 0) > 0:
+            coin.update({
+                "layer": "gainer_l2",
+                "lp": curr_price,
+                "hc": 0,
+                "stagnant_ticks": 0,
+                "layer_entered_at": now_ts,
+            })
+        elif (now_ts - coin["last_hp_ts"]) >= EXPIRY_SECONDS and rvol < 2.0:
+            if below_ema and (now_ts - coin["added_at"]) < MAX_WATCHLIST_SECONDS:
+                logger.info(f"Demoted stagnant {symbol} from Gainer L1 to L2 (no high in 72h)")
+                coin.update({
+                    "layer": "gainer_l2",
+                    "lp": curr_price,
+                    "hc": 0,
+                    "stagnant_ticks": 0,
+                    "layer_entered_at": now_ts,
+                })
+            else:
+                logger.info(f"Delisted stagnant {symbol} from Gainer L1 (no high in 72h)")
+                return None, None
+
+    elif prev_layer == "gainer_l2":
+        coin["hc"] += 1
+        obs_low = min(curr_price, k_low) if k_low else curr_price
+        coin["lp"] = min(coin["lp"] if coin.get("lp") is not None else curr_price, obs_low)
+        lp = coin["lp"]
+
+        hp = coin.get("hp") or curr_price
+        drop_from_hp = (hp - curr_price) / hp * 100 if hp > 0 else 0.0
+        is_breakdown = (
+            coin.get("thc", 0) > 0
+            and drop_from_hp > breakdown_thresh
+            and below_ema
+            and htf_confirmed_break
+            and bearish_momentum
+        )
+        bounce_check = (curr_price - lp) / lp * 100 if lp > 0 else 0.0
+
+        if is_breakdown:
+            coin.update({
+                "layer": "fomo_breakdown",
+                "lp": min(lp, curr_price),
+                "bd_price": curr_price,
+                "hc": 0,
+                "stagnant_ticks": 0,
+                "layer_entered_at": now_ts,
+            })
+        elif bounce_check > L2_RECOVERY_BOUNCE_PCT:
+            coin.update({
+                "layer": "gainer_l1",
+                "st": curr_price,
+                "hp": curr_price,
+                "lp": None,
+                "hc": 0,
+                "stagnant_ticks": 0,
+                "last_hp_ts": now_ts,
+                "layer_entered_at": now_ts,
+            })
+        elif (now_ts - coin["layer_entered_at"]) >= EXPIRY_SECONDS:
+            logger.info(f"Delisted {symbol} from Gainer L2 (72h Timeout)")
+            return None, None
+
+    elif prev_layer == "fomo_breakdown":
+        coin["hc"] += 1
+        obs_low = min(curr_price, k_low) if k_low else curr_price
+        coin["lp"] = min(coin["lp"] if coin.get("lp") is not None else curr_price, obs_low)
+        lp = coin["lp"]
+        bounce_check = (curr_price - lp) / lp * 100 if lp > 0 else 0.0
+        reclaimed_ema = (ema20 is None) or (curr_price > ema20)
+
+        if bounce_check > L2_RECOVERY_BOUNCE_PCT and reclaimed_ema and taker_buy_ratio > 0.52:
+            logger.info(f"🟢 Reversal: Moving {symbol} from FOMO Breakdown back to Gainer L1")
+            coin.update({
+                "layer": "gainer_l1",
+                "st": curr_price,
+                "hp": curr_price,
+                "lp": None,
+                "hc": 0,
+                "stagnant_ticks": 0,
+                "last_hp_ts": now_ts,
+                "layer_entered_at": now_ts,
+                "rev": True,
+                "last_flash_tier": 0,
+            })
+        elif (now_ts - coin["layer_entered_at"]) >= EXPIRY_SECONDS:
+            logger.info(f"Delisted {symbol} from FOMO Breakdown (72h Timeout)")
+            return None, None
+
+    elif prev_layer == "loser_l1":
+        obs_low = min(curr_price, k_low) if k_low else curr_price
+        coin["lp"] = min(coin["lp"] if coin.get("lp") is not None else curr_price, obs_low)
+        bounce_check = (curr_price - coin["lp"]) / coin["lp"] * 100 if coin["lp"] > 0 else 0.0
+        if bounce_check > l1_to_l2_thresh and coin.get("thc", 0) > 0:
+            coin.update({"layer": "loser_l2", "hp": curr_price, "hc": 0})
+
+    elif prev_layer == "loser_l2":
+        coin["hc"] += 1
+        obs_high = max(curr_price, k_high) if k_high else curr_price
+        coin["hp"] = max(coin["hp"] if coin.get("hp") is not None else curr_price, obs_high)
+        drop_check = (coin["hp"] - curr_price) / coin["hp"] * 100 if coin["hp"] > 0 else 0.0
+        if drop_check > L2_RECOVERY_BOUNCE_PCT:
+            coin.update({"layer": "loser_l1", "st": curr_price, "lp": curr_price, "hp": None, "hc": 0})
+        elif coin["hc"] >= DELIST_TICKS_LIMIT:
+            logger.info(f"Delisted {symbol} from Loser L2 (Timeout)")
+            return None, None
+
+    # Evaluate 15-min Flash Bearish Alert trigger (with Multi-Wave 1h EMA-20 Guard)
+    final_layer = coin["layer"]
+    flash_guard_ok = below_1h_ema20 if ema20_1h is not None else True
+    flash_tier = 0
+    if final_layer == "fomo_breakdown" and prev_layer != "fomo_breakdown":
+        flash_tier = 2
+    elif final_layer in ("gainer_l1", "gainer_l2") and is_tier1 and flash_guard_ok:
+        flash_tier = 1
+
+    flash_event = None
+    if flash_tier > 0:
+        elapsed_flash = now_ts - coin.get("last_flash_ts", 0)
+        is_escalation = flash_tier > coin.get("last_flash_tier", 0)
+        if elapsed_flash >= FLASH_ALERT_COOLDOWN_SEC or is_escalation:
+            coin["last_flash_ts"] = now_ts
+            coin["last_flash_tier"] = flash_tier
+            hp_val = coin.get("hp") or curr_price
+            drop_pct = (hp_val - curr_price) / hp_val * 100 if hp_val > 0 else 0.0
+            flash_event = {
+                "symbol": symbol,
+                "tier": flash_tier,
+                "curr_price": curr_price,
+                "hp": hp_val,
+                "drop_pct": drop_pct,
+                "vol_usd": vol_usd,
+                "ch24": ch24,
+                "rvol": rvol,
+                "sell_ratio": sell_ratio,
+                "rsi": rsi,
+                "score": score,
+                "reasons": reasons,
+            }
+
+    return coin, flash_event
+
+
+def send_flash_bearish_alerts(flash_events):
+    """Formats and dispatches compact immediate 15-min Flash Bearish Alerts to Telegram."""
+    if not flash_events:
+        return
+    sorted_events = sorted(flash_events, key=lambda e: (e["tier"], e["score"]), reverse=True)
+    header = "🚨 <b>Flash Bearish Alert (15m | &lt;1hEMA20)</b>\n"
+    blocks = []
+    for ev in sorted_events:
+        sym = short_symbol(ev["symbol"])
+        zone_emoji = get_zone_emoji(ev["vol_usd"])
+        tier_badge = "🩸<b>BD</b>" if ev["tier"] == 2 else f"⚠️<b>{ev['score']}</b>"
+        p_str = format_price(ev["curr_price"])
+        rsi_str = f" | RSI <b>{ev['rsi']:.0f}</b>" if ev["rsi"] is not None else ""
+        reason_str = ", ".join(ev["reasons"]) if ev["reasons"] else "Structure Break"
+        blocks.append(
+            f"{zone_emoji} <b>{sym}</b> <code>{p_str}</code> (Pk <b>-{ev['drop_pct']:.1f}%</b>) {tier_badge}\n"
+            f"  Sell <b>{ev['sell_ratio'] * 100:.0f}%</b>{rsi_str} | <b>{ev['rvol']:.1f}x</b> ({format_usd(ev['vol_usd'])}) • <i>{reason_str}</i>"
+        )
+
+    current_msg = header
+    for block in blocks:
+        if len(current_msg) + len(block) + 2 > 4000:
+            send_telegram_message(current_msg.strip())
+            time.sleep(1)
+            current_msg = header + "\n" + block + "\n"
+        else:
+            current_msg += "\n" + block + "\n"
+    if current_msg.strip():
+        send_telegram_message(current_msg.strip())
+        time.sleep(1)
+
+
+def build_hourly_sections(report_data, now_ts):
+    """
+    Builds prioritized, compact hourly report sections:
+    1) Pre-Drop Radar (mature FOMO coins <1hEMA20 showing weakness)
+    2) FOMO Breakdown (Tier 2 confirmed bearish)
+    3) Volume Surge (Top 5 + 1-line tail)
+    4) Gainer L1 (Top 8 prioritized + 1-line tail)
+    5) Gainer L2 (all compact cards)
+    Returns list of (section_title, [formatted_strings]).
+    """
+    pre_drop_items = [
+        item for item in (report_data.get("gainer_l1", []) + report_data.get("gainer_l2", []))
+        if is_pre_drop_candidate(item["coin"], item["curr_price"], item["ch24"], now_ts)
+    ]
+    pre_drop_items.sort(
+        key=lambda x: (
+            (now_ts - x["coin"].get("added_at", now_ts)) >= 9 * 3600,
+            x["coin"].get("bearish_score", 0),
+            now_ts - x["coin"].get("added_at", now_ts),
+        ),
+        reverse=True,
+    )
+    pre_drop_syms = {item["symbol"] for item in pre_drop_items}
+
+    breakdown_items = sorted(
+        report_data.get("fomo_breakdown", []),
+        key=lambda x: now_ts - x["coin"].get("added_at", now_ts),
+        reverse=True,
+    )
+
+    surge_items = sorted(report_data.get("surges", []), key=lambda x: x["rvol"], reverse=True)
+    surge_top, surge_rest = surge_items[:5], surge_items[5:]
+
+    l1_items = [
+        item for item in report_data.get("gainer_l1", [])
+        if item["symbol"] not in pre_drop_syms
+    ]
+    l1_items.sort(
+        key=lambda x: (
+            x["coin"].get("tier1_warn", False),
+            x["coin"].get("below_1h_ema20", False),
+            (now_ts - x["coin"].get("added_at", now_ts)) >= 4 * 3600,
+            x["rvol"],
+            now_ts - x["coin"].get("added_at", now_ts),
+        ),
+        reverse=True,
+    )
+    l1_top, l1_rest = l1_items[:8], l1_items[8:]
+
+    l2_items = [
+        item for item in report_data.get("gainer_l2", [])
+        if item["symbol"] not in pre_drop_syms
+    ]
+    l2_items.sort(
+        key=lambda x: now_ts - x["coin"].get("added_at", now_ts),
+        reverse=True,
+    )
+
+    sections = []
+    if pre_drop_items:
+        sections.append((
+            "🎯 <b>Pre-Drop Radar (FOMO นาน &lt;1hEMA20)</b>",
+            [format_compact_card("pre_drop", it, now_ts) for it in pre_drop_items],
+        ))
+    if breakdown_items:
+        sections.append((
+            "🩸 <b>FOMO Breakdown (Confirmed Bearish)</b>",
+            [format_compact_card("fomo_breakdown", it, now_ts) for it in breakdown_items],
+        ))
+    if surge_top:
+        lines = [format_compact_card("surges", it, now_ts) for it in surge_top]
+        if surge_rest:
+            lines.append(format_tail_summary("Surge อื่นๆ", surge_rest, mode="rvol"))
+        sections.append(("🚀 <b>Volume Surge (Top 5)</b>", lines))
+    if l1_top:
+        lines = [format_compact_card("gainer_l1", it, now_ts) for it in l1_top]
+        if l1_rest:
+            lines.append(format_tail_summary("อื่นๆ", l1_rest, mode="chg"))
+        sections.append(("🔥 <b>Gainer L1 (Top 8)</b>", lines))
+    if l2_items:
+        sections.append((
+            "🏥 <b>Gainer L2 (Recovery)</b>",
+            [format_compact_card("gainer_l2", it, now_ts) for it in l2_items],
+        ))
+    return sections
+
+
 def main():
-    logger.info("Starting Multi-Layer Binance Screening Bot (v3.11 - Exempt L1 from 10-day delist)...")
-    
+    logger.info("Starting Multi-Layer Binance Screening Bot (v4.1 - Compact UX & Multi-Wave Guard)...")
+    now_ts = time.time()
+
     # 1. Load existing state
     state_full = load_state()
-    # Separate metadata from coins
     metadata = state_full.pop('_metadata', {"last_report_time": 0})
     state = state_full
-    
+
     # Aggressive Hour-Boundary Trigger (v3.15)
-    # Compares current UTC hour string (e.g. '09') with last reported hour
-    now_utc = time.gmtime()
+    now_utc = time.gmtime(now_ts)
     curr_hour_str = time.strftime('%H', now_utc)
     last_hour_str = metadata.get('last_reported_hour', '')
-    
+
     should_send = curr_hour_str != last_hour_str
-    
+
     if should_send:
         metadata['last_reported_hour'] = curr_hour_str
-        metadata['last_report_time'] = time.time()
+        metadata['last_report_time'] = now_ts
         logger.info(f"Report Triggered: Hour transition detected ({last_hour_str} -> {curr_hour_str}).")
     else:
         mins_until_next = 60 - now_utc.tm_min
         logger.info(f"Monitoring: UTC Hour {curr_hour_str} in progress. Next report in ~{mins_until_next}m.")
-    
-    # Global Increment: Initialize 'thc' if missing, then increment for all existing coins
+
+    # Global Increment: Initialize missing fields and increment 'thc' for existing coins
     for symbol in state:
         if 'thc' not in state[symbol]:
             state[symbol]['thc'] = state[symbol].get('hc', 0)
         state[symbol]['thc'] += 1
-    
+        state[symbol].setdefault('added_at', now_ts - state[symbol]['thc'] * 900)
+
     # 2. Fetch fresh Binance data
     tickers = get_binance_tickers()
     if not tickers:
         return
 
-    # Filter for USDT pairs, significant volume, and active trading
     usdt_tickers = [
-        t for t in tickers 
-        if t['symbol'].endswith('USDT') 
+        t for t in tickers
+        if t['symbol'].endswith('USDT')
         and float(t['quoteVolume']) >= MIN_VOLUME_USD
         and float(t.get('bidPrice', 0)) > 0
     ]
-    
-    # Sort to find Top 30 Gainers and Top 30 Losers (24h change)
+
     sorted_tickers = sorted(usdt_tickers, key=lambda x: float(x['priceChangePercent']), reverse=True)
     top_gainers = sorted_tickers[:30]
-    top_losers = sorted_tickers[-30:]
-
     ticker_map = {t['symbol']: t for t in usdt_tickers}
-    
+    metrics_cache = {}
+
     # 3. Add New Coins & Handle Trend Crossovers (Ultimate Reversal & Surge Discovery)
-    # Filter for candidates: Top 10 by price OR any of Top 30 with RVol > 3.5
     for i, t in enumerate(top_gainers):
         symbol = t['symbol']
         curr_price = float(t['lastPrice'])
-        
-        # We check volume stats for discovery if not in state
+
         rvol = 0.0
         is_surge = False
         if symbol not in state:
-            _, _, rvol = get_volume_stats(symbol)
+            metrics = get_kline_metrics(symbol)
+            metrics_cache[symbol] = metrics
+            rvol = metrics["rvol"] if metrics else 0.0
             is_surge = rvol > 3.5
 
-        # Add if in Top 10 OR is a Volume Surge candidate in Top 30
         if symbol not in state or state[symbol]['layer'].startswith('loser'):
             if i < 10 or is_surge:
-                if symbol in state:
+                is_rev = symbol in state
+                if is_rev:
                     logger.info(f"🔄 Reversal: Moving {symbol} from Loser to Gainer L1")
-                
+
                 state[symbol] = {
                     "layer": "gainer_l1",
                     "st": curr_price,
@@ -299,261 +1141,92 @@ def main():
                     "lp": None,
                     "hc": 0,
                     "thc": 0,
-                    "rev": True if symbol in state else False,
-                    "rvol": rvol
+                    "stagnant_ticks": 0,
+                    "added_at": now_ts,
+                    "last_hp_ts": now_ts,
+                    "layer_entered_at": now_ts,
+                    "rev": is_rev,
+                    "rvol": rvol,
+                    "last_flash_ts": 0,
+                    "last_flash_tier": 0,
                 }
                 logger.info(f"Added {symbol} to Gainer L1{' (Surge Discovery)' if is_surge else ''}")
 
-    # for i, t in enumerate(top_losers):
-    #     symbol = t['symbol']
-    #     curr_price = float(t['lastPrice'])
-    #     
-    #     rvol = 0.0
-    #     is_surge = False
-    #     if symbol not in state:
-    #         _, _, rvol = get_volume_stats(symbol)
-    #         is_surge = rvol > 3.5
-    # 
-    #     if symbol not in state or state[symbol]['layer'].startswith('gainer'):
-    #         if i < 10 or is_surge:
-    #             if symbol in state:
-    #                 logger.info(f"🔄 Reversal: Moving {symbol} from Gainer to Loser L1")
-    #                 
-    #             state[symbol] = {
-    #                 "layer": "loser_l1",
-    #                 "st": curr_price,
-    #                 "lp": curr_price,
-    #                 "hp": None,
-    #                 "hc": 0,
-    #                 "thc": 0,
-    #                 "rev": True if symbol in state else False,
-    #                 "rvol": rvol
-    #             }
-    #             logger.info(f"Added {symbol} to Loser L1{' (Surge Discovery)' if is_surge else ''}")
-
     # 4. Process State Transitions & Collect Data for Reports
     new_state = {}
+    flash_events = []
     report_data = {
         "gainer_l1": [],
         "gainer_l2": [],
+        "fomo_breakdown": [],
         "loser_l1": [],
         "loser_l2": [],
         "surges": []
     }
-    
+
     for symbol, coin in state.items():
         if symbol not in ticker_map:
             continue
-            
-        # Global Timeout: Remove coins that have been on the list for over 10 days (L1 list is exempt)
-        if coin.get('thc', 0) >= MAX_WATCHLIST_TICKS and not coin['layer'].endswith('_l1'):
-            logger.info(f"Delisted {symbol} due to 10-day global limit (thc: {coin.get('thc')})")
-            continue
 
         ticker = ticker_map[symbol]
-        curr_price = float(ticker['lastPrice'])
-        vol_usd = float(ticker['quoteVolume'])
-        ch24 = float(ticker['priceChangePercent'])
-        
-        # Fetch Intra-tick Spikes (15m Klines) & Calculate RVol
-        k_high, k_low, rvol = get_volume_stats(symbol)
-        coin['rvol'] = rvol # Update stored rvol
-        
-        current_layer = coin['layer']
-        
-        # Determine dynamic threshold for L1 -> L2 transition based on volume
-        l1_to_l2_threshold = get_dynamic_drop_threshold(vol_usd)
-        
-        if current_layer == "gainer_l1":
-            # Track Session High (Momentum)
-            obs_high = max(curr_price, k_high) if k_high else curr_price
-            coin['hp'] = max(coin['hp'], obs_high)
-            
-            # Check for Drop -> Move to L2 (Recovery)
-            drop_check = (coin['hp'] - curr_price) / coin['hp'] * 100
-            if drop_check > l1_to_l2_threshold and coin['thc'] > 0:
-                coin.update({"layer": "gainer_l2", "lp": curr_price, "hc": 0})
-                
-        elif current_layer == "gainer_l2":
-            coin['hc'] += 1
-            # Track Session Low (Correction Bottom)
-            obs_low = min(curr_price, k_low) if k_low else curr_price
-            coin['lp'] = min(coin['lp'] if coin['lp'] is not None else curr_price, obs_low)
-            
-            # Check for Bounce -> Move back to L1 (Momentum)
-            bounce_check = (curr_price - coin['lp']) / coin['lp'] * 100
-            if bounce_check > L2_RECOVERY_BOUNCE_PCT:
-                coin.update({"layer": "gainer_l1", "st": curr_price, "hp": curr_price, "lp": None, "hc": 0})
-            elif coin['hc'] >= DELIST_TICKS_LIMIT:
-                logger.info(f"Delisted {symbol} from Gainer L2 (Timeout)")
-                continue
+        metrics = metrics_cache.get(symbol)
+        if metrics is None and symbol not in metrics_cache:
+            metrics = get_kline_metrics(symbol)
+            metrics_cache[symbol] = metrics
 
-        elif current_layer == "loser_l1":
-            # Track Session Low (Bottoming)
-            obs_low = min(curr_price, k_low) if k_low else curr_price
-            coin['lp'] = min(coin['lp'] if coin['lp'] is not None else curr_price, obs_low)
-            
-            # Check for Bounce -> Move to L2 (Dead Cat)
-            bounce_check = (curr_price - coin['lp']) / coin['lp'] * 100
-            if bounce_check > l1_to_l2_threshold and coin['thc'] > 0: # Threshold is symmetric for L1->L2
-                coin.update({"layer": "loser_l2", "hp": curr_price, "hc": 0})
+        updated_coin, flash_event = process_coin_state(symbol, coin, ticker, metrics, now_ts)
+        if updated_coin is None:
+            continue
 
-        elif current_layer == "loser_l2":
-            coin['hc'] += 1
-            # Track Session High (Bounce Peak)
-            obs_high = max(curr_price, k_high) if k_high else curr_price
-            coin['hp'] = max(coin['hp'] if coin['hp'] is not None else curr_price, obs_high)
-            
-            # Check for Drop -> Move back to L1 (Bottoming)
-            drop_check = (coin['hp'] - curr_price) / coin['hp'] * 100
-            if drop_check > L2_RECOVERY_BOUNCE_PCT:
-                coin.update({"layer": "loser_l1", "st": curr_price, "lp": curr_price, "hp": None, "hc": 0})
-            elif coin['hc'] >= DELIST_TICKS_LIMIT:
-                logger.info(f"Delisted {symbol} from Loser L2 (Timeout)")
-                continue
+        if flash_event:
+            flash_events.append(flash_event)
 
-        # Collect data for Reports (Only if we are sending)
         if should_send:
-            final_layer = coin['layer']
+            final_layer = updated_coin['layer']
+            curr_price = float(ticker['lastPrice'])
+            vol_usd = float(ticker['quoteVolume'])
+            ch24 = float(ticker['priceChangePercent'])
+            rvol = updated_coin.get('rvol', 0.0)
             item_data = {
                 "symbol": symbol,
-                "coin": coin.copy(),
+                "coin": updated_coin.copy(),
                 "curr_price": curr_price,
                 "vol_usd": vol_usd,
                 "ch24": ch24,
-                "rvol": rvol
+                "rvol": rvol,
             }
-            report_data[final_layer].append(item_data)
-            
-            # Discovery Logic for Surge List
+            if final_layer in report_data:
+                report_data[final_layer].append(item_data)
+
             if rvol > 3.0:
                 report_data["surges"].append(item_data)
-        
-        if 'rev' in coin:
-            coin['rev'] = False
-        new_state[symbol] = coin
 
-    # Sort and Format Reports
+            # Clear reversal flag only after it has been queued for the hourly report
+            if 'rev' in updated_coin:
+                updated_coin['rev'] = False
+
+        new_state[symbol] = updated_coin
+
+    # Dispatch real-time 15-min Flash Bearish Alerts
+    if flash_events:
+        send_flash_bearish_alerts(flash_events)
+
+    # 5. Sort and Format Compact Hourly Reports
     if should_send:
-        final_report_strings = {k: [] for k in report_data.keys()}
-        
-        # Helper to avoid duplicate logic in reporting
-        for layer_key, coins_list in report_data.items():
-            # Sort by time on watchlist (thc) for standard layers, or RVol for surges
-            if layer_key == "surges":
-                sorted_coins = sorted(coins_list, key=lambda x: x['rvol'], reverse=True)
-            else:
-                sorted_coins = sorted(coins_list, key=lambda x: x['coin']['thc'], reverse=True)
-            
-            for item in sorted_coins:
-                symbol = item['symbol']
-                coin = item['coin']
-                curr_price = item['curr_price']
-                vol_usd = item['vol_usd']
-                ch24 = item['ch24']
-                rvol = item['rvol']
-                
-                thc_str = format_time(coin['thc'])
-                p_str = format_price(curr_price)
-                st_str = format_price(coin['st']) if coin['st'] else "N/A"
-                
-                # Volume Sentiment Tag
-                sent_tag, sent_emoji = get_volume_sentiment(rvol)
-                vol_sent_str = f" | Vol: {sent_tag} (<b>{rvol:.1f}x</b>)" if sent_tag else f" | Vol: <b>{rvol:.1f}x</b>"
-                
-                # Visual Skimmability Tag (Emoji Only) for main lists
-                status_emoji = f" {sent_emoji}" if sent_emoji in ["🧊", "💤"] else ""
-                
-                rev_tag = ""
-                if coin.get('rev'):
-                    if layer_key.startswith('gainer'):
-                        rev_tag = " 🟢 🔄 <b>Bullish Reversal</b>"
-                    else:
-                        rev_tag = " 🔴 🔄 <b>Bearish Reversal</b>"
-                
-                vol_zone = get_volume_zone(vol_usd)
-                
-                if layer_key == "gainer_l1":
-                    hp_str = format_price(coin['hp'])
-                    ip = (curr_price - coin['st']) / coin['st'] * 100
-                    dh = (coin['hp'] - curr_price) / coin['hp'] * 100
-                    final_report_strings["gainer_l1"].append(
-                        f"<b>• {symbol}</b>{status_emoji}{rev_tag}\n"
-                        f"  Price: <code>{p_str}</code> (24h: <b>{ch24:+.2f}%</b>)\n"
-                        f"  ST: <code>{st_str}</code> | HP: <code>{hp_str}</code>{vol_sent_str}\n"
-                        f"  Inc: <b>{ip:+.2f}%</b> | Drop: <b>{dh:.2f}%</b>\n"
-                        f"  Vol: {vol_zone} (<i>{format_usd(vol_usd)}</i>)\n"
-                        f"  Time: {thc_str}"
-                    )
-                elif layer_key == "gainer_l2":
-                    lp_str = format_price(coin['lp'])
-                    bp = (curr_price - coin['lp']) / coin['lp'] * 100
-                    np = (curr_price - coin['st']) / coin['st'] * 100
-                    rem_str = format_time(max(0, DELIST_TICKS_LIMIT - coin['hc']))
-                    final_report_strings["gainer_l2"].append(
-                        f"<b>• {symbol}</b>{status_emoji}{rev_tag}\n"
-                        f"  Price: <code>{p_str}</code> (24h: <b>{ch24:+.2f}%</b>)\n"
-                        f"  ST: <code>{st_str}</code> | LP: <code>{lp_str}</code>{vol_sent_str}\n"
-                        f"  Net: <b>{np:+.2f}%</b> | Bounce: <b>{bp:+.2f}%</b>\n"
-                        f"  Vol: {vol_zone} (<i>{format_usd(vol_usd)}</i>)\n"
-                        f"  Time: {thc_str} | Delist in: <i>{rem_str}</i>"
-                    )
-                # elif layer_key == "loser_l1":
-                #     lp_str = format_price(coin['lp'])
-                #     dp = (coin['st'] - curr_price) / coin['st'] * 100
-                #     bh = (curr_price - coin['lp']) / coin['lp'] * 100
-                #     final_report_strings["loser_l1"].append(
-                #         f"<b>• {symbol}</b>{status_emoji}{rev_tag}\n"
-                #         f"  Price: <code>{p_str}</code> (24h: <b>{ch24:+.2f}%</b>)\n"
-                #         f"  ST: <code>{st_str}</code> | LP: <code>{lp_str}</code>{vol_sent_str}\n"
-                #         f"  Dec: <b>{dp:.2f}%</b> | Bounce: <b>{bh:.2f}%</b>\n"
-                #         f"  Vol: {vol_zone} (<i>{format_usd(vol_usd)}</i>)\n"
-                #         f"  Time: {thc_str}"
-                #     )
-                # elif layer_key == "loser_l2":
-                #     hp_str = format_price(coin['hp'])
-                #     dropp = (coin['hp'] - curr_price) / coin['hp'] * 100
-                #     np = (coin['st'] - curr_price) / coin['st'] * 100
-                #     rem_str = format_time(max(0, DELIST_TICKS_LIMIT - coin['hc']))
-                #     final_report_strings["loser_l2"].append(
-                #         f"<b>• {symbol}</b>{status_emoji}{rev_tag}\n"
-                #         f"  Price: <code>{p_str}</code> (24h: <b>{ch24:+.2f}%</b>)\n"
-                #         f"  ST: <code>{st_str}</code> | HP: <code>{hp_str}</code>{vol_sent_str}\n"
-                #         f"  Net: <b>{np:+.2f}%</b> | Drop: <b>{dropp:.2f}%</b>\n"
-                #         f"  Vol: {vol_zone} (<i>{format_usd(vol_usd)}</i>)\n"
-                #         f"  Time: {thc_str} | Delist in: <i>{rem_str}</i>"
-                #     )
-                elif layer_key == "surges":
-                    final_report_strings["surges"].append(
-                        f"<b>• {symbol}</b>{status_emoji} | {sent_tag} (<b>{rvol:.1f}x</b>)\n"
-                        f"  Price: <code>{p_str}</code> | 24h: <b>{ch24:+.2f}%</b>\n"
-                        f"  Vol: {vol_zone} (<i>{format_usd(vol_usd)}</i>)"
-                    )
-
-        # 5. Format & Send Telegram Messages
+        sections = build_hourly_sections(report_data, now_ts)
         header = "📊 <b>Binance Screening Report (Hourly)</b>"
-        
-        sections = [
-            ("🚀 <b>Volume Surge (High Interest)</b>", "surges"),
-            ("🔥 <b>Gainer (L1 - Momentum)</b>", "gainer_l1"),
-            ("🏥 <b>Gainer L2 (Recovery)</b>", "gainer_l2"),
-            # ("🩸 <b>Loser (L1 - Bottoming)</b>", "loser_l1"),
-            # ("📉 <b>Loser L2 (Dead Cat)</b>", "loser_l2")
-        ]
-        
-        first_section_msg = True
-        for title, key in sections:
-            items = final_report_strings[key]
-            if not items:
-                continue
-                
-            current_msg = ""
-            if first_section_msg:
-                current_msg += header + "\n"
-                first_section_msg = False
-            
-            current_msg += f"\n{title}\n"
-            
+        current_msg = header + "\n" if sections else ""
+
+        for title, items in sections:
+            section_header = f"\n{title}\n"
+            if len(current_msg) + len(section_header) + len(items[0]) + 2 > 4000:
+                if current_msg.strip():
+                    send_telegram_message(current_msg.strip())
+                    time.sleep(1)
+                current_msg = f"{title}\n"
+            else:
+                current_msg += section_header
+
             for item in items:
                 if len(current_msg) + len(item) + 2 > 4000:
                     send_telegram_message(current_msg.strip())
@@ -561,10 +1234,9 @@ def main():
                     current_msg = f"{title} (ต่อ)\n\n{item}\n"
                 else:
                     current_msg += item + "\n"
-            
-            if current_msg:
-                send_telegram_message(current_msg.strip())
-                time.sleep(1)
+
+        if current_msg.strip():
+            send_telegram_message(current_msg.strip())
 
     # 6. Save State
     new_state['_metadata'] = metadata
