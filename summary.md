@@ -112,7 +112,14 @@ Backtest: `research/backtest/filters/` and `reports/Filter backtest เหรี
 same-day median of all liquid perps). 25–35% of listed coins still make a new high first — the lists tilt the odds,
 they are not a sure thing.
 
-State: Gist file `fade_monitor.json`, read from the same Gist request as `watchlist.json`. Disable with `FADE_MONITOR=0`. Futures API preferred, Spot fallback on HTTP 451.
+**Data source (Dec 2, 2026):** `FADE_SOURCE=bitget` (default) — Bitget USDT-M perps (reachable from GitHub Actions;
+stock/RWA perps dropped via `isRwa`) with Binance spot volume for the spot-light rule. Because Bitget perp volume is
+~7.1% of Binance's, the rule becomes **Binance spot ≤ 2.3× Bitget perp** (the 17% rule rescaled) and the volume
+floors are $3.5M / $0.7M. Re-tested on Bitget data (`reports/Backtest Fade Watch บน Bitget.md`): exhausted worse than
+market 61% OOS / 71% holdout, ⭐ 71% / 86%; filtered stalled 58% / 60%, ⭐ 63% / 66%. If Bitget is unreachable (or
+`FADE_SOURCE=binance`) it falls back to Binance futures with the numbers above, then Binance spot on HTTP 451.
+
+State: Gist file `fade_monitor.json`, read from the same Gist request as `watchlist.json`. Disable with `FADE_MONITOR=0`.
 
 ## 8. Infrastructure
 - **Persistence:** GitHub Gist `watchlist.json` (15s timeouts on load/save).

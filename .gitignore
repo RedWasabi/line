@@ -6,3 +6,4 @@ __pycache__/
 research/backtest/data/
 research/backtest/filters/*_rows.json
 research/backtest/filters/track1_stdout.txt
+research/backtest/data_bitget/

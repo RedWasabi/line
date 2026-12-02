@@ -1,0 +1,179 @@
+Bitget data: 464 perps; Bitget/Binance perp volume ratio (median, n=30136) = 0.071 -> floors scaled by this
+
+=== Headline: share worse than market over 30 days (live-list metric)
+exhausted all                         IS n=  72 worse  56% | OOS n= 424 worse  61% | HOLD n= 112 worse  71%
+exhausted Bitget spot  share <= 0.17    IS n=  39 worse  56% | OOS n= 186 worse  59% | HOLD n=  45 worse  69%
+exhausted Bitget spot  share <= 0.30    IS n=  46 worse  59% | OOS n= 231 worse  58% | HOLD n=  63 worse  68%
+exhausted Bitget spot  share <= 0.50    IS n=  48 worse  58% | OOS n= 255 worse  59% | HOLD n=  68 worse  69%
+exhausted Binance spot share <= 0.17    IS n=   0 | OOS n=   3 worse  67% | HOLD n=   0
+exhausted Binance spot share <= 0.30    IS n=   0 | OOS n=   5 worse  60% | HOLD n=   0
+exhausted Binance spot share <= 0.50    IS n=   0 | OOS n=  21 worse  76% | HOLD n=   6 worse 100%
+stalled   all                         IS n= 384 worse  51% | OOS n=1516 worse  52% | HOLD n= 310 worse  57%
+stalled   Bitget spot  share <= 0.17    IS n= 168 worse  57% | OOS n= 482 worse  57% | HOLD n= 156 worse  59%
+stalled   Bitget spot  share <= 0.30    IS n= 212 worse  54% | OOS n= 695 worse  55% | HOLD n= 192 worse  59%
+stalled   Bitget spot  share <= 0.50    IS n= 241 worse  53% | OOS n= 869 worse  54% | HOLD n= 221 worse  58%
+stalled   Binance spot share <= 0.17    IS n=   0 | OOS n=   0 | HOLD n=   0
+stalled   Binance spot share <= 0.30    IS n=   2 worse 100% | OOS n=   7 worse  43% | HOLD n=   1 worse 100%
+stalled   Binance spot share <= 0.50    IS n=   3 worse  67% | OOS n=  31 worse  55% | HOLD n=   2 worse 100%
+stalled   spot_bg <=0.17 & dd<=-37%      IS n=  39 worse  56% | OOS n= 192 worse  63% | HOLD n=  61 worse  69%
+stalled   spot_bn <=0.17 & dd<=-37%      IS n=   0 | OOS n=   0 | HOLD n=   0
+
+=== Spot/perp share distribution on IS signals (Bitget vs Binance spot)
+spot_bg: n=329 p10/25/50/75/90 = 0.011 / 0.041 / 0.100 / 0.266 / 0.538
+spot_bn: n=427 p10/25/50/75/90 = 1.555 / 2.848 / 4.842 / 8.218 / 15.100
+
+=== Unfiltered lists: mean excess vs Bitget liquid-market median
+exhausted IS   H=14 n=  72 excess mean   +6.7% t= +1.5 CI[  -1.1%, +15.7%] fell  58% newhigh  32%
+exhausted IS   H=30 n=  72 excess mean   +4.2% t= +1.0 CI[  -3.4%, +12.4%] fell  54% newhigh  39%
+exhausted IS   H=60 n=  72 excess mean   +9.4% t= +1.2 CI[  -6.6%, +26.5%] fell  60% newhigh  49%
+exhausted OOS  H=14 n= 424 excess mean   +7.2% t= +3.1 CI[  +2.6%, +11.9%] fell  66% newhigh  31%
+exhausted OOS  H=30 n= 424 excess mean   +9.8% t= +2.1 CI[  +2.0%, +19.5%] fell  73% newhigh  37%
+exhausted OOS  H=60 n= 424 excess mean  +14.7% t= +2.1 CI[  +2.3%, +28.8%] fell  76% newhigh  42%
+exhausted HOLD H=14 n= 118 excess mean   -0.3% t= -0.1 CI[  -6.8%,  +5.8%] fell  63% newhigh  34%
+exhausted HOLD H=30 n= 112 excess mean   -6.7% t= -2.2 CI[ -12.1%,  -0.4%] fell  74% newhigh  37%
+exhausted HOLD H=60 n=  89 excess mean   -4.2% t= -0.5 CI[ -21.7%, +15.3%] fell  79% newhigh  46%
+stalled   IS   H=14 n= 384 excess mean   +4.6% t= +3.8 CI[  +2.4%,  +6.9%] fell  47% newhigh  29%
+stalled   IS   H=30 n= 384 excess mean   +7.5% t= +3.8 CI[  +3.5%, +11.1%] fell  56% newhigh  39%
+stalled   IS   H=60 n= 384 excess mean   +8.9% t= +4.3 CI[  +5.0%, +12.8%] fell  59% newhigh  47%
+stalled   OOS  H=14 n=1516 excess mean   +3.2% t= +4.2 CI[  +1.8%,  +4.8%] fell  63% newhigh  16%
+stalled   OOS  H=30 n=1516 excess mean   +5.9% t= +5.3 CI[  +3.8%,  +8.2%] fell  70% newhigh  22%
+stalled   OOS  H=60 n=1516 excess mean  +11.3% t= +3.9 CI[  +6.2%, +18.1%] fell  73% newhigh  32%
+stalled   HOLD H=14 n= 357 excess mean   +2.1% t= +1.3 CI[  -0.6%,  +5.3%] fell  68% newhigh  18%
+stalled   HOLD H=30 n= 310 excess mean   +4.9% t= +1.4 CI[  -0.8%, +13.4%] fell  74% newhigh  25%
+stalled   HOLD H=60 n= 216 excess mean   -0.9% t= -0.3 CI[  -7.3%,  +6.2%] fell  76% newhigh  35%
+
+######## exhausted: n IS=72 OOS=424 HOLD=122   metric=under30 (subset minus rest; negative = falls more)
+     spot/perp (Bitget spot) low (<= 0.02101) IS n=  17 d= +11.1% z= +0.9 | OOS n=  12 d= +11.2% CI[ -17.1%, +39.8%] z= +0.8 fell30  67%  newhigh30  67%
+     spot/perp (Bitget spot) high (>= 0.07751) IS n=  17 d= -12.0% z= -0.9 | OOS n= 200 d=  +5.4% CI[  -3.5%, +13.5%] z= +1.2 fell30  72%  newhigh30  38%
+     spot/perp (Binance spot) low (<= 2.302) IS n=  21 d= -35.9% z= -3.1 | OOS n= 164 d= -17.1% CI[ -25.6%,  -7.8%] z= -3.6 fell30  85%  newhigh30  27%
+     spot/perp (Binance spot) high (>= 7.56) IS n=  21 d= +11.2% z= +0.9 | OOS n=  12 d=  +2.6% CI[ -25.7%, +32.6%] z= +0.2 fell30  83%  newhigh30  42%
+     B2 funding 7d low (<= -7.31e-05)       IS n=  22 d=  -5.1% z= -0.5 | OOS n= 153 d= -12.2% CI[ -21.8%,  -2.7%] z= -2.4 fell30  80%  newhigh30  33%
+     B2 funding 7d high (>= 0.000125)       IS n=  22 d=  +1.5% z= +0.1 | OOS n=  91 d= +11.7% CI[  +1.9%, +22.2%] z= +2.2 fell30  68%  newhigh30  44%
+     B5 RS vs BTC 7d low (<= -0.04537)      IS n=  25 d=  -0.7% z= -0.1 | OOS n=  93 d=  -0.6% CI[ -12.2%, +11.0%] z= -0.1 fell30  72%  newhigh30  32%
+     B5 RS vs BTC 7d high (>= 0.3114)       IS n=  24 d=  +2.1% z= +0.2 | OOS n= 173 d=  -3.6% CI[ -13.5%,  +7.0%] z= -0.7 fell30  75%  newhigh30  38%
+     B5 RS vs BTC 30d low (<= 0.1827)       IS n=  22 d= -11.6% z= -1.0 | OOS n= 149 d=  +5.9% CI[  -3.0%, +15.9%] z= +1.2 fell30  66%  newhigh30  38%
+     B5 RS vs BTC 30d high (>= 0.5517)      IS n=  22 d= +14.5% z= +1.1 | OOS n= 133 d=  -2.3% CI[ -11.6%,  +7.0%] z= -0.5 fell30  80%  newhigh30  36%
+     B6 BTC vs SMA50 low (<= -0.08967)      IS n=  24 d= -10.4% z= -1.0 | OOS n=  53 d= +11.3% CI[  +0.7%, +23.2%] z= +2.0 fell30  68%  newhigh30  42%
+     B6 BTC vs SMA50 high (>= 0.1081)       IS n=  24 d=  +2.1% z= +0.2 | OOS n=  94 d=  +4.4% CI[  -5.3%, +13.0%] z= +0.9 fell30  72%  newhigh30  39%
+     B6 BTC 30d low (<= -0.114)             IS n=  24 d= -16.7% z= -1.6 | OOS n=  56 d=  +2.2% CI[  -9.5%, +14.0%] z= +0.4 fell30  75%  newhigh30  34%
+     B6 BTC 30d high (>= 0.2061)            IS n=  24 d=  +2.1% z= +0.2 | OOS n=  72 d=  +4.7% CI[  -5.0%, +15.3%] z= +0.9 fell30  75%  newhigh30  38%
+     B1 depth from peak low (<= -0.4115)    IS n=  25 d=  -6.8% z= -0.6 | OOS n= 189 d=  -3.8% CI[ -13.4%,  +7.2%] z= -0.7 fell30  69%  newhigh30  32%
+     B1 depth from peak high (>= -0.2464)   IS n=  24 d=  +8.3% z= +0.7 | OOS n=  92 d=  +9.7% CI[  -1.7%, +21.5%] z= +1.7 fell30  68%  newhigh30  50%
+     A5/B4 listing age low (<= 110)         IS n=  25 d=  -6.8% z= -0.6 | OOS n= 144 d=  -0.4% CI[  -9.4%,  +8.4%] z= -0.1 fell30  68%  newhigh30  46%
+     A5/B4 listing age high (>= 265)        IS n=  24 d=  +8.3% z= +0.7 | OOS n= 195 d=  +2.5% CI[  -7.7%, +11.4%] z= +0.5 fell30  77%  newhigh30  31%
+     C3 volume tier low (<= 2.122e+07)      IS n=  25 d= +36.1% z= +3.3 | OOS n= 219 d= +11.6% CI[  +3.3%, +20.6%] z= +2.7 fell30  66%  newhigh30  39%
+     C3 volume tier high (>= 4.077e+07)     IS n=  24 d= -22.9% z= -2.0 | OOS n= 111 d=  -6.7% CI[ -16.1%,  +1.6%] z= -1.4 fell30  80%  newhigh30  38%
+     B3 failed rally = yes                  IS n=  50 d=  -1.5% z= -0.1 | OOS n= 266 d= -12.2% CI[ -22.8%,  -3.2%] z= -2.5 fell30  77%  newhigh30  32%
+     no Bitget spot market                  IS n=  23 d=  +5.0% z= +0.4 | OOS n= 122 d=  -6.6% CI[ -16.6%,  +2.0%] z= -1.4 fell30  72%  newhigh30  41%
+     FIXED Bitget-spot share <= 0.17        IS n=  39 d=  -1.9% z= -0.2 | OOS n= 186 d=  +4.0% CI[  -5.8%, +13.6%] z= +0.8 fell30  74%  newhigh30  34%
+     FIXED Binance-spot share <= 0.17       IS n=   0 d=   n/a z= +nan | OOS n=   3 d=  -5.9% CI[ -43.2%, +62.3%] z= -0.2 fell30 100%  newhigh30  33%
+     FIXED Bitget-spot share <= 0.18        IS n=  40 d=  -4.4% z= -0.4 | OOS n= 189 d=  +5.7% CI[  -4.3%, +15.5%] z= +1.1 fell30  73%  newhigh30  35%
+     FIXED Binance-spot share <= 0.18       IS n=   0 d=   n/a z= +nan | OOS n=   3 d=  -5.9% CI[ -43.2%, +62.3%] z= -0.2 fell30 100%  newhigh30  33%
+     FIXED drawdown from 90d high <= -37%   IS n=  28 d= -14.3% z= -1.4 | OOS n= 225 d=  -3.9% CI[ -12.3%,  +6.8%] z= -0.8 fell30  71%  newhigh30  33%
+     FIXED funding 7d <= 0.0058%            IS n=  31 d= -10.1% z= -0.9 | OOS n= 253 d= -12.8% CI[ -22.7%,  -3.3%] z= -2.4 fell30  78%  newhigh30  31%
+     FIXED beat BTC 7d by >= 32.5%          IS n=  23 d=  -1.4% z= -0.1 | OOS n= 164 d=  -4.2% CI[ -15.2%,  +7.8%] z= -0.7 fell30  76%  newhigh30  38%
+     PLACEBO third 0                        IS n=  24 d=  +8.3% z= +0.6 | OOS n= 122 d= -10.1% CI[ -20.6%,  +2.4%] z= -1.7 fell30  72%  newhigh30  32%
+     PLACEBO third 1                        IS n=  22 d= +14.5% z= +1.1 | OOS n= 155 d=  +6.4% CI[  -3.5%, +15.7%] z= +1.3 fell30  72%  newhigh30  37%
+     PLACEBO third 2                        IS n=  26 d= -21.4% z= -1.9 | OOS n= 147 d=  +2.5% CI[  -8.1%, +14.9%] z= +0.5 fell30  75%  newhigh30  40%
+
+######## exhausted: n IS=72 OOS=424 HOLD=122   metric=ex30 (subset minus rest; negative = falls more)
+     spot/perp (Bitget spot) low (<= 0.02101) IS n=  17 d=  -2.3% z= -0.3 | OOS n=  12 d=  +6.9% CI[ -19.3%, +45.5%] z= +0.4 fell30  67%  newhigh30  67%
+     spot/perp (Bitget spot) high (>= 0.07751) IS n=  17 d=  +8.9% z= +0.8 | OOS n= 200 d=  -1.0% CI[ -18.7%, +15.9%] z= -0.1 fell30  72%  newhigh30  38%
+     spot/perp (Binance spot) low (<= 2.302) IS n=  21 d= -16.3% z= -2.2 | OOS n= 164 d= -26.3% CI[ -42.7%, -12.9%] z= -3.3 fell30  85%  newhigh30  27%
+     spot/perp (Binance spot) high (>= 7.56) IS n=  21 d=  +3.0% z= +0.4 | OOS n=  12 d= -11.5% CI[ -26.8%,  +4.9%] z= -1.4 fell30  83%  newhigh30  42%
+     B2 funding 7d low (<= -7.31e-05)       IS n=  22 d=  -2.2% z= -0.3 | OOS n= 153 d=  -5.2% CI[ -24.4%, +17.8%] z= -0.5 fell30  80%  newhigh30  33%
+     B2 funding 7d high (>= 0.000125)       IS n=  22 d=  -7.0% z= -0.7 | OOS n=  91 d=  +5.9% CI[  -9.3%, +20.0%] z= +0.8 fell30  68%  newhigh30  44%
+     B5 RS vs BTC 7d low (<= -0.04537)      IS n=  25 d=  +5.6% z= +0.8 | OOS n=  93 d= -11.2% CI[ -25.8%,  +1.4%] z= -1.6 fell30  72%  newhigh30  32%
+     B5 RS vs BTC 7d high (>= 0.3114)       IS n=  24 d=  -3.6% z= -0.4 | OOS n= 173 d=  -6.7% CI[ -27.5%, +11.0%] z= -0.7 fell30  75%  newhigh30  38%
+     B5 RS vs BTC 30d low (<= 0.1827)       IS n=  22 d=  -8.9% z= -1.1 | OOS n= 149 d=  +2.8% CI[ -14.7%, +23.2%] z= +0.3 fell30  66%  newhigh30  38%
+     B5 RS vs BTC 30d high (>= 0.5517)      IS n=  22 d=  +5.0% z= +0.6 | OOS n= 133 d=  -8.8% CI[ -26.0%,  +4.7%] z= -1.1 fell30  80%  newhigh30  36%
+     B6 BTC vs SMA50 low (<= -0.08967)      IS n=  24 d= -12.4% z= -2.0 | OOS n=  53 d= +46.0% CI[  -4.7%, +94.1%] z= +1.8 fell30  68%  newhigh30  42%
+     B6 BTC vs SMA50 high (>= 0.1081)       IS n=  24 d=  +1.1% z= +0.1 | OOS n=  94 d=  -4.5% CI[ -20.0%,  +8.8%] z= -0.6 fell30  72%  newhigh30  39%
+     B6 BTC 30d low (<= -0.114)             IS n=  24 d= -14.8% z= -2.4 | OOS n=  56 d= +22.1% CI[ -15.6%, +67.2%] z= +1.0 fell30  75%  newhigh30  34%
+     B6 BTC 30d high (>= 0.2061)            IS n=  24 d=  -3.6% z= -0.4 | OOS n=  72 d=  -0.3% CI[ -16.8%, +14.7%] z= -0.0 fell30  75%  newhigh30  38%
+     B1 depth from peak low (<= -0.4115)    IS n=  25 d= -13.9% z= -2.0 | OOS n= 189 d=  +6.8% CI[ -12.6%, +30.5%] z= +0.6 fell30  69%  newhigh30  32%
+     B1 depth from peak high (>= -0.2464)   IS n=  24 d=  +9.2% z= +1.0 | OOS n=  92 d=  +5.7% CI[ -14.6%, +26.1%] z= +0.6 fell30  68%  newhigh30  50%
+     A5/B4 listing age low (<= 110)         IS n=  25 d=  +0.1% z= +0.0 | OOS n= 144 d=  +5.6% CI[ -12.4%, +26.2%] z= +0.6 fell30  68%  newhigh30  46%
+     A5/B4 listing age high (>= 265)        IS n=  24 d=  +2.6% z= +0.3 | OOS n= 195 d=  +6.3% CI[ -12.1%, +27.9%] z= +0.6 fell30  77%  newhigh30  31%
+     C3 volume tier low (<= 2.122e+07)      IS n=  25 d= +25.5% z= +2.8 | OOS n= 219 d=  +6.1% CI[ -15.9%, +23.4%] z= +0.6 fell30  66%  newhigh30  39%
+     C3 volume tier high (>= 4.077e+07)     IS n=  24 d= -10.0% z= -1.2 | OOS n= 111 d= -12.8% CI[ -28.1%,  -1.1%] z= -1.9 fell30  80%  newhigh30  38%
+     B3 failed rally = yes                  IS n=  50 d=  -1.3% z= -0.1 | OOS n= 266 d= -16.4% CI[ -38.8%,  +1.4%] z= -1.6 fell30  77%  newhigh30  32%
+     no Bitget spot market                  IS n=  23 d=  +1.7% z= +0.2 | OOS n= 122 d= +13.7% CI[  -7.8%, +44.7%] z= +1.0 fell30  72%  newhigh30  41%
+     FIXED Bitget-spot share <= 0.17        IS n=  39 d=  -3.6% z= -0.4 | OOS n= 186 d= -13.4% CI[ -34.1%,  +0.7%] z= -1.5 fell30  74%  newhigh30  34%
+     FIXED Binance-spot share <= 0.17       IS n=   0 d=   n/a z= +nan | OOS n=   3 d= -18.9% CI[ -42.6%,  +7.6%] z= -1.4 fell30 100%  newhigh30  33%
+     FIXED Bitget-spot share <= 0.18        IS n=  40 d=  -3.9% z= -0.5 | OOS n= 189 d= -12.4% CI[ -33.8%,  +1.4%] z= -1.4 fell30  73%  newhigh30  35%
+     FIXED Binance-spot share <= 0.18       IS n=   0 d=   n/a z= +nan | OOS n=   3 d= -18.9% CI[ -42.6%,  +7.6%] z= -1.4 fell30 100%  newhigh30  33%
+     FIXED drawdown from 90d high <= -37%   IS n=  28 d= -19.1% z= -2.7 | OOS n= 225 d=  +5.0% CI[ -12.3%, +25.6%] z= +0.5 fell30  71%  newhigh30  33%
+     FIXED funding 7d <= 0.0058%            IS n=  31 d=  -6.9% z= -0.9 | OOS n= 253 d= -12.7% CI[ -30.3%,  +5.2%] z= -1.4 fell30  78%  newhigh30  31%
+     FIXED beat BTC 7d by >= 32.5%          IS n=  23 d=  -6.1% z= -0.7 | OOS n= 164 d=  -5.5% CI[ -26.6%, +12.2%] z= -0.6 fell30  76%  newhigh30  38%
+     PLACEBO third 0                        IS n=  24 d= +16.2% z= +1.6 | OOS n= 122 d= +16.4% CI[  -7.8%, +49.2%] z= +1.1 fell30  72%  newhigh30  32%
+     PLACEBO third 1                        IS n=  22 d=  -1.8% z= -0.3 | OOS n= 155 d=  -6.8% CI[ -22.3%,  +8.0%] z= -0.9 fell30  72%  newhigh30  37%
+     PLACEBO third 2                        IS n=  26 d= -13.9% z= -1.7 | OOS n= 147 d=  -7.9% CI[ -24.7%,  +4.8%] z= -1.0 fell30  75%  newhigh30  40%
+
+######## stalled: n IS=384 OOS=1516 HOLD=366   metric=under30 (subset minus rest; negative = falls more)
+PASS spot/perp (Bitget spot) low (<= 0.06467) IS n=  94 d= -18.7% z= -3.1 | OOS n= 132 d= -11.7% CI[ -20.1%,  -3.0%] z= -2.8 fell30  75%  newhigh30  20%
+     spot/perp (Bitget spot) high (>= 0.2081) IS n=  94 d= +13.7% z= +2.2 | OOS n= 593 d=  +3.2% CI[  -2.0%,  +9.1%] z= +1.1 fell30  70%  newhigh30  25%
+     spot/perp (Binance spot) low (<= 3.639) IS n= 122 d=  -3.7% z= -0.6 | OOS n= 611 d=  -6.6% CI[ -14.2%,  -1.0%] z= -2.0 fell30  73%  newhigh30  18%
+     spot/perp (Binance spot) high (>= 7.093) IS n= 122 d= +13.2% z= +2.1 | OOS n= 158 d=  -6.0% CI[ -15.8%,  +4.6%] z= -1.1 fell30  72%  newhigh30  23%
+     B2 funding 7d low (<= 7.311e-05)       IS n= 117 d=  -6.9% z= -1.3 | OOS n= 786 d=  -5.0% CI[ -10.9%,  +0.1%] z= -1.8 fell30  68%  newhigh30  19%
+     B2 funding 7d high (>= 0.0001355)      IS n= 117 d=  +9.1% z= +1.9 | OOS n= 288 d=  -1.6% CI[  -8.3%,  +5.7%] z= -0.4 fell30  82%  newhigh30  30%
+     B5 RS vs BTC 7d low (<= -0.09355)      IS n= 129 d=  -1.7% z= -0.4 | OOS n= 682 d=  -4.3% CI[ -10.9%,  +2.0%] z= -1.3 fell30  73%  newhigh30  18%
+     B5 RS vs BTC 7d high (>= -0.02044)     IS n= 128 d=  +8.2% z= +1.6 | OOS n= 500 d=  +3.2% CI[  -2.1%,  +8.9%] z= +1.1 fell30  65%  newhigh30  28%
+     B5 RS vs BTC 30d low (<= -0.06819)     IS n= 129 d=  +4.1% z= +0.8 | OOS n= 493 d=  +4.6% CI[  -2.5%, +12.1%] z= +1.2 fell30  64%  newhigh30  15%
+     B5 RS vs BTC 30d high (>= 0.258)       IS n= 128 d=  +1.2% z= +0.2 | OOS n= 528 d=  -3.1% CI[  -8.7%,  +3.3%] z= -1.0 fell30  74%  newhigh30  29%
+     B6 BTC vs SMA50 low (<= 0.03417)       IS n= 129 d=  -0.6% z= -0.1 | OOS n= 767 d=  +5.3% CI[  -0.7%, +10.8%] z= +1.7 fell30  62%  newhigh30  17%
+     B6 BTC vs SMA50 high (>= 0.1303)       IS n= 128 d=  +1.2% z= +0.2 | OOS n= 333 d=  -8.9% CI[ -15.9%,  -1.5%] z= -2.4 fell30  87%  newhigh30  29%
+     B6 BTC 30d low (<= 0.01404)            IS n= 129 d=  +0.6% z= +0.1 | OOS n= 588 d=  +8.6% CI[  +2.9%, +14.3%] z= +2.9 fell30  61%  newhigh30  17%
+     B6 BTC 30d high (>= 0.1915)            IS n= 128 d=  -1.2% z= -0.2 | OOS n= 228 d=  -7.8% CI[ -15.5%,  +1.0%] z= -1.8 fell30  82%  newhigh30  43%
+     B1 depth from peak low (<= -0.3083)    IS n= 129 d=  -5.2% z= -1.0 | OOS n= 833 d=  +4.2% CI[  -1.7%,  +9.7%] z= +1.5 fell30  68%  newhigh30  11%
+     B1 depth from peak high (>= -0.1977)   IS n= 128 d=  -1.2% z= -0.2 | OOS n= 289 d=  -6.9% CI[ -13.9%,  +0.3%] z= -1.9 fell30  73%  newhigh30  52%
+     A5/B4 listing age low (<= 208)         IS n= 130 d=  +1.2% z= +0.2 | OOS n= 348 d=  +4.3% CI[  -1.8%, +10.8%] z= +1.3 fell30  66%  newhigh30  26%
+     A5/B4 listing age high (>= 378)        IS n= 128 d=  -9.4% z= -1.6 | OOS n= 757 d=  -1.6% CI[  -8.3%,  +4.7%] z= -0.5 fell30  76%  newhigh30  18%
+     C3 volume tier low (<= 3.125e+06)      IS n= 129 d=  +9.9% z= +1.9 | OOS n= 624 d=  +7.2% CI[  +1.5%, +13.4%] z= +2.4 fell30  66%  newhigh30  22%
+     C3 volume tier high (>= 1.287e+07)     IS n= 128 d=  -7.0% z= -1.4 | OOS n= 362 d=  -0.8% CI[  -6.8%,  +5.3%] z= -0.2 fell30  73%  newhigh30  25%
+     B3 failed rally = yes                  IS n= 296 d=  +0.5% z= +0.1 | OOS n=1259 d=  -5.7% CI[ -13.8%,  +2.9%] z= -1.3 fell30  71%  newhigh30  19%
+     no Bitget spot market                  IS n= 104 d=  -0.2% z= -0.0 | OOS n= 361 d=  +4.9% CI[  -0.9%, +10.3%] z= +1.7 fell30  65%  newhigh30  23%
+PASS FIXED Bitget-spot share <= 0.17        IS n= 168 d= -11.3% z= -2.2 | OOS n= 482 d=  -6.8% CI[ -12.4%,  -2.1%] z= -2.5 fell30  72%  newhigh30  19%
+     FIXED Binance-spot share <= 0.17       IS n=   0 d=   n/a z= +nan | OOS n=   0 d=   n/a CI[   n/a,   n/a] z= +nan fell30  n/a  newhigh30  n/a
+PASS FIXED Bitget-spot share <= 0.18        IS n= 174 d= -11.2% z= -2.2 | OOS n= 506 d=  -7.7% CI[ -13.1%,  -3.0%] z= -2.8 fell30  73%  newhigh30  19%
+     FIXED Binance-spot share <= 0.18       IS n=   0 d=   n/a z= +nan | OOS n=   0 d=   n/a CI[   n/a,   n/a] z= +nan fell30  n/a  newhigh30  n/a
+     FIXED drawdown from 90d high <= -37%   IS n=  74 d=  -7.4% z= -1.2 | OOS n= 612 d=  -0.2% CI[  -6.6%,  +6.0%] z= -0.1 fell30  69%  newhigh30   9%
+PASS FIXED funding 7d <= 0.0058%            IS n=  96 d=  -0.3% z= -0.1 | OOS n= 722 d=  -6.4% CI[ -12.2%,  -1.2%] z= -2.3 fell30  68%  newhigh30  18%
+     FIXED beat BTC 7d by >= 32.5%          IS n=   0 d=   n/a z= +nan | OOS n=   7 d= +52.4% CI[ +49.5%, +55.7%] z=+33.1 fell30  29%  newhigh30  71%
+     PLACEBO third 0                        IS n= 134 d=  +8.1% z= +1.3 | OOS n= 490 d=  +0.2% CI[  -4.9%,  +5.0%] z= +0.1 fell30  71%  newhigh30  22%
+     PLACEBO third 1                        IS n= 133 d=  -1.7% z= -0.3 | OOS n= 512 d=  -2.9% CI[  -8.3%,  +1.9%] z= -1.1 fell30  72%  newhigh30  22%
+     PLACEBO third 2                        IS n= 117 d=  -6.9% z= -1.1 | OOS n= 514 d=  +2.7% CI[  -3.3%,  +8.9%] z= +0.9 fell30  68%  newhigh30  23%
+
+######## stalled: n IS=384 OOS=1516 HOLD=366   metric=ex30 (subset minus rest; negative = falls more)
+PASS spot/perp (Bitget spot) low (<= 0.06467) IS n=  94 d=  -9.7% z= -2.9 | OOS n= 132 d=  -8.3% CI[ -13.4%,  -3.4%] z= -3.3 fell30  75%  newhigh30  20%
+     spot/perp (Bitget spot) high (>= 0.2081) IS n=  94 d=  +2.7% z= +0.8 | OOS n= 593 d=  +3.5% CI[  -0.8%,  +8.2%] z= +1.6 fell30  70%  newhigh30  25%
+PASS spot/perp (Binance spot) low (<= 3.639) IS n= 122 d=  -5.9% z= -1.7 | OOS n= 611 d=  -8.8% CI[ -13.2%,  -4.8%] z= -4.1 fell30  73%  newhigh30  18%
+     spot/perp (Binance spot) high (>= 7.093) IS n= 122 d=  +6.6% z= +1.6 | OOS n= 158 d=  -1.0% CI[  -6.2%,  +3.9%] z= -0.4 fell30  72%  newhigh30  23%
+PASS B2 funding 7d low (<= 7.311e-05)       IS n= 117 d=  -4.3% z= -1.1 | OOS n= 786 d=  -5.1% CI[ -10.2%,  -1.0%] z= -2.2 fell30  68%  newhigh30  19%
+     B2 funding 7d high (>= 0.0001355)      IS n= 117 d= +10.0% z= +2.2 | OOS n= 288 d=  +1.9% CI[  -3.8%, +11.5%] z= +0.5 fell30  82%  newhigh30  30%
+     B5 RS vs BTC 7d low (<= -0.09355)      IS n= 129 d=  -2.4% z= -0.6 | OOS n= 682 d=  -2.9% CI[  -6.5%,  +1.2%] z= -1.5 fell30  73%  newhigh30  18%
+     B5 RS vs BTC 7d high (>= -0.02044)     IS n= 128 d=  +4.6% z= +1.2 | OOS n= 500 d=  +3.8% CI[  -0.4%,  +8.5%] z= +1.6 fell30  65%  newhigh30  28%
+     B5 RS vs BTC 30d low (<= -0.06819)     IS n= 129 d=  -6.2% z= -1.8 | OOS n= 493 d=  -0.9% CI[  -5.6%,  +3.7%] z= -0.4 fell30  64%  newhigh30  15%
+     B5 RS vs BTC 30d high (>= 0.258)       IS n= 128 d= +11.7% z= +2.4 | OOS n= 528 d=  +3.2% CI[  -1.6%,  +9.7%] z= +1.1 fell30  74%  newhigh30  29%
+     B6 BTC vs SMA50 low (<= 0.03417)       IS n= 129 d=  -8.6% z= -2.6 | OOS n= 767 d=  +3.3% CI[  -0.5%,  +7.5%] z= +1.6 fell30  62%  newhigh30  17%
+     B6 BTC vs SMA50 high (>= 0.1303)       IS n= 128 d=  +4.3% z= +1.1 | OOS n= 333 d=  -5.9% CI[  -9.2%,  -2.4%] z= -3.4 fell30  87%  newhigh30  29%
+     B6 BTC 30d low (<= 0.01404)            IS n= 129 d=  -7.1% z= -2.1 | OOS n= 588 d=  +5.8% CI[  +1.8%, +11.0%] z= +2.5 fell30  61%  newhigh30  17%
+     B6 BTC 30d high (>= 0.1915)            IS n= 128 d=  -1.4% z= -0.3 | OOS n= 228 d=  -3.6% CI[  -7.7%,  +0.2%] z= -1.8 fell30  82%  newhigh30  43%
+     B1 depth from peak low (<= -0.3083)    IS n= 129 d=  -7.2% z= -1.9 | OOS n= 833 d=  -3.0% CI[  -8.3%,  +1.5%] z= -1.2 fell30  68%  newhigh30  11%
+     B1 depth from peak high (>= -0.1977)   IS n= 128 d=  +4.1% z= +0.9 | OOS n= 289 d=  -3.6% CI[  -7.5%,  -0.0%] z= -2.0 fell30  73%  newhigh30  52%
+     A5/B4 listing age low (<= 208)         IS n= 130 d=  +9.8% z= +2.5 | OOS n= 348 d=  +4.4% CI[  -1.0%, +11.2%] z= +1.3 fell30  66%  newhigh30  26%
+PASS A5/B4 listing age high (>= 378)        IS n= 128 d=  -7.6% z= -2.3 | OOS n= 757 d=  -7.5% CI[ -12.2%,  -3.4%] z= -3.4 fell30  76%  newhigh30  18%
+     C3 volume tier low (<= 3.125e+06)      IS n= 129 d=  -2.7% z= -0.9 | OOS n= 624 d=  +5.1% CI[  +0.8%,  +9.4%] z= +2.2 fell30  66%  newhigh30  22%
+     C3 volume tier high (>= 1.287e+07)     IS n= 128 d=  -4.7% z= -1.2 | OOS n= 362 d=  -2.2% CI[  -7.0%,  +3.7%] z= -0.8 fell30  73%  newhigh30  25%
+     B3 failed rally = yes                  IS n= 296 d=  +5.8% z= +1.7 | OOS n=1259 d=  +0.0% CI[  -4.7%,  +4.9%] z= +0.0 fell30  71%  newhigh30  19%
+     no Bitget spot market                  IS n= 104 d=  +7.2% z= +1.4 | OOS n= 361 d=  +3.5% CI[  -1.5%,  +9.5%] z= +1.3 fell30  65%  newhigh30  23%
+PASS FIXED Bitget-spot share <= 0.17        IS n= 168 d=  -8.1% z= -2.9 | OOS n= 482 d=  -7.5% CI[ -11.3%,  -4.4%] z= -4.1 fell30  72%  newhigh30  19%
+     FIXED Binance-spot share <= 0.17       IS n=   0 d=   n/a z= +nan | OOS n=   0 d=   n/a CI[   n/a,   n/a] z= +nan fell30  n/a  newhigh30  n/a
+PASS FIXED Bitget-spot share <= 0.18        IS n= 174 d=  -7.2% z= -2.2 | OOS n= 506 d=  -8.0% CI[ -11.8%,  -4.8%] z= -4.3 fell30  73%  newhigh30  19%
+     FIXED Binance-spot share <= 0.18       IS n=   0 d=   n/a z= +nan | OOS n=   0 d=   n/a CI[   n/a,   n/a] z= +nan fell30  n/a  newhigh30  n/a
+     FIXED drawdown from 90d high <= -37%   IS n=  74 d=  -7.0% z= -1.8 | OOS n= 612 d=  -2.2% CI[  -6.6%,  +1.7%] z= -1.0 fell30  69%  newhigh30   9%
+PASS FIXED funding 7d <= 0.0058%            IS n=  96 d=  -1.8% z= -0.4 | OOS n= 722 d=  -6.4% CI[ -11.2%,  -2.3%] z= -2.9 fell30  68%  newhigh30  18%
+     FIXED beat BTC 7d by >= 32.5%          IS n=   0 d=   n/a z= +nan | OOS n=   7 d=+116.9% CI[  +9.0%,+312.4%] z= +1.5 fell30  29%  newhigh30  71%
+     PLACEBO third 0                        IS n= 134 d=  +4.2% z= +1.0 | OOS n= 490 d=  -0.4% CI[  -4.1%,  +4.0%] z= -0.2 fell30  71%  newhigh30  22%
+     PLACEBO third 1                        IS n= 133 d=  +2.6% z= +0.6 | OOS n= 512 d=  -1.1% CI[  -5.8%,  +3.2%] z= -0.5 fell30  72%  newhigh30  22%
+     PLACEBO third 2                        IS n= 117 d=  -7.3% z= -2.2 | OOS n= 514 d=  +1.5% CI[  -1.8%,  +5.4%] z= +0.8 fell30  68%  newhigh30  23%

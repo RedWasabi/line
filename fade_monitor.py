@@ -22,13 +22,23 @@ Measured against the same-day median of all liquid perps ("worse than market" ov
 Coins with NO spot market at all did worse as fade candidates (they squeeze), so they are excluded
 from the stalled list. 27-34% of exhausted coins still make a new high within 30 days.
 
-Data: Binance USDT-M futures; falls back to Spot data-api.binance.vision if futures is blocked.
+Bitget re-test (reports/Backtest Fade Watch บน Bitget.md), Bitget perps + Binance spot, same periods,
+"worse than market" over 30 days vs the Bitget liquid-market median:
+  exhausted              : 56% / 61% / 71%
+  exhausted + ⭐ spot-light: 80% / 71% / 86%     (Binance spot <= 2.3x Bitget perp volume = the 17% rule
+                                                rescaled: Bitget perp volume is ~7.1% of Binance perp)
+  stalled + spot-light   : 64% / 58% / 60%      (shown); + ⭐ >= 37% below the 90d high: 61% / 63% / 66%
+
+Data: FADE_SOURCE=bitget (default): Bitget USDT-M perps (reachable from GitHub Actions) + Binance spot
+for the spot-light share. FADE_SOURCE=binance or Bitget unreachable: Binance USDT-M futures, falling back
+to Spot data-api.binance.vision if futures is blocked (no spot-light filter then).
 State: GitHub Gist file `fade_monitor.json` (same Gist as watchlist.json). Disable: FADE_MONITOR=0.
 """
 import json
 import logging
 import os
 import statistics
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -44,6 +54,9 @@ STATE_FILE = "fade_monitor.json"
 
 FAPI = "https://fapi.binance.com/fapi/v1"
 SPOT = "https://data-api.binance.vision/api/v3"
+BITGET = "https://api.bitget.com/api/v2/mix/market"
+FADE_SOURCE = os.environ.get("FADE_SOURCE", "bitget").lower()
+BITGET_GAP = 0.07   # seconds between Bitget requests (~14/s; the market-data limit is 20/s per IP)
 
 DAY_MS = 86_400_000
 # exhausted list
@@ -59,7 +72,9 @@ STALL_DAYS = 7
 KEEP_MIN = 0.30
 CALM_DAY_PCT = 0.20
 # filters that passed the backtest (IS 2021-23 + OOS 2024-26, see module docstring)
-SPOT_SHARE_MAX = 0.17     # 7d spot quote volume / 7d futures quote volume ("futures-driven" coin)
+# 7d spot quote volume / 7d futures quote volume ("futures-driven" coin). On Bitget the spot side is
+# Binance spot (Bitget's own spot is too thin to separate coins), so the ratio is on another scale.
+SPOT_SHARE_MAX = {"fapi": 0.17, "bitget": 2.3}
 DEEP_DRAWDOWN = 0.37      # stalled ⭐: close >= 37% below the 90-day high
 # follow-up
 FOLLOW_DAYS = (14, 30, 60)
@@ -68,20 +83,32 @@ MAX_RESULTS = 1000
 TOP_N = 12
 KLINE_LIMIT = 100
 # Liquidity floors (pump-day volume, 7-day average volume). Perp volume is far larger than spot.
-FLOORS = {"fapi": (50e6, 10e6), "spot": (20e6, 4e6)}
+# Bitget perp volume is ~7.1% of Binance perp volume (median over 30k coin-days); floors scaled by that.
+FLOORS = {"fapi": (50e6, 10e6), "spot": (20e6, 4e6), "bitget": (3.5e6, 0.7e6)}
 EXCLUDED_BASES = ("USDC", "FDUSD", "TUSD", "USDP", "DAI", "BUSD", "BTCDOM")
 
 
 # ----------------------------------------------------------------------------- market data
 class Market:
-    """Thin Binance client. source = 'fapi' (USDT-M perps) or 'spot' (fallback)."""
+    """Thin market client. source = 'bitget' (Bitget USDT-M perps), 'fapi' (Binance USDT-M perps)
+    or 'spot' (Binance spot fallback)."""
 
     def __init__(self, source=None, session=None):
         self.s = session or requests.Session()
+        self._lock, self._last = threading.Lock(), 0.0
         self.source = source or self._detect()
-        self.base = FAPI if self.source == "fapi" else SPOT
+        self.base = {"fapi": FAPI, "spot": SPOT, "bitget": BITGET}[self.source]
 
     def _detect(self):
+        if FADE_SOURCE == "bitget":
+            try:
+                r = self.s.get(f"{BITGET}/tickers", params={"productType": "USDT-FUTURES", "symbol": "BTCUSDT"},
+                               timeout=10)
+                if r.status_code == 200:
+                    return "bitget"
+                logger.warning(f"[fade] Bitget unreachable (HTTP {r.status_code}); trying Binance")
+            except requests.RequestException as e:
+                logger.warning(f"[fade] Bitget unreachable ({type(e).__name__}); trying Binance")
         try:
             r = self.s.get(f"{FAPI}/ping", timeout=10)
             if r.status_code == 200:
@@ -92,15 +119,47 @@ class Market:
         return "spot"
 
     def _get(self, path, params=None):
+        if self.source == "bitget":
+            return self._bitget(path, params)
         r = self.s.get(f"{self.base}{path}", params=params or {}, timeout=15)
         if r.status_code != 200:
             raise RuntimeError(f"HTTP {r.status_code} {path}")
         return r.json()
 
+    def _bitget(self, path, params=None):
+        params = dict(params or {}, productType="USDT-FUTURES")
+        err = "no response"
+        for attempt in range(4):
+            with self._lock:
+                wait = self._last + BITGET_GAP - time.time()
+                if wait > 0:
+                    time.sleep(wait)
+                self._last = time.time()
+            try:
+                r = self.s.get(f"{BITGET}{path}", params=params, timeout=15)
+            except requests.RequestException as e:
+                err = type(e).__name__
+                time.sleep(1 + attempt)
+                continue
+            if r.status_code == 429 or r.status_code >= 500:
+                err = f"HTTP {r.status_code}"
+                time.sleep(1 + 2 * attempt)
+                continue
+            if r.status_code != 200:
+                raise RuntimeError(f"HTTP {r.status_code} {path}")
+            d = r.json()
+            if d.get("code") != "00000":
+                raise RuntimeError(f"Bitget {d.get('code')} {path}")
+            return d["data"]
+        raise RuntimeError(f"{err} {path}")
+
     def crypto_perps(self):
-        """USDT-M perpetuals whose underlying is a crypto coin (drops stock/ETF/commodity 'TradFi'
+        """Bitget: perps not flagged isRwa (tokenized stocks/ETFs/commodities). Binance: USDT-M perpetuals whose underlying is a crypto coin (drops stock/ETF/commodity 'TradFi'
         perps such as NVDL or UVXY). None if exchangeInfo cannot be read (then no filtering)."""
         try:
+            if self.source == "bitget":
+                return {c["symbol"] for c in self._get("/contracts") if c.get("isRwa") != "YES"
+                        and c.get("symbolStatus") == "normal" and c.get("symbolType", "perpetual") == "perpetual"}
             return {s["symbol"] for s in self._get("/exchangeInfo")["symbols"]
                     if s.get("contractType") == "PERPETUAL" and s.get("underlyingType") == "COIN"
                     and s.get("status") == "TRADING"}
@@ -112,14 +171,19 @@ class Market:
         """{symbol: {'last': float, 'chg': float, 'qvol': float}} for tradable crypto USDT pairs.
         Stock/ETF perps are dropped via exchangeInfo (futures) or the tokenized-stock rule (spot)."""
         out = {}
-        allowed = self.crypto_perps() if self.source == "fapi" else None
-        for t in self._get("/ticker/24hr"):
+        allowed = self.crypto_perps() if self.source != "spot" else None
+        if self.source == "bitget":
+            rows = [{"symbol": t["symbol"], "lastPrice": t["lastPr"], "quoteVolume": t["quoteVolume"],
+                     "priceChangePercent": float(t["change24h"]) * 100} for t in self._get("/tickers")]
+        else:
+            rows = self._get("/ticker/24hr")
+        for t in rows:
             sym = t["symbol"]
             if not sym.endswith("USDT") or sym[:-4] in EXCLUDED_BASES:
                 continue
             if allowed is not None and sym not in allowed:
                 continue
-            if tradfi and is_tokenized_stock(sym, tradfi):
+            if tradfi and self.source != "bitget" and is_tokenized_stock(sym, tradfi):   # Bitget: isRwa
                 continue
             if self.source == "spot" and float(t.get("bidPrice", 0) or 0) <= 0:
                 continue
@@ -144,12 +208,32 @@ class Market:
         return {}
 
     def klines(self, sym, interval, limit=None):
+        if self.source == "bitget":
+            return self._bitget_daily(sym, limit or KLINE_LIMIT)
         params = {"symbol": sym, "interval": interval}
         if limit:
             params["limit"] = limit
         return [{"t": int(k[0]), "o": float(k[1]), "h": float(k[2]), "l": float(k[3]),
                  "c": float(k[4]), "qv": float(k[7]), "close_t": int(k[6])}
                 for k in self._get("/klines", params)]
+
+    def _bitget_daily(self, sym, limit):
+        """Closed UTC daily candles, oldest->newest. Bitget serves at most 90 per request, so this pages
+        backwards; the next page ends at first + 1 day (Bitget leaves out the bar just before endTime)."""
+        rows, end = {}, int(time.time() // 86400 * 86400 * 1000)
+        while len(rows) < limit:
+            page = self._get("/history-candles", {"symbol": sym, "granularity": "1Dutc",
+                                                  "endTime": str(end), "limit": "200"})
+            if not page:
+                break
+            for k in page:
+                rows[int(k[0])] = k
+            first = min(int(k[0]) for k in page)
+            if first + DAY_MS >= end:
+                break
+            end = first + DAY_MS
+        return [{"t": t, "o": float(k[1]), "h": float(k[2]), "l": float(k[3]), "c": float(k[4]),
+                 "qv": float(k[6]), "close_t": t + DAY_MS - 1} for t, k in sorted(rows.items())][-limit:]
 
 
 # ----------------------------------------------------------------------------- state
@@ -291,7 +375,7 @@ def _fetch_daily(mkt, syms):
         try:
             return sym, mkt.klines(sym, "1d", limit=KLINE_LIMIT)
         except Exception as e:
-            logger.warning(f"[fade] daily klines failed for {sym}: {type(e).__name__}")
+            logger.warning(f"[fade] daily klines failed for {sym}: {type(e).__name__}: {e}")
             return sym, None
     with ThreadPoolExecutor(max_workers=6) as ex:
         return {s: d for s, d in ex.map(one, syms) if d}
@@ -323,14 +407,14 @@ def daily_scan(state, mkt, tick, now_ms):
             continue
         kind = "exhausted" if ex else "stalled"
         share = None
-        if mkt.source == "fapi" and hasattr(mkt, "spot_qv"):
+        if mkt.source in SPOT_SHARE_MAX and hasattr(mkt, "spot_qv"):
             share = spot_share(d, mkt.spot_qv(sym))
-        spot_light = share is not None and 0 < share <= SPOT_SHARE_MAX
+        spot_light = share is not None and 0 < share <= SPOT_SHARE_MAX.get(mkt.source, 0)
         if kind == "stalled" and share is not None and not spot_light:
             continue  # unfiltered stalled list had no edge over the market; keep futures-driven coins only
         star = spot_light if kind == "exhausted" else (spot_light and hit["from_peak"] <= -DEEP_DRAWDOWN)
         (exhausted if ex else stalled).append(dict(hit, sym=sym, qvol=tick[sym]["qvol"] if sym in tick else 0,
-                                                   spot_share=share, star=star))
+                                                   spot_share=share, spot_src=mkt.source, star=star))
         if f and now_ms - f.get("last_seen", f["ts"]) < REFLAG_GAP_DAYS * DAY_MS:
             f["last_seen"] = now_ms
             f["kind"] = kind
@@ -416,19 +500,30 @@ def _spot_s(x):
     s = x.get("spot_share")
     if s is None:
         return ""
-    return " · ไม่มี Spot" if s == 0 else f" · Spot {s*100:.0f}% ของ Fut"
+    if s == 0:
+        return " · ไม่มี Spot"
+    if x.get("spot_src") == "bitget":
+        return f" · Spot(Binance) {s:.1f}x ของ Fut"
+    return f" · Spot {s*100:.0f}% ของ Fut"
 
 
 def format_report(exhausted, stalled, new_syms, new_high, state, source):
     L = ["👀 <b>Fade Watch — เหรียญที่น่าจะหมดแรง</b>",
          "<i>รายการเฝ้าดูเท่านั้น ไม่ใช่สัญญาณซื้อขาย · 🆕 = เข้ารายการวันนี้ · "
          "⭐ = ผ่านตัวกรองที่ backtest แล้วแม่นกว่า · % ด้านล่าง = โอกาสแย่กว่าตลาดใน 30 วัน (ปกติ 50%)</i>"]
-    if source != "fapi":
+    filtered = source in SPOT_SHARE_MAX
+    if source == "bitget":
+        L.append("<i>ข้อมูล: Bitget Futures + volume Spot จาก Binance</i>")
+    elif source != "fapi":
         L.append("<i>ใช้ข้อมูล Spot (เข้าถึง Futures API ไม่ได้) — ใช้ตัวกรอง Spot/Futures ไม่ได้</i>")
 
     L.append(f"\n🎯 <b>หมดแรงหลังปั๊ม</b> ({len(exhausted)})")
-    L.append("<i>ปั๊ม +30% ใน 14 วัน แล้วร่วงจากยอด ≥17.5% · ย้อนหลังแย่กว่าตลาด 66–73% · "
-             "⭐ volume Spot ≤17% ของ Futures: 72–81% · ~30% ยังเด้งทำ high ใหม่</i>")
+    if source == "bitget":
+        L.append("<i>ปั๊ม +30% ใน 14 วัน แล้วร่วงจากยอด ≥17.5% · ย้อนหลังแย่กว่าตลาด 61–71% · "
+                 "⭐ volume Spot (Binance) ≤2.3 เท่าของ Futures (Bitget): 71–86% · ~30% ยังเด้งทำ high ใหม่</i>")
+    else:
+        L.append("<i>ปั๊ม +30% ใน 14 วัน แล้วร่วงจากยอด ≥17.5% · ย้อนหลังแย่กว่าตลาด 66–73% · "
+                 "⭐ volume Spot ≤17% ของ Futures: 72–81% · ~30% ยังเด้งทำ high ใหม่</i>")
     for x in exhausted[:TOP_N]:
         tag = ("🆕 " if x["sym"] in new_syms else "") + ("⭐ " if x.get("star") else "")
         keep = "ต่ำกว่าก่อนปั๊มแล้ว" if x["keep"] < 0 else f"เหลือกำไรปั๊ม {x['keep']*100:.0f}%"
@@ -438,7 +533,10 @@ def format_report(exhausted, stalled, new_syms, new_high, state, source):
         L.append(f"… และอีก {len(exhausted) - TOP_N}")
 
     L.append(f"\n🕰️ <b>ขึ้นมาหลายสัปดาห์ หยุดทำ high แล้ว แต่ยังไม่กลับฐาน</b> ({len(stalled)})")
-    if source == "fapi":
+    if source == "bitget":
+        L.append("<i>ขึ้น ≥100% จากฐาน · ไม่มี high ใหม่ ≥7 วัน · ไม่มีวัน +20% · เฉพาะเหรียญที่ Spot (Binance) ≤2.3 เท่าของ "
+                 "Futures (Bitget) · ย้อนหลังแย่กว่าตลาด 58–64% · ⭐ ห่าง high ≥37%: 61–66% และทำ high ใหม่แค่ 3–5%</i>")
+    elif filtered:
         L.append("<i>ขึ้น ≥100% จากฐาน · ไม่มี high ใหม่ ≥7 วัน · ไม่มีวัน +20% · เฉพาะเหรียญที่ Spot ≤17% ของ Futures "
                  "(ถ้าไม่กรองแทบไม่ต่างจากตลาด) · ย้อนหลังแย่กว่าตลาด 60–62% · ⭐ ห่าง high ≥37%: 64–66% และทำ high ใหม่แค่ 5–11%</i>")
     else:

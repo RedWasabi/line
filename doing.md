@@ -16,6 +16,12 @@
       (refresh with `python alert_score.py` from an unblocked machine), also applied to Fade Watch in Spot mode.
     - One-time coin-list reset on upgrade (`STATE_VERSION = 5`): clears 200+ day zombie L1 coins that the old
       dormant-baseline RVol bug kept alive; report hour and alert log are kept.
+0.  **Fade Watch on Bitget (Dec 2, 2026)**:
+    - Backtested the Fade lists on Bitget history (`research/backtest/filters/download_bitget.py`, `bitget_fade.py`,
+      report `reports/Backtest Fade Watch บน Bitget.md`). Best filter: Binance spot ≤ 2.3× Bitget perp volume.
+    - `fade_monitor.py` now uses Bitget futures + Binance spot by default (`FADE_SOURCE`), so the spot-light filter
+      works on GitHub Actions again. Binance futures → spot fallback kept.
+    - Short-term alerts and the fade score in `binance_bot.py` / `alert_score.py` still use Binance (not switched).
 0.  **Short Research & Paper Trading (Nov 30, 2026)**:
     - Deep research + backtest of post-pump shorts on Binance perps 2021–2026 (`research/backtest/`, report in `reports/`). No robust short-term edge; multi-wave pumps cause most losses; long-hold (60–90d) shorts after exhaustion positive 2024–26 but negative 2021–23.
     - Replaced the paper-trade log with `fade_monitor.py`: a daily alert-only Fade Watch (🎯 exhausted after pump, 🕰️ risen for weeks / stalled / not back to base, 🔺 new-wave warnings, 📊 live follow-up). State in Gist `fade_monitor.json`; tests in `tests/test_fade_monitor.py`; backtest in `research/backtest/stale_bt.py`.

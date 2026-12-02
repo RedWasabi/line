@@ -24,6 +24,7 @@ DATA = os.path.join(os.path.dirname(__file__), "data", "daily")
 SPLIT = 1704067200000  # 2024-01-01
 DAY = 86_400_000
 HORIZONS = (14, 30, 60)
+VOL_SCALE = 1.0  # multiply all USD volume floors (Bitget volumes are smaller than Binance)
 
 
 def load_all():
@@ -49,7 +50,7 @@ def signals(d, rise, stall, keep, min_age):
     for i in range(95, len(d) - 1):
         if d[i][0] - last < 30 * DAY:
             continue
-        if sum(k[5] for k in d[i - 6:i + 1]) / 7 < 10e6:
+        if sum(k[5] for k in d[i - 6:i + 1]) / 7 < 10e6 * VOL_SCALE:
             continue
         win = range(i - 90, i - min_age + 1)
         b = min(win, key=lambda j: d[j][4])
@@ -90,7 +91,7 @@ def exhausted_signals(d, pump=0.30, pullback=0.175, retention=0.60, watch=14):
     for p in range(10, len(d) - 2):
         if d[p][4] / d[p - 1][4] - 1 < pump or d[p - 1][4] / d[p - 2][4] - 1 >= pump:
             continue
-        if sum(k[5] for k in d[p - 7:p]) / 7 < 10e6 or d[p][5] < 50e6 or d[p][0] - last < 30 * DAY:
+        if sum(k[5] for k in d[p - 7:p]) / 7 < 10e6 * VOL_SCALE or d[p][5] < 50e6 * VOL_SCALE or d[p][0] - last < 30 * DAY:
             continue
         pre, sig = d[p - 1][4], d[p][2]
         peak = sig

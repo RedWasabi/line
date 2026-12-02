@@ -225,6 +225,67 @@ class TestRun(unittest.TestCase):
         rep = F.format_report([], [], set(), [], F.new_state(), "spot")
         self.assertIn("ยังไม่ผ่านตัวกรอง", rep)
 
+    def test_bitget_mode_uses_binance_spot_ratio(self):
+        daily = {"RUNUSDT": series(stalled_closes(), qv=5e6), "HEAVYUSDT": series(stalled_closes(), qv=5e6)}
+        tick = {s: {"last": 10.0, "chg": 0, "qvol": 6e6} for s in daily}
+
+        class BitgetMarket(FakeMarket):
+            source = "bitget"
+
+            def spot_qv(self, sym, days=7):
+                ratio = 1.5 if sym == "RUNUSDT" else 4.0     # Binance spot / Bitget perp
+                return {k["t"]: k["qv"] * ratio for k in self.daily[sym]}
+        msgs = []
+        st = F.run(T0 / 1000 + 300, msgs.append, dry_run=True, market=BitgetMarket(daily, tick), state=F.new_state())
+        self.assertIn("RUNUSDT", st["flags"])           # 1.5x <= 2.3x -> kept
+        self.assertNotIn("HEAVYUSDT", st["flags"])      # 4x -> spot-heavy, dropped
+        self.assertEqual(st["source"], "bitget")
+        self.assertIn("Spot(Binance) 1.5x ของ Fut", msgs[0])
+        self.assertIn("Bitget Futures", msgs[0])
+
+    def test_bitget_client_tickers_and_paged_daily(self):
+        today = int(F.time.time() // 86400 * 86400 * 1000)
+        calls = []
+
+        class R:
+            status_code = 200
+
+            def __init__(self, data):
+                self.data = data
+
+            def json(self):
+                return {"code": "00000", "data": self.data}
+
+        class Sess:
+            def get(self, url, params=None, timeout=None):
+                calls.append((url.rsplit("/", 1)[1], dict(params or {})))
+                if url.endswith("/contracts"):
+                    return R([{"symbol": "BTCUSDT", "isRwa": "NO", "symbolStatus": "normal"},
+                              {"symbol": "NVDAUSDT", "isRwa": "YES", "symbolStatus": "normal"}])
+                if url.endswith("/tickers"):
+                    return R([{"symbol": s, "lastPr": "2", "change24h": "-0.05", "quoteVolume": "9e6"}
+                              for s in ("BTCUSDT", "NVDAUSDT", "USDCUSDT")])
+                end = int(params["endTime"])     # 90 bars max, ending the bar before endTime
+                return R([[str(end - k * D), "1", "2", "0.5", "1.5", "10", "15"] for k in range(90, 0, -1)])
+        m = F.Market(source="bitget", session=Sess())
+        self.assertEqual(m.tickers(), {"BTCUSDT": {"last": 2.0, "chg": -5.0, "qvol": 9e6}})
+        d = m.klines("BTCUSDT", "1d", limit=100)
+        self.assertEqual(len(d), 100)
+        self.assertEqual(d[-1]["t"], today - D)                       # last closed day only
+        self.assertTrue(all(b["t"] - a["t"] == D for a, b in zip(d, d[1:])))   # no gaps from paging
+        self.assertEqual(d[-1]["qv"], 15.0)
+        self.assertTrue(all(p.get("productType") == "USDT-FUTURES" for _, p in calls))
+
+    def test_bitget_preferred_then_binance(self):
+        class Resp:
+            def __init__(self, code):
+                self.status_code = code
+
+        class Sess:
+            def get(self, url, *a, **k):
+                return Resp(200 if "bitget" in url else 451)
+        self.assertEqual(F.Market(session=Sess()).source, "bitget")
+
     def test_spot_fallback(self):
         class Resp:
             status_code = 451
