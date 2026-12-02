@@ -118,6 +118,9 @@ class TestRun(unittest.TestCase):
         tick["PUMPUSDT"]["last"], tick["RUNUSDT"]["last"] = 6.0, 30.0
         F.run(later / 1000 + 300, msgs.append, dry_run=True, market=mkt, state=state)
         self.assertAlmostEqual(state["flags"]["PUMPUSDT"]["chg30"], 6 / 11 - 1, places=3)
+        # market index: median 24h change -1% on both scan days -> idx ratio 0.99
+        self.assertAlmostEqual(state["flags"]["PUMPUSDT"]["ex30"], (6 / 11) / 0.99 - 1, places=3)
+        self.assertIn("แย่กว่าตลาด 100%", msgs[-1])
         self.assertTrue(state["flags"]["RUNUSDT"]["newhigh"])
         self.assertIn("🔺", msgs[-1])
         self.assertIn("ติดตามผลจริงหลังเตือน", msgs[-1])
@@ -164,6 +167,41 @@ class TestRun(unittest.TestCase):
                 raise RuntimeError("HTTP 451")
         self.assertIsNone(F.run(T0 / 1000, lambda m: None, dry_run=True, market=Broken({}, {}),
                                 state=F.new_state()))
+
+    def test_spot_qv_keeps_prefix_when_spot_does(self):
+        asked = []
+
+        class R:
+            def __init__(self, code):
+                self.status_code = code
+
+            def json(self):
+                return [[1, "0", "0", "0", "0", "0", 2, "5.0"]]
+
+        class Sess:
+            def get(self, url, params=None, timeout=None):
+                asked.append(params["symbol"])
+                return R(200 if params["symbol"] == "1000SATSUSDT" else 400)
+        m = F.Market(source="fapi", session=Sess())
+        self.assertEqual(m.spot_qv("1000SATSUSDT"), {1: 5.0})     # spot keeps the 1000 prefix
+        self.assertEqual(asked, ["SATSUSDT", "1000SATSUSDT"])
+        self.assertEqual(m.spot_qv("NOPEUSDT"), {})                # really no spot market
+
+    def test_source_switch_is_not_a_delisting_and_flags_have_spot_alias(self):
+        st = F.new_state()
+        st["flags"]["1000PEPEUSDT"] = {"kind": "exhausted", "day": "x", "ts": T0, "price": 1.0, "peak": 2.0,
+                                       "last_seen": T0, "newhigh": False, "src": "fapi"}
+        F._follow_up(st, {"PEPEUSDT": {"last": 0.9}}, T0 + 3 * D, "spot")
+        self.assertIn("1000PEPEUSDT", st["flags"])                 # kept: names differ on spot
+        F._follow_up(st, {}, T0 + 4 * D, "fapi")
+        self.assertNotIn("1000PEPEUSDT", st["flags"])              # gone from futures -> archived
+        self.assertTrue(st["results"][-1]["sym"] == "1000PEPEUSDT")
+        st["flags"]["1000PEPEUSDT"] = {"kind": "stalled", "ts": T0, "last_seen": T0}
+        self.assertEqual(F.active_flags(st, T0 / 1000)["PEPEUSDT"], "stalled")
+
+    def test_spot_mode_says_stalled_list_is_unfiltered(self):
+        rep = F.format_report([], [], set(), [], F.new_state(), "spot")
+        self.assertIn("ยังไม่ผ่านตัวกรอง", rep)
 
     def test_spot_fallback(self):
         class Resp:

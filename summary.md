@@ -10,7 +10,11 @@
 Triggered by cron-job.org → `repository_dispatch` (`trigger-binance`), typically every 5–15 minutes.
 1. Load state from GitHub Gist (`watchlist.json`, plus `_metadata.last_reported_hour`).
 2. Fetch all 24h tickers from `data-api.binance.vision`.
-   - **Tradable filter:** USDT pairs with `bidPrice > 0` (purges delisted "ghost" coins).
+   - **Tradable filter:** USDT pairs with `bidPrice > 0` (purges delisted "ghost" coins), excluding
+     tokenized stocks/ETFs (`<TICKER>B`, e.g. NVDAB, SOXLB, matched against the futures TradFi tickers).
+     Futures metadata (TradFi tickers, 1000PEPE-style aliases) is cached in `_metadata.fapi_info`, refreshed once
+     per UTC day; the last good copy is kept if the futures API is blocked. `FUTURES_API=0` disables all futures calls.
+   - GitHub Actions `concurrency: binance-bot` — runs never overlap (overlapping runs would overwrite the Gist).
    - **$1M volume floor:** gates *discovery, reports and flash alerts* only. Already-tracked coins keep
      their history through temporary volume dips and expire via normal timers (v4.2).
 3. Discovery: Top 30 gainers. Rank 1–10, or RVol > 3.5x anywhere in the Top 30 → `gainer_l1`.
@@ -83,8 +87,9 @@ Share fell 72h later on the untouched 2026-06..11 holdout: 0 pts 48%, 3 pts 60%,
 ### Alert Scorecard (`alert_tracker.py`)
 Every ⚠️ Tier 1, 🩸 Breakdown and 🎯 Pre-Drop Radar alert is logged (same coin + kind at most once per 24h) and
 checked afterwards: price change 24h / 72h / 7d after the alert and whether it made a new high above the peak at
-alert time within 7 days (another wave). The first hourly report of each UTC day (hour 00) is followed by a 📊
-scorecard per alert kind, plus the subset that was also on Fade Watch. Stored in `watchlist.json` `_metadata.alert_track`
+alert time within 7 days (another wave), plus the share that did worse than BTC over the same window. The first
+hourly report of each UTC day is followed by a 📊 scorecard per alert kind, plus the subset that was also on Fade Watch.
+A coin missing from the tickers is archived as delisted only after 6h (one bad API response is not a delisting). Stored in `watchlist.json` `_metadata.alert_track`
 (last 600 results). Prices are sampled each run; the ticker's 24h high is used for the new-high check once it only
 covers post-alert time.
 
@@ -99,7 +104,9 @@ UTC day and sends one 👀 Telegram message with two lists (crypto perps only; s
   no new high for ≥ 7 days, no +20% day in that time, still ≥ +30% above the base, **and spot volume ≤ 17% of
   futures** (unfiltered this list was no better than any coin). ⭐ when ≥ 37% under the 90-day high.
 - 🔺 coins that were listed and then made a new high (another wave).
-- 📊 follow-up: price change 14/30/60 days after each coin was first listed, so the lists are judged on live results.
+- 📊 follow-up: price change 14/30/60 days after each coin was first listed, and the share that did worse than the
+  market (a chain-linked index of the median 24h change of liquid coins, advanced each scan day) — the same yardstick
+  as the backtest. In Spot-fallback mode the stalled list cannot be filtered and says so.
 
 Backtest: `research/backtest/filters/` and `reports/Filter backtest เหรียญหมดแรง.md` (outcomes measured against the
 same-day median of all liquid perps). 25–35% of listed coins still make a new high first — the lists tilt the odds,

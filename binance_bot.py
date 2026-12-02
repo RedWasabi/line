@@ -41,6 +41,7 @@ REPORT_INTERVAL_SEC = 3300      # ~55 mins (ensures 1 report per hour even with 
 FLASH_ALERT_COOLDOWN_SEC = 5400 # 90 mins per-coin cooldown for 15m Flash Bearish Alerts
 RVOL_MIN_BASELINE_QUOTE = 5_000 # RVol baseline floor per 15m candle (~half of a $1M/day pair)
 RVOL_CAP = 99.0                 # anything beyond this is shown as 99x
+STATE_VERSION = 5               # bump to clear the stored coin list once on the next run
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
 DRY_RUN_OUT_FILE = os.environ.get("DRY_RUN_OUT_FILE", "")
 
@@ -1129,8 +1130,23 @@ def main():
     state_full = load_state()
     metadata = state_full.pop('_metadata', {"last_report_time": 0})
     state = state_full
+    # One-time reset of the coin list on upgrade: pre-v4.3 states hold zombie L1 coins (200+ days)
+    # kept alive by the dormant-baseline RVol bug. Metadata (report hour, alert log) is kept.
+    if metadata.get("state_version") != STATE_VERSION:
+        if state:
+            logger.info(f"State upgrade to v{STATE_VERSION}: clearing {len(state)} old watchlist coins.")
+        state = {}
+        metadata["state_version"] = STATE_VERSION
+    now_utc = time.gmtime(now_ts)
+    today = time.strftime('%Y-%m-%d', now_utc)
+    # Futures metadata (stock-token tickers, 1000PEPE-style aliases), refreshed once per UTC day;
+    # the last good copy is kept if the futures API is blocked. FUTURES_API=0 = no futures calls.
+    futures_on = os.environ.get("FUTURES_API", "1") == "1"
+    fapi_info = alert_score.refresh_fapi_info(metadata, today) if futures_on else (metadata.get("fapi_info") or {})
+    tradfi = set(fapi_info.get("tradfi") or [])
     # Fade-confidence score for bearish alerts (futures API; lazily used, None if disabled)
-    scorer = alert_score.Scorer() if os.environ.get("ALERT_SCORE", "1") == "1" else None
+    scorer = (alert_score.Scorer(alias=fapi_info.get("alias"))
+              if futures_on and os.environ.get("ALERT_SCORE", "1") == "1" else None)
 
     # Fade Watch state comes from the same Gist response (no extra request); None = not readable
     fade_state = None
@@ -1143,7 +1159,6 @@ def main():
     fade_flags = fade_monitor.active_flags(fade_state, now_ts)
 
     # Aggressive Hour-Boundary Trigger (v3.15)
-    now_utc = time.gmtime(now_ts)
     curr_hour_str = time.strftime('%H', now_utc)
     last_hour_str = metadata.get('last_reported_hour', '')
 
@@ -1169,12 +1184,15 @@ def main():
     if not tickers:
         return
 
-    # Tradable = active order book (bidPrice > 0). Delisted/suspended "ghost" coins are excluded.
+    # Tradable = active order book (bidPrice > 0). Delisted/suspended "ghost" coins are excluded,
+    # and so are tokenized stocks/ETFs (NVDAB, SOXLB, ...): this is a crypto screener.
     tradable_tickers = [
         t for t in tickers
         if t['symbol'].endswith('USDT')
         and float(t.get('bidPrice', 0)) > 0
+        and not alert_score.is_tokenized_stock(t['symbol'], tradfi)
     ]
+    btc_price = alert_tracker._btc({t['symbol']: t for t in tradable_tickers})
     # $1M volume floor gates discovery & reporting only; already-tracked coins keep their
     # history (added_at/hp/lp) through temporary volume dips and expire via normal timers.
     usdt_tickers = [t for t in tradable_tickers if float(t['quoteVolume']) >= MIN_VOLUME_USD]
@@ -1258,7 +1276,7 @@ def main():
                 logger.info(f"Flash alert for {symbol} held back (fade score {pts}/5)")
             alert_tracker.log_alert(metadata, symbol, "bd" if flash_event["tier"] == 2 else "t1",
                                     flash_event["curr_price"], flash_event["hp"], now_ts,
-                                    fade_kind=flash_event["fade"], pts=pts)
+                                    fade_kind=flash_event["fade"], pts=pts, btc=btc_price)
 
         if should_send and float(ticker['quoteVolume']) >= MIN_VOLUME_USD:
             final_layer = updated_coin['layer']
@@ -1301,7 +1319,7 @@ def main():
                 item["fscore"] = scorer.score(item["symbol"]) if scorer else None
                 alert_tracker.log_alert(metadata, item["symbol"], "radar", item["curr_price"],
                                         item["coin"].get("hp"), now_ts, fade_kind=item.get("fade"),
-                                        pts=item["fscore"][0] if item["fscore"] else None)
+                                        pts=item["fscore"][0] if item["fscore"] else None, btc=btc_price)
         for item in report_data["fomo_breakdown"]:
             item["fscore"] = scorer.score(item["symbol"]) if scorer else None
         sections = build_hourly_sections(report_data, now_ts)
@@ -1329,8 +1347,9 @@ def main():
         if current_msg.strip():
             send_telegram_message(current_msg.strip())
 
-        # Once a day (first report of the UTC day): how the alerts actually played out
-        if curr_hour_str == "00":
+        # Once a day (first report of the UTC day, even if the 00 UTC run was missed): alert outcomes
+        if metadata.get("scorecard_day") != today:
+            metadata["scorecard_day"] = today
             summary = alert_tracker.format_summary(metadata)
             if summary:
                 send_telegram_message(summary)

@@ -62,6 +62,82 @@ class TestAlertScore(unittest.TestCase):
         sc = S.Scorer(session=Sess())
         self.assertIsNone(sc.score("XUSDT"))
         self.assertEqual(S.badge(None), "")
+        self.assertIsNone(S.fetch_fapi_info(session=Sess()))
+
+
+class Resp:
+    def __init__(self, code, data=None):
+        self.status_code, self.data = code, data
+
+    def json(self):
+        return self.data
+
+
+class TestSymbolsAndFapiInfo(unittest.TestCase):
+
+    def test_spot_candidates(self):
+        self.assertEqual(S.spot_candidates("1000PEPEUSDT"), ["PEPEUSDT", "1000PEPEUSDT"])
+        self.assertEqual(S.spot_candidates("1MBABYDOGEUSDT"), ["BABYDOGEUSDT", "1MBABYDOGEUSDT"])
+        self.assertEqual(S.spot_candidates("1INCHUSDT"), ["1INCHUSDT"])
+
+    def test_fetch_alias_and_tradfi(self):
+        info = {"symbols": [
+            {"symbol": "1000PEPEUSDT", "baseAsset": "1000PEPE", "underlyingType": "COIN",
+             "contractType": "PERPETUAL", "status": "TRADING"},
+            {"symbol": "1000SATSUSDT", "baseAsset": "1000SATS", "underlyingType": "COIN",
+             "contractType": "PERPETUAL", "status": "TRADING"},
+            {"symbol": "BTCUSDT", "baseAsset": "BTC", "underlyingType": "COIN",
+             "contractType": "PERPETUAL", "status": "TRADING"},
+            {"symbol": "NVDAUSDT", "baseAsset": "NVDA", "underlyingType": "EQUITY",
+             "contractType": "TRADIFI_PERPETUAL", "status": "TRADING"},
+            {"symbol": "BTCDOMUSDT", "baseAsset": "BTCDOM", "underlyingType": "INDEX",
+             "contractType": "PERPETUAL", "status": "TRADING"},
+        ]}
+
+        class Sess:
+            def get(self, *a, **kw):
+                return Resp(200, info)
+        got = S.fetch_fapi_info(session=Sess())
+        self.assertEqual(got["tradfi"], ["NVDA"])
+        self.assertEqual(got["alias"], {"PEPEUSDT": "1000PEPEUSDT", "SATSUSDT": "1000SATSUSDT"})
+
+    def test_refresh_once_a_day_and_keep_last_good(self):
+        md, calls = {}, []
+        good = {"tradfi": ["NVDA"], "alias": {}}
+        S.refresh_fapi_info(md, "2026-11-30", fetch=lambda: calls.append(1) or good)
+        S.refresh_fapi_info(md, "2026-11-30", fetch=lambda: calls.append(1) or good)
+        self.assertEqual(len(calls), 1)
+        info = S.refresh_fapi_info(md, "2026-12-01", fetch=lambda: None)   # blocked today
+        self.assertEqual(info["tradfi"], ["NVDA"])
+        self.assertEqual(info["checked"], "2026-12-01")
+
+    def test_tokenized_stock_rule(self):
+        tradfi = {"NVDA", "MU", "SOXL", "AR"}
+        self.assertTrue(S.is_tokenized_stock("NVDABUSDT", tradfi))
+        self.assertTrue(S.is_tokenized_stock("MUBUSDT", tradfi))
+        self.assertFalse(S.is_tokenized_stock("NVDAUSDT", tradfi))
+        self.assertFalse(S.is_tokenized_stock("BNBUSDT", tradfi))
+        self.assertFalse(S.is_tokenized_stock("SHIBUSDT", set()))
+
+    def test_scorer_uses_perp_alias_for_futures_and_spot_name_for_spot(self):
+        seen = []
+        r = raw()
+
+        class Sess:
+            def get(self, url, params=None, timeout=None):
+                seen.append((url.split("/")[2], (params or {}).get("symbol")))
+                if url.endswith("/ping"):
+                    return Resp(200)
+                if url.endswith("/fundingRate"):
+                    return Resp(200, r["fund"])
+                if "binance.vision" in url:
+                    return Resp(200, r["spot"])
+                return Resp(200, r["hourly"] if params.get("interval") == "1h" else r["daily"])
+        sc = S.Scorer(session=Sess(), alias={"PEPEUSDT": "1000PEPEUSDT"})
+        self.assertEqual(sc.score("PEPEUSDT")[2], 5)
+        fut = {s for host, s in seen if host == "fapi.binance.com" and s and s != "BTCUSDT"}
+        spot = {s for host, s in seen if host == "data-api.binance.vision"}
+        self.assertEqual((fut, spot), ({"1000PEPEUSDT"}, {"PEPEUSDT"}))
 
 
 if __name__ == "__main__":

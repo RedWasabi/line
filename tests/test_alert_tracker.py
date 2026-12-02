@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ["FADE_MONITOR"] = "0"
 os.environ["ALERT_SCORE"] = "0"  # no futures API calls from main() tests
+os.environ["FUTURES_API"] = "0"
 
 import alert_tracker as A
 import binance_bot
@@ -52,9 +53,23 @@ class TestAlertTracker(unittest.TestCase):
         A.log_alert(md, "YUSDT", "radar", 10.0, 11.0, T)
         A.update(md, tick("YUSDT", 9.5, 11.5), T + 3600)  # 24h high may pre-date the alert -> ignored
         self.assertEqual(md["alert_track"]["open"][0]["max"], 10.0)
-        arch = A.update(md, {}, T + 7200)                  # gone from tickers
+        self.assertEqual(A.update(md, {}, T + 7200), [])   # missing once: API hiccup, still open
+        self.assertEqual(A.update(md, tick("YUSDT", 9.4), T + 8000), [])
+        self.assertNotIn("miss_since", md["alert_track"]["open"][0])
+        A.update(md, {}, T + 9000)
+        arch = A.update(md, {}, T + 9000 + A.MISSING_GRACE_SEC)  # gone for 6h -> delisted
         self.assertTrue(arch[0]["delisted"])
         self.assertFalse(arch[0]["newhigh"])
+
+    def test_outcome_vs_btc(self):
+        md = {}
+        A.log_alert(md, "ZUSDT", "bd", 10.0, 12.0, T, btc=100.0)
+        tm = {**tick("ZUSDT", 9.5), **tick("BTCUSDT", 90.0)}   # coin -5%, BTC -10% -> beat BTC
+        A.update(md, tm, T + 86_400)
+        a = md["alert_track"]["open"][0]
+        self.assertAlmostEqual(a["24h"], -0.05)
+        self.assertAlmostEqual(a["x24h"], 0.0556, places=4)
+        self.assertIn("24h ลง 100% (แย่กว่า BTC 0%)", A.format_summary(md))
 
     def test_fade_subset_line(self):
         md = {}
@@ -67,7 +82,7 @@ class TestBotIntegration(unittest.TestCase):
 
     def test_fade_badge_in_report_and_daily_scorecard_at_utc_midnight(self):
         state = {
-            "_metadata": {"last_reported_hour": "23", "alert_track": {"open": [], "results": [
+            "_metadata": {"state_version": 5, "last_reported_hour": "23", "alert_track": {"open": [], "results": [
                 {"sym": "OLDUSDT", "kind": "bd", "ts": 1, "fw": None, "newhigh": False, "delisted": False,
                  "24h": -0.05, "72h": -0.1, "7d": -0.2}]}},
             "FADEUSDT": {"layer": "gainer_l1", "st": 1.0, "hp": 1.3, "lp": None, "hc": 0, "thc": 4,
@@ -96,10 +111,59 @@ class TestBotIntegration(unittest.TestCase):
         self.assertIn("alert_track", saved[0]["_metadata"])
 
 
+    def test_tokenized_stocks_are_not_screened(self):
+        state = {"_metadata": {"last_reported_hour": "11", "fapi_info": {"tradfi": ["NVDA"], "alias": {},
+                                                                         "checked": "2026-11-30"}}}
+        tickers = [{"symbol": s, "lastPrice": "1.0", "highPrice": "1.1", "quoteVolume": "30000000",
+                    "bidPrice": "0.99", "priceChangePercent": "20.0"} for s in ("NVDABUSDT", "COINXUSDT")]
+        saved = []
+        with patch.object(binance_bot, "load_state", return_value=json.loads(json.dumps(state))), \
+             patch.object(binance_bot, "GIST_EXTRA_FILES", None), \
+             patch.object(binance_bot, "get_binance_tickers", return_value=tickers), \
+             patch.object(binance_bot, "get_kline_metrics", return_value=None), \
+             patch.object(binance_bot, "save_state", side_effect=saved.append), \
+             patch.object(binance_bot, "send_telegram_message"), \
+             patch("time.gmtime", return_value=binance_bot.time.struct_time((2026, 11, 30, 11, 5, 0, 0, 334, 0))), \
+             patch("time.time", return_value=1_700_003_600):
+            binance_bot.main()
+        self.assertIn("COINXUSDT", saved[0])
+        self.assertNotIn("NVDABUSDT", saved[0])
+
+
+    def test_old_state_is_cleared_once_on_upgrade(self):
+        zombie = {"layer": "gainer_l1", "st": 1.0, "hp": 2.0, "lp": None, "hc": 0, "thc": 20000,
+                  "added_at": 1_680_000_000, "rev": False, "rvol": 50.0}
+        tickers = [{"symbol": "ZOMBIEUSDT", "lastPrice": "1.0", "highPrice": "1.0", "quoteVolume": "3000000",
+                    "bidPrice": "0.99", "priceChangePercent": "0.0"}]
+
+        def run(state):
+            saved = []
+            with patch.object(binance_bot, "load_state", return_value=json.loads(json.dumps(state))), \
+                 patch.object(binance_bot, "GIST_EXTRA_FILES", None), \
+                 patch.object(binance_bot, "get_binance_tickers", return_value=tickers), \
+                 patch.object(binance_bot, "get_kline_metrics", return_value=None), \
+                 patch.object(binance_bot, "save_state", side_effect=saved.append), \
+                 patch.object(binance_bot, "send_telegram_message"), \
+                 patch("time.gmtime", return_value=binance_bot.time.struct_time((2026, 12, 2, 12, 5, 0, 2, 336, 0))), \
+                 patch("time.time", return_value=1_700_003_600):
+                binance_bot.main()
+            return saved[0]
+
+        old = run({"_metadata": {"last_reported_hour": "12", "alert_track": {"open": [], "results": []}},
+                   "ZOMBIEUSDT": zombie})
+        # cleared on upgrade; the only ticker is rediscovered as a brand-new gainer
+        self.assertEqual(old["ZOMBIEUSDT"]["added_at"], 1_700_003_600)
+        self.assertEqual(old["_metadata"]["state_version"], binance_bot.STATE_VERSION)
+        self.assertIn("alert_track", old["_metadata"])            # metadata kept
+        new = run({"_metadata": {"last_reported_hour": "12", "state_version": binance_bot.STATE_VERSION},
+                   "ZOMBIEUSDT": zombie})
+        self.assertEqual(new["ZOMBIEUSDT"]["added_at"], 1_680_000_000)  # current-version state is kept
+
+
 class TestFlashScoreGate(unittest.TestCase):
 
     def _run(self, pts):
-        state = {"_metadata": {"last_reported_hour": "11"},
+        state = {"_metadata": {"state_version": 5, "last_reported_hour": "11"},
                  "XUSDT": {"layer": "gainer_l1", "st": 1.0, "hp": 1.3, "lp": None, "hc": 0, "thc": 4,
                            "added_at": 1_700_000_000, "rev": False, "rvol": 1.0}}
         tickers = [{"symbol": "XUSDT", "lastPrice": "1.1", "highPrice": "1.3", "quoteVolume": "30000000",
@@ -108,11 +172,15 @@ class TestFlashScoreGate(unittest.TestCase):
               "ch24": 10.0, "rvol": 2.0, "sell_ratio": 0.6, "rsi": 40.0, "score": 70, "reasons": []}
 
         class StubScorer:
+            def __init__(self, alias=None):
+                pass
+
             def score(self, sym):
                 return (pts, ["Spot≤18%"], 5)
 
         saved, sent = [], []
-        with patch.dict(os.environ, {"ALERT_SCORE": "1"}), \
+        with patch.dict(os.environ, {"ALERT_SCORE": "1", "FUTURES_API": "1"}), \
+             patch.object(binance_bot.alert_score, "fetch_fapi_info", return_value=None), \
              patch.object(binance_bot.alert_score, "Scorer", StubScorer), \
              patch.object(binance_bot, "load_state", return_value=json.loads(json.dumps(state))), \
              patch.object(binance_bot, "GIST_EXTRA_FILES", None), \

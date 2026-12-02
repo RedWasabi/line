@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 os.environ["FADE_MONITOR"] = "0"  # main() tests must not hit the network via fade_monitor
 os.environ["ALERT_SCORE"] = "0"  # no futures API calls from main() tests
+os.environ["FUTURES_API"] = "0"
 
 import binance_bot
 
@@ -239,7 +240,7 @@ class TestStateMachineAndLifecycle(unittest.TestCase):
     def test_legacy_v311_state_backfill_and_rev_preservation(self):
         # Legacy state entry missing added_at, stagnant_ticks, last_flash_ts
         legacy_state = {
-            "_metadata": {"last_reported_hour": "10", "last_report_time": 1000},
+            "_metadata": {"state_version": 5, "last_reported_hour": "10", "last_report_time": 1000},
             "OLDUSDT": {
                 "layer": "gainer_l1",
                 "st": 1.0,
@@ -320,7 +321,7 @@ class TestLegacyLoserAndLowVolume(unittest.TestCase):
 
     def test_tracked_coin_survives_temporary_volume_dip_but_is_not_reported(self):
         state = {
-            "_metadata": {"last_reported_hour": "10"},
+            "_metadata": {"state_version": 5, "last_reported_hour": "10"},
             "DIPUSDT": {"layer": "gainer_l1", "st": 1.0, "hp": 1.3, "lp": None, "hc": 0, "thc": 40,
                         "added_at": 1_699_990_000, "rev": False, "rvol": 1.0},
         }

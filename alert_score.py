@@ -41,14 +41,71 @@ STRONG = 3      # >= 3 points: sent as a flash alert; fewer points are logged (s
 LABELS = ("Spot≤18%", "funding ต่ำ", "trade ก้อนใหญ่", "trade เยอะ", "ชนะ BTC 7d")
 
 
-class Scorer:
-    """Per-run scorer with a small cache; one instance per bot run."""
+PREFIX_RE = re.compile(r"^(1000000|1000|1M)")
 
-    def __init__(self, session=None):
+
+def spot_candidates(perp_symbol):
+    """Spot symbols to try for a perp, most likely first: 1000PEPEUSDT -> PEPEUSDT, but some coins
+    keep the prefix on spot too (1000SATSUSDT, 1000CATUSDT, 1MBABYDOGEUSDT)."""
+    stripped = PREFIX_RE.sub("", perp_symbol)
+    return [stripped, perp_symbol] if stripped != perp_symbol else [perp_symbol]
+
+
+def fetch_fapi_info(session=None):
+    """From the futures exchangeInfo: {'tradfi': [base assets of stock/ETF/commodity perps],
+    'alias': {spot symbol: perp symbol}} for perps whose name differs from spot (PEPEUSDT ->
+    1000PEPEUSDT). None if the futures API is unreachable (HTTP 451 on US-hosted runners)."""
+    s = session or requests.Session()
+    try:
+        r = s.get(f"{FAPI}/exchangeInfo", timeout=15)
+        if r.status_code != 200:
+            logger.warning(f"[fapi] exchangeInfo HTTP {r.status_code}")
+            return None
+        syms = r.json()["symbols"]
+    except (requests.RequestException, ValueError, KeyError) as e:
+        logger.warning(f"[fapi] exchangeInfo failed: {type(e).__name__}")
+        return None
+    perps = {x["symbol"] for x in syms if x.get("underlyingType") == "COIN"
+             and x.get("contractType") == "PERPETUAL" and x.get("status") == "TRADING"}
+    alias = {}
+    for p in perps:
+        stripped = PREFIX_RE.sub("", p)
+        if stripped != p and stripped not in perps:
+            alias[stripped] = p
+    tradfi = sorted({x["baseAsset"] for x in syms if x.get("underlyingType") not in (None, "COIN", "INDEX")})
+    return {"tradfi": tradfi, "alias": alias}
+
+
+def refresh_fapi_info(metadata, today, fetch=None):
+    """Keeps metadata['fapi_info'] fresh once per UTC day. The last good copy is kept when the
+    futures API is unreachable, so filters keep working on a temporary block."""
+    info = metadata.get("fapi_info") or {}
+    if info.get("checked") != today:
+        fresh = (fetch or fetch_fapi_info)()
+        if fresh:
+            info = dict(fresh, day=today)
+        info["checked"] = today
+        metadata["fapi_info"] = info
+    return info
+
+
+def is_tokenized_stock(spot_symbol, tradfi):
+    """Binance spot lists tokenized stocks/ETFs as <TICKER>B (NVDAB, SOXLB, MUB). Matched against the
+    stock/ETF tickers of the futures TradFi perps; no crypto spot base collides with that rule."""
+    base = spot_symbol[:-4] if spot_symbol.endswith("USDT") else spot_symbol
+    return len(base) > 1 and base.endswith("B") and base[:-1] in tradfi
+
+
+class Scorer:
+    """Per-run scorer with a small cache; one instance per bot run.
+    Called with SPOT symbols (the bot's universe); alias maps them to the perp (PEPEUSDT -> 1000PEPEUSDT)."""
+
+    def __init__(self, session=None, alias=None):
         self.s = session or requests.Session()
         self.ok = None          # futures API reachable?
         self.cache = {}
         self._btc = None
+        self.alias = alias or {}
 
     def _get(self, base, path, params):
         r = self.s.get(f"{base}{path}", params=params, timeout=10)
@@ -80,18 +137,17 @@ class Scorer:
         if not self.available():
             return None
         try:
-            res = compute(self._raw(symbol), self._btc7())
+            res = compute(self._raw(self.alias.get(symbol, symbol), symbol), self._btc7())
         except Exception as e:
             logger.warning(f"[score] {symbol}: {type(e).__name__}")
             res = None
         self.cache[symbol] = res
         return res
 
-    def _raw(self, symbol):
-        daily = self._get(FAPI, "/klines", {"symbol": symbol, "interval": "1d", "limit": 9})
-        hourly = self._get(FAPI, "/klines", {"symbol": symbol, "interval": "1h", "limit": 168})
-        fund = self._get(FAPI, "/fundingRate", {"symbol": symbol, "limit": 3})
-        spot_sym = re.sub(r"^(1000000|1000|1M)", "", symbol)
+    def _raw(self, perp, spot_sym):
+        daily = self._get(FAPI, "/klines", {"symbol": perp, "interval": "1d", "limit": 9})
+        hourly = self._get(FAPI, "/klines", {"symbol": perp, "interval": "1h", "limit": 168})
+        fund = self._get(FAPI, "/fundingRate", {"symbol": perp, "limit": 3})
         try:
             spot = self._get(SPOT, "/klines", {"symbol": spot_sym, "interval": "1d", "limit": 9})
         except RuntimeError:

@@ -4,6 +4,15 @@
 **Status:** ✅ Dual-Bot Architecture Hardened for Personal Use
 
 ## 🟢 Completed Tasks
+0.  **Correctness review (Nov 30, 2026)**:
+    - Tokenized stocks/ETFs (NVDAB, SOXLB, MUB …) no longer appear in the crypto lists.
+    - Fade score now works for coins named differently on futures (PEPE → 1000PEPE, SHIB, BONK, FLOKI …); before they were silently unscored.
+    - Fade Watch: 1000SATS / 1000CAT / 1000CHEEMS / 1MBABYDOGE were wrongly treated as "no spot market"; fixed. A futures↔spot source switch no longer archives every flag as delisted.
+    - Live follow-ups now measure "worse than market" (Fade Watch) and "worse than BTC" (alert scorecard), matching how the backtest was judged.
+    - Scorecard is sent on the first report of each UTC day (not only if the 00 UTC run happened); a coin must be missing 6h before it counts as delisted.
+    - Workflow: `concurrency` group + 15 min timeout so overlapping runs cannot overwrite the Gist.
+    - One-time coin-list reset on upgrade (`STATE_VERSION = 5`): clears 200+ day zombie L1 coins that the old
+      dormant-baseline RVol bug kept alive; report hour and alert log are kept.
 0.  **Short Research & Paper Trading (Nov 30, 2026)**:
     - Deep research + backtest of post-pump shorts on Binance perps 2021–2026 (`research/backtest/`, report in `reports/`). No robust short-term edge; multi-wave pumps cause most losses; long-hold (60–90d) shorts after exhaustion positive 2024–26 but negative 2021–23.
     - Replaced the paper-trade log with `fade_monitor.py`: a daily alert-only Fade Watch (🎯 exhausted after pump, 🕰️ risen for weeks / stalled / not back to base, 🔺 new-wave warnings, 📊 live follow-up). State in Gist `fade_monitor.json`; tests in `tests/test_fade_monitor.py`; backtest in `research/backtest/stale_bt.py`.

@@ -17,6 +17,7 @@ import statistics
 HORIZONS = (("24h", 86_400), ("72h", 259_200), ("7d", 604_800))
 TRACK_SEC = HORIZONS[-1][1]
 DEDUP_SEC = 86_400          # same coin + kind logged at most once per 24h
+MISSING_GRACE_SEC = 6 * 3600  # missing from tickers this long -> archived as delisted
 MAX_RESULTS = 600
 KIND_LABELS = {"t1": "⚠️ Tier1", "bd": "🩸 BD", "radar": "🎯 Radar"}
 
@@ -28,8 +29,17 @@ def _book(metadata):
     return book
 
 
-def log_alert(metadata, symbol, kind, price, peak, now_ts, fade_kind=None, pts=None):
-    """Record one alert. Returns True if logged (False if a duplicate within DEDUP_SEC)."""
+def _btc(ticker_map):
+    t = ticker_map.get("BTCUSDT")
+    try:
+        return float(t["lastPrice"]) if t else None
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def log_alert(metadata, symbol, kind, price, peak, now_ts, fade_kind=None, pts=None, btc=None):
+    """Record one alert. Returns True if logged (False if a duplicate within DEDUP_SEC).
+    btc = BTC price at alert time, so the outcome can also be judged against the market."""
     if not price or price <= 0:
         return False
     book = _book(metadata)
@@ -37,18 +47,21 @@ def log_alert(metadata, symbol, kind, price, peak, now_ts, fade_kind=None, pts=N
         if a["sym"] == symbol and a["kind"] == kind and now_ts - a["ts"] < DEDUP_SEC:
             return False
     book["open"].append({"sym": symbol, "kind": kind, "ts": now_ts, "price": price,
-                         "peak": max(peak or price, price), "max": price, "fw": fade_kind, "pts": pts})
+                         "peak": max(peak or price, price), "max": price, "fw": fade_kind, "pts": pts,
+                         "btc": btc})
     return True
 
 
 def update(metadata, ticker_map, now_ts):
     """Advance every open alert with current tickers; archive after 7 days. Returns archived list."""
     book = _book(metadata)
+    btc_now = _btc(ticker_map)
     archived, still_open = [], []
     for a in book["open"]:
         t = ticker_map.get(a["sym"])
         age = now_ts - a["ts"]
         if t is not None:
+            a.pop("miss_since", None)
             last = float(t["lastPrice"])
             a["max"] = max(a["max"], last)
             if age >= 86_400:
@@ -56,11 +69,18 @@ def update(metadata, ticker_map, now_ts):
             for name, sec in HORIZONS:
                 if age >= sec and a.get(name) is None:
                     a[name] = round(last / a["price"] - 1, 4)
-        if age >= TRACK_SEC or t is None:
+                    if a.get("btc") and btc_now:
+                        a["x" + name] = round((last / a["price"]) / (btc_now / a["btc"]) - 1, 4)
+        else:
+            a.setdefault("miss_since", now_ts)
+        # a coin missing from one ticker response (API hiccup, maintenance) is not a delisting
+        gone = t is None and now_ts - a["miss_since"] >= MISSING_GRACE_SEC
+        if age >= TRACK_SEC or gone:
             rec = {"sym": a["sym"], "kind": a["kind"], "ts": a["ts"], "fw": a.get("fw"), "pts": a.get("pts"),
                    "newhigh": a["max"] > a["peak"], "delisted": t is None}
             for name, _ in HORIZONS:
                 rec[name] = a.get(name)
+                rec["x" + name] = a.get("x" + name)
             archived.append(rec)
         else:
             still_open.append(a)
@@ -74,7 +94,9 @@ def _line(rows, label):
     for name, _ in HORIZONS:
         vals = [r[name] for r in rows if r.get(name) is not None]
         if vals:
-            parts.append(f"{name} ลง {sum(v < 0 for v in vals) / len(vals) * 100:.0f}% "
+            xs = [r["x" + name] for r in rows if r.get("x" + name) is not None]
+            vs_btc = f" (แย่กว่า BTC {sum(v < 0 for v in xs) / len(xs) * 100:.0f}%)" if xs else ""
+            parts.append(f"{name} ลง {sum(v < 0 for v in vals) / len(vals) * 100:.0f}%{vs_btc} "
                          f"med {statistics.median(vals) * 100:+.1f}%")
     if not parts:
         return None
