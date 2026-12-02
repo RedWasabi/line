@@ -1142,7 +1142,8 @@ def main():
     # Futures metadata (stock-token tickers, 1000PEPE-style aliases), refreshed once per UTC day;
     # the last good copy is kept if the futures API is blocked. FUTURES_API=0 = no futures calls.
     futures_on = os.environ.get("FUTURES_API", "1") == "1"
-    fapi_info = alert_score.refresh_fapi_info(metadata, today) if futures_on else (metadata.get("fapi_info") or {})
+    fapi_info = (alert_score.refresh_fapi_info(metadata, today) if futures_on
+                 else (metadata.get("fapi_info") or alert_score.fallback_info()))
     tradfi = set(fapi_info.get("tradfi") or [])
     # Fade-confidence score for bearish alerts (futures API; lazily used, None if disabled)
     scorer = (alert_score.Scorer(alias=fapi_info.get("alias"))
@@ -1360,7 +1361,7 @@ def main():
 
     # 7. Daily Fade Watch list (alert only, once per UTC day; never raises)
     if os.environ.get("FADE_MONITOR", "1") == "1":
-        fade_monitor.run(now_ts, send_telegram_message, dry_run=DRY_RUN, state=fade_state)
+        fade_monitor.run(now_ts, send_telegram_message, dry_run=DRY_RUN, state=fade_state, tradfi=tradfi)
     logger.info("Process completed successfully.")
 
 if __name__ == "__main__":

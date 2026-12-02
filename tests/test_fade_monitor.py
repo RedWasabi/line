@@ -32,7 +32,7 @@ class FakeMarket:
     def __init__(self, daily, tick):
         self.daily, self.tick = daily, tick
 
-    def tickers(self):
+    def tickers(self, tradfi=None):
         return self.tick
 
     def klines(self, sym, interval, limit=None):
@@ -163,7 +163,7 @@ class TestRun(unittest.TestCase):
 
     def test_run_never_raises(self):
         class Broken(FakeMarket):
-            def tickers(self):
+            def tickers(self, tradfi=None):
                 raise RuntimeError("HTTP 451")
         self.assertIsNone(F.run(T0 / 1000, lambda m: None, dry_run=True, market=Broken({}, {}),
                                 state=F.new_state()))
@@ -198,6 +198,28 @@ class TestRun(unittest.TestCase):
         self.assertTrue(st["results"][-1]["sym"] == "1000PEPEUSDT")
         st["flags"]["1000PEPEUSDT"] = {"kind": "stalled", "ts": T0, "last_seen": T0}
         self.assertEqual(F.active_flags(st, T0 / 1000)["PEPEUSDT"], "stalled")
+
+    def test_spot_mode_drops_tokenized_stocks(self):
+        class R:
+            status_code = 200
+
+            def json(self):
+                return [{"symbol": s, "lastPrice": "1", "priceChangePercent": "0", "quoteVolume": "9e7",
+                         "bidPrice": "0.9"} for s in ("SOXSBUSDT", "QNTUSDT")]
+
+        class Sess:
+            def get(self, *a, **kw):
+                return R()
+        tick = F.Market(source="spot", session=Sess()).tickers({"SOXS"})
+        self.assertEqual(set(tick), {"QNTUSDT"})
+
+        st = F.new_state()
+        st["flags"]["SOXSBUSDT"] = {"kind": "stalled", "day": "x", "ts": T0, "price": 1.0, "peak": 2.0,
+                                    "last_seen": T0, "newhigh": False, "src": "spot"}
+        F.run(T0 / 1000 + 300, lambda m: None, dry_run=True, market=FakeMarket({}, {}), state=st,
+              tradfi={"SOXS"})
+        self.assertNotIn("SOXSBUSDT", st["flags"])
+        self.assertEqual(st["results"], [])        # dropped, not counted as a delisted fade
 
     def test_spot_mode_says_stalled_list_is_unfiltered(self):
         rep = F.format_report([], [], set(), [], F.new_state(), "spot")

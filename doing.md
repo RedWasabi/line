@@ -11,6 +11,9 @@
     - Live follow-ups now measure "worse than market" (Fade Watch) and "worse than BTC" (alert scorecard), matching how the backtest was judged.
     - Scorecard is sent on the first report of each UTC day (not only if the 00 UTC run happened); a coin must be missing 6h before it counts as delisted.
     - Workflow: `concurrency` group + 15 min timeout so overlapping runs cannot overwrite the Gist.
+    - Live check (Dec 2): GitHub Actions gets HTTP 451 from the futures API (confirmed in logs). Fade score and
+      Spot/Futures filters are off there; tokenized-stock filtering now uses the committed `fapi_fallback.json`
+      (refresh with `python alert_score.py` from an unblocked machine), also applied to Fade Watch in Spot mode.
     - One-time coin-list reset on upgrade (`STATE_VERSION = 5`): clears 200+ day zombie L1 coins that the old
       dormant-baseline RVol bug kept alive; report hour and alert log are kept.
 0.  **Short Research & Paper Trading (Nov 30, 2026)**:

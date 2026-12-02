@@ -19,9 +19,12 @@ Share of alerts that fell 72h later, by points (IS / OOS / untouched holdout 202
 Needs the USDT-M futures API. If it is blocked (HTTP 451 on US-hosted runners) the score is None
 and alerts are sent unscored, exactly as before.
 """
+import json
 import logging
+import os
 import re
 import statistics
+import time
 
 import requests
 
@@ -76,9 +79,22 @@ def fetch_fapi_info(session=None):
     return {"tradfi": tradfi, "alias": alias}
 
 
+FALLBACK_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fapi_fallback.json")
+
+
+def fallback_info():
+    """Committed snapshot of fetch_fapi_info() for hosts where the futures API is blocked
+    (GitHub Actions gets HTTP 451). Regenerate from an unblocked machine: python alert_score.py"""
+    try:
+        with open(FALLBACK_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"tradfi": [], "alias": {}}
+
+
 def refresh_fapi_info(metadata, today, fetch=None):
     """Keeps metadata['fapi_info'] fresh once per UTC day. The last good copy is kept when the
-    futures API is unreachable, so filters keep working on a temporary block."""
+    futures API is unreachable; with no good copy at all, the committed snapshot is used."""
     info = metadata.get("fapi_info") or {}
     if info.get("checked") != today:
         fresh = (fetch or fetch_fapi_info)()
@@ -86,6 +102,9 @@ def refresh_fapi_info(metadata, today, fetch=None):
             info = dict(fresh, day=today)
         info["checked"] = today
         metadata["fapi_info"] = info
+    if not info.get("tradfi"):
+        fb = fallback_info()
+        return dict(info, tradfi=fb.get("tradfi", []), alias=info.get("alias") or fb.get("alias", {}))
     return info
 
 
@@ -192,3 +211,14 @@ def badge(res):
         return ""
     pts = res[0]
     return f" ⭐<b>{pts}/5</b>" if pts >= STRONG else f" {pts}/5"
+
+
+if __name__ == "__main__":
+    # Refresh the committed fallback snapshot (run from a machine where fapi.binance.com is reachable).
+    data = fetch_fapi_info()
+    if not data:
+        raise SystemExit("futures API unreachable from this machine; fallback not updated")
+    data["generated"] = time.strftime("%Y-%m-%d", time.gmtime())
+    with open(FALLBACK_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1, sort_keys=True)
+    print(f"wrote {FALLBACK_FILE}: {len(data['tradfi'])} TradFi tickers, {len(data['alias'])} aliases")

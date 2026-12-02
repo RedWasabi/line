@@ -111,6 +111,16 @@ class TestSymbolsAndFapiInfo(unittest.TestCase):
         self.assertEqual(info["tradfi"], ["NVDA"])
         self.assertEqual(info["checked"], "2026-12-01")
 
+    def test_blocked_futures_uses_committed_snapshot(self):
+        md = {}
+        info = S.refresh_fapi_info(md, "2026-12-02", fetch=lambda: None)   # GitHub Actions: HTTP 451
+        for tok in ("SOXSBUSDT", "AMZNBUSDT", "AMDBUSDT", "BEBUSDT"):
+            self.assertTrue(S.is_tokenized_stock(tok, set(info["tradfi"])), tok)
+        for coin in ("QNTUSDT", "NEARUSDT", "TRBUSDT", "ARBUSDT", "BNBUSDT", "SHIBUSDT"):
+            self.assertFalse(S.is_tokenized_stock(coin, set(info["tradfi"])), coin)
+        self.assertEqual(info["alias"]["PEPEUSDT"], "1000PEPEUSDT")
+        self.assertNotIn("tradfi", md["fapi_info"])   # snapshot is not written into the Gist state
+
     def test_tokenized_stock_rule(self):
         tradfi = {"NVDA", "MU", "SOXL", "AR"}
         self.assertTrue(S.is_tokenized_stock("NVDABUSDT", tradfi))

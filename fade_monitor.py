@@ -34,7 +34,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
-from alert_score import PREFIX_RE, spot_candidates
+from alert_score import PREFIX_RE, fallback_info, is_tokenized_stock, spot_candidates
 
 logger = logging.getLogger(__name__)
 
@@ -108,8 +108,9 @@ class Market:
             logger.warning(f"[fade] exchangeInfo failed: {type(e).__name__}")
             return None
 
-    def tickers(self):
-        """{symbol: {'last': float, 'chg': float, 'qvol': float}} for tradable crypto USDT pairs."""
+    def tickers(self, tradfi=None):
+        """{symbol: {'last': float, 'chg': float, 'qvol': float}} for tradable crypto USDT pairs.
+        Stock/ETF perps are dropped via exchangeInfo (futures) or the tokenized-stock rule (spot)."""
         out = {}
         allowed = self.crypto_perps() if self.source == "fapi" else None
         for t in self._get("/ticker/24hr"):
@@ -117,6 +118,8 @@ class Market:
             if not sym.endswith("USDT") or sym[:-4] in EXCLUDED_BASES:
                 continue
             if allowed is not None and sym not in allowed:
+                continue
+            if tradfi and is_tokenized_stock(sym, tradfi):
                 continue
             if self.source == "spot" and float(t.get("bidPrice", 0) or 0) <= 0:
                 continue
@@ -470,8 +473,9 @@ def format_report(exhausted, stalled, new_syms, new_high, state, source):
     return "\n".join(L)
 
 
-def run(now_ts, notify, dry_run=False, market=None, state=None):
-    """Entry point called from binance_bot.main(). Scans once per UTC day. Never raises."""
+def run(now_ts, notify, dry_run=False, market=None, state=None, tradfi=None):
+    """Entry point called from binance_bot.main(). Scans once per UTC day. Never raises.
+    tradfi: stock/ETF tickers (tokenized stocks like SOXSB are dropped in spot-fallback mode)."""
     try:
         now_ms = int(now_ts * 1000)
         today = _day_str(now_ms)
@@ -481,8 +485,12 @@ def run(now_ts, notify, dry_run=False, market=None, state=None):
             return None
         if state.get("last_scan_day") == today:
             return state
+        tradfi = set(tradfi or fallback_info().get("tradfi", []))
+        # flags left over from before the stock filter are dropped, not archived as delisted
+        for sym in [s for s in state["flags"] if is_tokenized_stock(s, tradfi)]:
+            state["flags"].pop(sym)
         mkt = market or Market()
-        tick = mkt.tickers()
+        tick = mkt.tickers(tradfi)
         exhausted, stalled, new_syms, new_high = daily_scan(state, mkt, tick, now_ms)
         state["last_scan_day"] = today
         state["source"] = mkt.source
