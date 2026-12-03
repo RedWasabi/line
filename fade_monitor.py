@@ -302,6 +302,23 @@ def closed_only(daily, now_ms):
     return [k for k in daily if k["close_t"] < now_ms]
 
 
+def fill_gaps(d):
+    """Fills missing daily candles (exchange maintenance days) with a flat zero-volume candle at the
+    previous close, so "day i" stays calendar day i (same as the Bitget backtest)."""
+    if not d:
+        return d
+    out = [d[0]]
+    for k in d[1:]:
+        while k["t"] - out[-1]["t"] > DAY_MS:
+            p = out[-1]
+            t = p["t"] + DAY_MS
+            out.append({"t": t, "o": p["c"], "h": p["c"], "l": p["c"], "c": p["c"], "qv": 0.0,
+                        "close_t": t + DAY_MS - 1})
+        if k["t"] > out[-1]["t"]:
+            out.append(k)
+    return out
+
+
 def _avg_qv(d, a, b):
     seg = d[max(0, a):b]
     return sum(k["qv"] for k in seg) / len(seg) if seg else 0.0
@@ -309,7 +326,9 @@ def _avg_qv(d, a, b):
 
 def exhausted_info(d, floors):
     """d: closed daily candles, oldest->newest. Tests the last close against every +30% day in
-    the previous WATCH_DAYS days (latest pump first). Returns dict or None."""
+    the previous WATCH_DAYS days (latest pump first) and returns the first pump it qualifies for,
+    or None. Like the backtest (stale_bt.exhausted_signals), an older pump still counts when a
+    later +30% day does not qualify."""
     i = len(d) - 1
     if i < 10:
         return None
@@ -329,7 +348,6 @@ def exhausted_info(d, floors):
         if span > 0 and c <= peak * (1 - EXHAUST_PULLBACK) and (c - pre) / span <= EXHAUST_RETENTION:
             return {"pump_day": _day_str(d[p]["t"]), "pump_pct": d[p]["c"] / pre - 1, "days": i - p,
                     "peak": peak, "from_peak": c / peak - 1, "keep": (c - pre) / span, "close": c}
-        return None  # only the latest pump in the window counts
     return None
 
 
@@ -385,15 +403,18 @@ def daily_scan(state, mkt, tick, now_ms):
     floors = FLOORS[mkt.source]
     flags = state["flags"]
     syms = {s for s, t in tick.items() if t["qvol"] >= floors[1] * 0.5} | {s for s in flags if s in tick}
-    daily = _fetch_daily(mkt, sorted(syms))
+    raw_daily = _fetch_daily(mkt, sorted(syms))
+    # closed candles, gaps filled: the same day grid the backtest measures on
+    daily = {s: fill_gaps(closed_only(raw, now_ms)) for s, raw in raw_daily.items()}
     mkt_idx = market_index(state, tick, floors, now_ms)
 
     exhausted, stalled, new_high, new_syms = [], [], [], set()
-    for sym, raw in daily.items():
-        d = closed_only(raw, now_ms)
+    for sym, d in daily.items():
         if len(d) < 3:
             continue
         f = flags.get(sym)
+        if f:
+            record_entry(f, d)
         if f and not f.get("newhigh") and any(k["h"] > f["peak"] for k in d if k["t"] >= f["ts"] - DAY_MS):
             f["newhigh"] = True
             new_high.append(sym)
@@ -429,10 +450,10 @@ def daily_scan(state, mkt, tick, now_ms):
             _archive(state, sym, f)
         flags[sym] = {"kind": kind, "day": _day_str(now_ms), "ts": now_ms, "price": hit["close"],
                       "peak": hit["peak"], "last_seen": now_ms, "newhigh": False, "star": star,
-                      "mi": mkt_idx, "src": mkt.source}
+                      "mi": mkt_idx, "src": mkt.source, "sig_t": d[-1]["t"]}
         new_syms.add(sym)
 
-    _follow_up(state, tick, now_ms, mkt.source)
+    _follow_up(state, tick, now_ms, mkt.source, daily=daily, min_liq=floors[1])
     exhausted.sort(key=lambda x: (not x["star"], x["from_peak"]))
     stalled.sort(key=lambda x: (not x["star"], -x["still_up"]))
     return exhausted, stalled, new_syms, new_high
@@ -452,18 +473,49 @@ def market_index(state, tick, floors, now_ms):
     return m["idx"]
 
 
+def record_entry(f, d):
+    """Entry = open of the day after the signal day (the backtest's fwd_daily entry). Recorded on the
+    first scan whose closed candles include that day; `price` (signal-day close) stays for display."""
+    if f.get("entry_t") is not None or f.get("sig_t") is None:
+        return
+    k = next((k for k in d if k["t"] == f["sig_t"] + DAY_MS), None)
+    if k and k["o"] > 0:
+        f["entry"], f["entry_t"] = k["o"], k["t"]
+
+
+def market_median(daily, entry_t, end_t, min_liq):
+    """Median of close(end_t) / open(entry_t) - 1 over liquid perps (7-day average volume up to the
+    signal day >= min_liq), as common.market_medians in the backtest. None with fewer than 5 coins."""
+    rets = []
+    for d in daily.values():
+        pos = {k["t"]: j for j, k in enumerate(d)}
+        a, b = pos.get(entry_t), pos.get(end_t)
+        if a is None or b is None or a < 1 or d[a]["o"] <= 0:
+            continue
+        if _avg_qv(d, a - 7, a) < min_liq:
+            continue
+        rets.append(d[b]["c"] / d[a]["o"] - 1)
+    return statistics.median(rets) if len(rets) >= 5 else None
+
+
 def _archive(state, sym, f):
     state["results"].append({"sym": sym, "kind": f["kind"], "day": f["day"], "newhigh": f.get("newhigh", False),
-                             "star": f.get("star", False),
+                             "star": f.get("star", False), "bench": f.get("bench"),
                              **{f"chg{h}": f.get(f"chg{h}") for h in FOLLOW_DAYS},
                              **{f"ex{h}": f.get(f"ex{h}") for h in FOLLOW_DAYS}})
     state["results"] = state["results"][-MAX_RESULTS:]
 
 
-def _follow_up(state, tick, now_ms, source=None):
-    """Record price change (absolute and vs the market index) 14/30/60 days after each first flag;
-    archive after 60 days or when the coin is delisted."""
+def _follow_up(state, tick, now_ms, source=None, daily=None, min_liq=0.0):
+    """Record price change 14/30/60 days after each first flag; archive after 60 days or when the
+    coin is delisted.
+    chg{h}: ticker last / signal-day close - 1.
+    ex{h} : vs the market, measured like the backtest when the flag has an entry: close(now) / entry - 1
+            minus the median of the same-window return over liquid perps (bench "median"). Flags without
+            an entry (older state) or without the daily data keep the chained 24h-median index (bench "index")."""
     idx = (state.get("mkt") or {}).get("idx")
+    daily = daily or {}
+    medians = {}
     for sym, f in list(state["flags"].items()):
         age = (now_ms - f["ts"]) / DAY_MS
         missing = sym not in tick
@@ -473,13 +525,30 @@ def _follow_up(state, tick, now_ms, source=None):
         for h in FOLLOW_DAYS:
             if age >= h and f.get(f"chg{h}") is None:
                 f[f"chg{h}"] = None if last is None else round(last / f["price"] - 1, 4)
-                if last is not None and idx and f.get("mi"):
+                ex = _excess_median(f, daily.get(sym), daily, min_liq, medians) if last is not None else None
+                if ex is not None:
+                    f[f"ex{h}"], f["bench"] = round(ex, 4), "median"
+                elif last is not None and idx and f.get("mi"):
                     f[f"ex{h}"] = round((last / f["price"]) / (idx / f["mi"]) - 1, 4)
+                    f.setdefault("bench", "index")
         if age >= FOLLOW_DAYS[-1] or missing:
             if missing:
                 f["delisted"] = True
             _archive(state, sym, f)
             state["flags"].pop(sym)
+
+
+def _excess_median(f, d, daily, min_liq, cache):
+    """Coin return from entry to its latest closed candle minus the liquid-market median over the same
+    window; None when the flag has no entry or the data is missing."""
+    if f.get("entry_t") is None or not d or d[-1]["t"] <= f["entry_t"]:
+        return None
+    end_t = d[-1]["t"]
+    key = (f["entry_t"], end_t)
+    if key not in cache:
+        cache[key] = market_median(daily, f["entry_t"], end_t, min_liq)
+    m = cache[key]
+    return None if m is None else d[-1]["c"] / f["entry"] - 1 - m
 
 
 def follow_stats(state, kind, h, star_only=False):
