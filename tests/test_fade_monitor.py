@@ -243,6 +243,19 @@ class TestRun(unittest.TestCase):
         self.assertIn("Spot(Binance) 1.5x ของ Fut", msgs[0])
         self.assertIn("Bitget Futures", msgs[0])
 
+    def test_stalled_with_unknown_spot_share_is_dropped(self):
+        daily = {"RUNUSDT": series(stalled_closes(), qv=5e6)}
+        tick = {"RUNUSDT": {"last": 10.0, "chg": 0, "qvol": 6e6}}
+
+        class FailingSpot(FakeMarket):
+            source = "bitget"
+
+            def spot_qv(self, sym, days=7):
+                return None                              # spot request failed (429 / 5xx)
+        st = F.run(T0 / 1000 + 300, lambda m: None, dry_run=True, market=FailingSpot(daily, tick),
+                   state=F.new_state())
+        self.assertNotIn("RUNUSDT", st["flags"])         # never listed unfiltered
+
     def test_bitget_client_tickers_and_paged_daily(self):
         today = int(F.time.time() // 86400 * 86400 * 1000)
         calls = []

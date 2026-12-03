@@ -1146,8 +1146,9 @@ def main():
                  else (metadata.get("fapi_info") or alert_score.fallback_info()))
     tradfi = set(fapi_info.get("tradfi") or [])
     # Fade-confidence score for bearish alerts (futures API; lazily used, None if disabled)
+    score_enabled = os.environ.get("ALERT_SCORE", "1") == "1"
     scorer = (alert_score.Scorer(alias=fapi_info.get("alias"))
-              if futures_on and os.environ.get("ALERT_SCORE", "1") == "1" else None)
+              if futures_on and score_enabled else None)
 
     # Fade Watch state comes from the same Gist response (no extra request); None = not readable
     fade_state = None
@@ -1270,11 +1271,12 @@ def main():
             flash_event["fade"] = fade_flags.get(symbol)
             flash_event["fscore"] = scorer.score(symbol) if scorer else None
             pts = flash_event["fscore"][0] if flash_event["fscore"] else None
-            # Backtest: low-score alerts were no better than a random hour -> logged, not pushed
-            if pts is None or pts >= alert_score.STRONG:
+            # Backtest: low-score and unscored alerts were no better than a random hour -> logged, not pushed
+            # ALERT_SCORE=0 is an explicit opt-out: send every alert as before
+            if not score_enabled or (pts is not None and pts >= alert_score.STRONG):
                 flash_events.append(flash_event)
             else:
-                logger.info(f"Flash alert for {symbol} held back (fade score {pts}/5)")
+                logger.info(f"Flash alert for {symbol} held back (fade score {'n/a' if pts is None else pts}/5)")
             alert_tracker.log_alert(metadata, symbol, "bd" if flash_event["tier"] == 2 else "t1",
                                     flash_event["curr_price"], flash_event["hp"], now_ts,
                                     fade_kind=flash_event["fade"], pts=pts, btc=btc_price)

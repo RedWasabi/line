@@ -82,7 +82,7 @@ largest 1h avg trade size ≥ 1.67× normal, ≥ 1.04M futures trades/24h, coin 
 Share fell 72h later on the untouched 2026-06..11 holdout: 0 pts 48%, 3 pts 60%, 4 pts 67%, 5 pts 76% (random hour 58%).
 - Flash alerts are pushed only at ≥ 3 points (lower scores are logged in the scorecard only).
 - Radar / Breakdown cards show ⭐n/5 and sort by score.
-- Needs the futures API; if blocked (HTTP 451) alerts go out unscored as before. Disable with `ALERT_SCORE=0`.
+- Needs the futures API; if blocked (HTTP 451) unscored flash alerts are held back (logged only). `ALERT_SCORE=0` turns scoring off and sends every alert as before.
 
 ### Alert Scorecard (`alert_tracker.py`)
 Every ⚠️ Tier 1, 🩸 Breakdown and 🎯 Pre-Drop Radar alert is logged (same coin + kind at most once per 24h) and
