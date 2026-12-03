@@ -16,9 +16,15 @@ Share of alerts that fell 72h later, by points (IS / OOS / untouched holdout 202
   0 pts 44/50/48%   1 pt 52/53/50%   2 pts 58/54/55%   3 pts 54/60/60%   4 pts 57/64/67%   5 pts 62/68/76%
   (any hour of the same pumps: 52/56/58%). Roughly 25-30% still make a new high within 72h at every level.
 
-Needs the USDT-M futures API. If it is blocked (HTTP 451 on US-hosted runners) the score is None
-and the flash alert is held back (logged only), because unscored alerts were no better than a random
-hour. Set ALERT_SCORE=0 to turn scoring off and send every alert as before.
+Needs the USDT-M futures API. If it is blocked (HTTP 451 on US-hosted runners, e.g. GitHub Actions)
+the bot uses BitgetScorer instead: a 0-3 score from Bitget USDT-M perps + Binance spot, with only the
+checks Bitget data can feed (spot-light, funding, outran BTC; Bitget candles carry no trade count, so
+whale size and busy are dropped). Backtest of that 3-check score on the same alerts
+(combine.py --track1-3, combine_track1_3_results.txt), share that fell 72h later at >= 3 points:
+  IS 61% (n=346, any hour 52%)  OOS 68% (n=988, any hour 56%)  holdout 71% (n=397, any hour 58%) -> PASS
+If neither scorer can score a coin, the score is None and the flash alert is held back (logged only),
+because unscored alerts were no better than a random hour. Set ALERT_SCORE=0 to turn scoring off and
+send every alert as before.
 """
 import json
 import logging
@@ -33,6 +39,8 @@ logger = logging.getLogger(__name__)
 
 FAPI = "https://fapi.binance.com/fapi/v1"
 SPOT = "https://data-api.binance.vision/api/v3"
+BITGET = "https://api.bitget.com/api/v2/mix/market"
+BITGET_PRODUCT = "USDT-FUTURES"
 HOUR_MS = 3_600_000
 DAY_MS = 86_400_000
 
@@ -43,6 +51,12 @@ TRADES24_MIN = 1_040_000
 RS7_MIN = 0.325
 STRONG = 3      # >= 3 points: sent as a flash alert; fewer points are logged (scorecard) but not pushed
 LABELS = ("Spot≤18%", "funding ต่ำ", "trade ก้อนใหญ่", "trade เยอะ", "ชนะ BTC 7d")
+# Bitget perp volume is ~7.1% of Binance perp volume (median over 30k coin-days, bitget_fade_results.txt),
+# so "spot <= 18% of Binance perp volume" becomes "spot <= 0.18 / 0.071 ~= 2.5x Bitget perp volume".
+BITGET_VOL_RATIO = 0.071
+BITGET_SPOT_SHARE_MAX = SPOT_SHARE_MAX / BITGET_VOL_RATIO
+BITGET_STRONG = 3   # cut picked on IS only in combine.py --track1-3 (PASS in IS and OOS)
+BITGET_LABELS = ("Spot≤2.5x Bitget", "funding ต่ำ", "ชนะ BTC 7d")
 
 
 PREFIX_RE = re.compile(r"^(1000000|1000|1M)")
@@ -119,6 +133,7 @@ def is_tokenized_stock(spot_symbol, tradfi):
 class Scorer:
     """Per-run scorer with a small cache; one instance per bot run.
     Called with SPOT symbols (the bot's universe); alias maps them to the perp (PEPEUSDT -> 1000PEPEUSDT)."""
+    strong = STRONG
 
     def __init__(self, session=None, alias=None):
         self.s = session or requests.Session()
@@ -206,12 +221,137 @@ def compute(raw, btc7):
     return sum(checks), labels, len(checks)
 
 
+def bitget_perp_for(spot_symbol, contracts):
+    """Bitget perp for a Binance spot symbol: SYM, then 1000SYM, then the prefix-stripped name
+    (BONKUSDT -> 1000BONKUSDT, 1000SATSUSDT -> 1000SATSUSDT). None if Bitget lists none of them."""
+    for c in (spot_symbol, "1000" + spot_symbol, PREFIX_RE.sub("", spot_symbol)):
+        if c in contracts:
+            return c
+    return None
+
+
+def compute_bitget(raw, btc7):
+    """Pure 3-check scoring. raw: Bitget daily candles [ts, o, h, l, c, baseVol, quoteVol] (oldest
+    first, last still open), Bitget funding history [{'fundingRate', ...}] (any order), Binance spot
+    daily klines (quote volume at index 7)."""
+    daily = raw["daily"][:-1]
+    checks = []
+    # 1 spot-light, vs Bitget perp volume (rescaled cut)
+    perp7 = sum(float(k[6]) for k in daily[-7:])
+    spot_by_t = {int(k[0]): float(k[7]) for k in raw["spot"]}
+    spot7 = sum(spot_by_t.get(int(k[0]), 0.0) for k in daily[-7:])
+    checks.append(spot7 > 0 and perp7 > 0 and spot7 / perp7 <= BITGET_SPOT_SHARE_MAX)
+    # 2 funding: mean of the last 3 rates
+    rates = [float(f["fundingRate"]) for f in raw["fund"][:3]]
+    checks.append(bool(rates) and sum(rates) / len(rates) <= FUNDING_MAX)
+    # 3 outran BTC over 7 days
+    rs = None
+    if len(daily) >= 8 and float(daily[-8][4]) > 0:
+        rs = float(daily[-1][4]) / float(daily[-8][4]) - 1 - btc7
+    checks.append(rs is not None and rs >= RS7_MIN)
+    labels = [BITGET_LABELS[i] for i, ok in enumerate(checks) if ok]
+    return sum(checks), labels, len(checks)
+
+
+class BitgetScorer:
+    """Same interface as Scorer, from Bitget USDT-M perps (+ Binance spot volume). Used when the
+    Binance futures API is blocked. Called with Binance SPOT symbols."""
+    strong = BITGET_STRONG
+
+    def __init__(self, session=None):
+        self.s = session or requests.Session()
+        self.ok = None
+        self.contracts = set()
+        self.cache = {}
+        self._btc = None
+
+    def _get(self, base, path, params):
+        r = self.s.get(f"{base}{path}", params=params, timeout=10)
+        if r.status_code != 200:
+            raise RuntimeError(f"HTTP {r.status_code}")
+        d = r.json()
+        if base == BITGET:
+            if str(d.get("code")) != "00000":
+                raise RuntimeError(f"Bitget code {d.get('code')}")
+            return d["data"]
+        return d
+
+    def available(self):
+        if self.ok is None:
+            try:
+                data = self._get(BITGET, "/contracts", {"productType": BITGET_PRODUCT})
+                self.contracts = {c["symbol"] for c in data if c.get("symbolStatus", "normal") == "normal"}
+                self.ok = bool(self.contracts)
+            except Exception as e:
+                logger.warning(f"[score] Bitget contracts failed: {type(e).__name__}")
+                self.ok = False
+            if not self.ok:
+                logger.warning("[score] Bitget unreachable; unscored flash alerts are held back")
+        return self.ok
+
+    def _daily(self, perp):
+        return self._get(BITGET, "/candles", {"symbol": perp, "productType": BITGET_PRODUCT,
+                                              "granularity": "1Dutc", "limit": 9})
+
+    def _btc7(self):
+        if self._btc is None:
+            closed = sorted(self._daily("BTCUSDT"), key=lambda k: int(k[0]))[:-1]
+            self._btc = float(closed[-1][4]) / float(closed[-8][4]) - 1
+        return self._btc
+
+    def score(self, symbol):
+        """(points, [labels], 3) or None (Bitget unreachable, no Bitget perp, or a fetch failed)."""
+        if symbol in self.cache:
+            return self.cache[symbol]
+        if not self.available():
+            return None
+        perp = bitget_perp_for(symbol, self.contracts)
+        res = None
+        if perp is None:
+            logger.info(f"[score] {symbol}: no Bitget perp")
+        else:
+            try:
+                res = compute_bitget(self._raw(perp, symbol), self._btc7())
+            except Exception as e:
+                logger.warning(f"[score] {symbol} (Bitget {perp}): {type(e).__name__}")
+        self.cache[symbol] = res
+        return res
+
+    def _raw(self, perp, spot_sym):
+        daily = sorted(self._daily(perp), key=lambda k: int(k[0]))
+        fund = self._get(BITGET, "/history-fund-rate", {"symbol": perp, "productType": BITGET_PRODUCT,
+                                                        "pageSize": 3})
+        fund = sorted(fund, key=lambda f: -int(f.get("fundingTime", 0)))
+        try:
+            spot = self._get(SPOT, "/klines", {"symbol": spot_sym, "interval": "1d", "limit": 9})
+        except RuntimeError:
+            spot = []
+        return {"daily": daily, "fund": fund, "spot": spot}
+
+
+def fapi_reachable(session=None):
+    try:
+        return (session or requests).get(f"{FAPI}/ping", timeout=8).status_code == 200
+    except requests.RequestException:
+        return False
+
+
+def make_scorer(alias=None, futures_on=True, reachable=None):
+    """Binance-futures Scorer (0-5) when fapi is reachable, else BitgetScorer (0-3).
+    futures_on=False (FUTURES_API=0) skips the Binance futures probe and goes straight to Bitget."""
+    if futures_on and (reachable or fapi_reachable)():
+        return Scorer(alias=alias)
+    logger.info("[score] Binance futures API not used/reachable; scoring from Bitget (0-3)")
+    return BitgetScorer()
+
+
 def badge(res):
-    """Short Telegram badge, e.g. ' ⭐4/5' / ' 2/5' / '' (unscored)."""
+    """Short Telegram badge, e.g. ' ⭐4/5' / ' 2/5' / ' ⭐3/3' / '' (unscored)."""
     if res is None:
         return ""
-    pts = res[0]
-    return f" ⭐<b>{pts}/5</b>" if pts >= STRONG else f" {pts}/5"
+    pts, n = res[0], res[2]
+    strong = BITGET_STRONG if n == 3 else STRONG
+    return f" ⭐<b>{pts}/{n}</b>" if pts >= strong else f" {pts}/{n}"
 
 
 if __name__ == "__main__":

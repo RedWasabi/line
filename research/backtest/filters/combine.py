@@ -153,17 +153,23 @@ def t1_describe(rows, base, label, out):
     print(f"{label}\n    " + "\n    ".join(parts), file=out)
 
 
-def track1(out):
-    import track1_intraday as T1
-    rows, base = json.load(open(T1.OUT))
-    rows = [r for r in rows if r["kind"] in ("bd", "radar")]
-    # one row per (event, hour): bd and radar often fire on the same bar
+def dedup_alerts(rows):
+    """Breakdown + Radar rows, one per (event, hour): bd and radar often fire on the same bar."""
     seen, uniq = set(), []
     for r in rows:
+        if r["kind"] not in ("bd", "radar"):
+            continue
         k = (r["sym"], r["t"])
         if k not in seen:
             seen.add(k)
             uniq.append(r)
+    return uniq
+
+
+def track1(out):
+    import track1_intraday as T1
+    rows, base = json.load(open(T1.OUT))
+    uniq = dedup_alerts(rows)
     print("\n================ Track 1: Breakdown + Radar alerts (deduplicated per hour)", file=out)
     t1_describe(uniq, base, "unfiltered alerts", out)
     tests = [(n, None, p) for n, p in T1.tests_for(uniq)]
@@ -202,7 +208,75 @@ def track1(out):
     t1_describe(sub, base, "  points >= 3", out)
 
 
+# Bitget-only score: the checks Bitget data can feed (its candles carry no trade count, so the
+# whale-size and busy checks are dropped). Thresholds unchanged from the 5-check score.
+T13_FNS = [("spot-light <=0.18", lambda r: r.get("spot_share") is not None and r["spot_share"] <= 0.18),
+           ("funding <=5.8e-05", lambda r: r.get("fund3") is not None and r["fund3"] <= 5.8e-05),
+           ("RS7 >=+32.5%", lambda r: r.get("rs7") is not None and r["rs7"] >= 0.325)]
+T13_MARGIN = 0.04       # PASS: fell-72h share >= any-hour baseline + 4 pp, in IS and in OOS
+T13_MIN_N = 200         # ... with n >= 200 in each
+
+
+def fell72(rows):
+    v = [r["ret72"] for r in rows if r.get("ret72") is not None]
+    return (sum(x < 0 for x in v) / len(v) if v else float("nan")), len(v)
+
+
+def track1_3(rows_path, out):
+    """Rules fixed before running: send cut (>= 2 or >= 3 points) picked on IS only, by the larger
+    fell-72h excess over the any-hour baseline (n >= 200); PASS if that cut beats the baseline by
+    >= 4 pp in both IS and OOS with n >= 200 each. HOLD (already used once) is descriptive only."""
+    rows, base = json.load(open(rows_path))
+    uniq = dedup_alerts(rows)
+    pts = lambda r: sum(1 for _, f in T13_FNS if f(r))
+    print("================ Track 1, Bitget-only 3-check score (Breakdown + Radar, deduplicated per hour)", file=out)
+    print("checks: " + ", ".join(n for n, _ in T13_FNS), file=out)
+    print(f"rules (fixed before running): cut in {{2, 3}} picked on IS only; PASS = fell72 >= any-hour + "
+          f"{T13_MARGIN*100:.0f} pp in IS and OOS, n >= {T13_MIN_N} each; HOLD descriptive only", file=out)
+    t1_describe(uniq, base, "unfiltered alerts", out)
+    for p in range(4):
+        t1_describe([r for r in uniq if pts(r) == p], base, f"  points = {p}", out)
+    for c in (2, 3):
+        t1_describe([r for r in uniq if pts(r) >= c], base, f"  points >= {c}", out)
+    bl = {per: fell72([r for r in base if r["per"] == per])[0] for per in ("IS", "OOS", "HOLD")}
+    print("\n-- cut selection on IS (fell72 minus any-hour baseline)", file=out)
+    best = None
+    for c in (2, 3):
+        f, n = fell72([r for r in uniq if pts(r) >= c and r["per"] == "IS"])
+        print(f"    >= {c}: IS n={n:5d} fell72 {f*100:4.1f}% vs any hour {bl['IS']*100:4.1f}% -> "
+              f"{(f - bl['IS'])*100:+4.1f} pp", file=out)
+        if n >= T13_MIN_N and (best is None or f - bl["IS"] > best[1]):
+            best = (c, f - bl["IS"])
+    if best is None:
+        print("\nVERDICT: FAIL (no cut has n >= 200 in IS)", file=out)
+        return None, False
+    cut = best[0]
+    print(f"    chosen cut: >= {cut} points", file=out)
+    ok = True
+    print("\n-- verdict at the chosen cut", file=out)
+    for per in ("IS", "OOS", "HOLD"):
+        f, n = fell72([r for r in uniq if pts(r) >= cut and r["per"] == per])
+        d = f - bl[per]
+        good = n >= T13_MIN_N and d >= T13_MARGIN
+        if per != "HOLD":
+            ok = ok and good
+        tag = "descriptive" if per == "HOLD" else ("ok" if good else "FAIL")
+        print(f"    {per:4s} n={n:5d} fell72 {f*100:4.1f}% vs any hour {bl[per]*100:4.1f}% -> {d*100:+4.1f} pp  [{tag}]",
+              file=out)
+    print(f"\nVERDICT: {'PASS' if ok else 'FAIL'} (cut >= {cut})", file=out)
+    return cut, ok
+
+
 def main():
+    if "--track1-3" in sys.argv:
+        # track1_rows.json is git-ignored; pass its path as the next argument or via TRACK1_ROWS
+        i = sys.argv.index("--track1-3")
+        path = (sys.argv[i + 1] if len(sys.argv) > i + 1 else None) or os.environ.get("TRACK1_ROWS")             or os.path.join(C.HERE, "track1_rows.json")
+        res = os.path.join(C.HERE, "combine_track1_3_results.txt")
+        with open(res, "w", encoding="utf-8") as out:
+            track1_3(path, out)
+        print(open(res, encoding="utf-8").read())
+        return
     if "--track1" in sys.argv:
         with open(os.path.join(C.HERE, "combine_track1_results.txt"), "w", encoding="utf-8") as out:
             track1(out)

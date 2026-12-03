@@ -1145,10 +1145,11 @@ def main():
     fapi_info = (alert_score.refresh_fapi_info(metadata, today) if futures_on
                  else (metadata.get("fapi_info") or alert_score.fallback_info()))
     tradfi = set(fapi_info.get("tradfi") or [])
-    # Fade-confidence score for bearish alerts (futures API; lazily used, None if disabled)
+    # Fade-confidence score for bearish alerts: Binance futures (0-5) when reachable, else Bitget (0-3).
+    # None only when ALERT_SCORE=0.
     score_enabled = os.environ.get("ALERT_SCORE", "1") == "1"
-    scorer = (alert_score.Scorer(alias=fapi_info.get("alias"))
-              if futures_on and score_enabled else None)
+    scorer = (alert_score.make_scorer(alias=fapi_info.get("alias"), futures_on=futures_on)
+              if score_enabled else None)
 
     # Fade Watch state comes from the same Gist response (no extra request); None = not readable
     fade_state = None
@@ -1273,10 +1274,12 @@ def main():
             pts = flash_event["fscore"][0] if flash_event["fscore"] else None
             # Backtest: low-score and unscored alerts were no better than a random hour -> logged, not pushed
             # ALERT_SCORE=0 is an explicit opt-out: send every alert as before
-            if not score_enabled or (pts is not None and pts >= alert_score.STRONG):
+            if not score_enabled or (pts is not None and pts >= scorer.strong):
                 flash_events.append(flash_event)
             else:
-                logger.info(f"Flash alert for {symbol} held back (fade score {'n/a' if pts is None else pts}/5)")
+                fs = flash_event["fscore"]
+                logger.info(f"Flash alert for {symbol} held back (fade score "
+                            f"{'n/a' if fs is None else f'{fs[0]}/{fs[2]} {fs[1]}'})")
             alert_tracker.log_alert(metadata, symbol, "bd" if flash_event["tier"] == 2 else "t1",
                                     flash_event["curr_price"], flash_event["hp"], now_ts,
                                     fade_kind=flash_event["fade"], pts=pts, btc=btc_price)
