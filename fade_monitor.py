@@ -407,11 +407,16 @@ def daily_scan(state, mkt, tick, now_ms):
             continue
         kind = "exhausted" if ex else "stalled"
         share = None
-        if mkt.source in SPOT_SHARE_MAX and hasattr(mkt, "spot_qv"):
+        spot_filtered = mkt.source in SPOT_SHARE_MAX and hasattr(mkt, "spot_qv")
+        if spot_filtered:
             share = spot_share(d, mkt.spot_qv(sym))
         spot_light = share is not None and 0 < share <= SPOT_SHARE_MAX.get(mkt.source, 0)
-        if kind == "stalled" and share is not None and not spot_light:
-            continue  # unfiltered stalled list had no edge over the market; keep futures-driven coins only
+        if kind == "stalled" and spot_filtered and not spot_light:
+            # unfiltered stalled list had no edge over the market; keep futures-driven coins only.
+            # An unknown share (spot request failed) is dropped too, so the list is never silently unfiltered.
+            if share is None:
+                print(f"[fade] {sym} stalled skipped: spot share unknown")
+            continue
         star = spot_light if kind == "exhausted" else (spot_light and hit["from_peak"] <= -DEEP_DRAWDOWN)
         (exhausted if ex else stalled).append(dict(hit, sym=sym, qvol=tick[sym]["qvol"] if sym in tick else 0,
                                                    spot_share=share, spot_src=mkt.source, star=star))

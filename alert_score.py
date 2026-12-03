@@ -17,7 +17,8 @@ Share of alerts that fell 72h later, by points (IS / OOS / untouched holdout 202
   (any hour of the same pumps: 52/56/58%). Roughly 25-30% still make a new high within 72h at every level.
 
 Needs the USDT-M futures API. If it is blocked (HTTP 451 on US-hosted runners) the score is None
-and alerts are sent unscored, exactly as before.
+and the flash alert is held back (logged only), because unscored alerts were no better than a random
+hour. Set ALERT_SCORE=0 to turn scoring off and send every alert as before.
 """
 import json
 import logging
@@ -139,7 +140,7 @@ class Scorer:
             except requests.RequestException:
                 self.ok = False
             if not self.ok:
-                logger.warning("[score] futures API unreachable; alerts are sent unscored")
+                logger.warning("[score] futures API unreachable; unscored flash alerts are held back")
         return self.ok
 
     def _btc7(self):
