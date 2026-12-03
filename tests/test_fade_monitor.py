@@ -87,7 +87,76 @@ class TestSignals(unittest.TestCase):
         self.assertIsNotNone(F.stalled_info(F.closed_only(series(plateau), T0), F.FLOORS["fapi"]))
 
 
+    def test_older_pump_found_when_latest_pump_fails(self):
+        # pump 1: 10 -> 13.5 (high 15), sinks to 8; pump 2: 8 -> 10.8 (+35%) keeps 83% of its pump (fails)
+        closes = [10.0] * 20 + [13.5, 11.0, 8.0, 10.8, 10.5]
+        highs = [10.1] * 20 + [15.0, 13.5, 11.0, 11.0, 10.9]
+        ex = F.exhausted_info(F.closed_only(series(closes, highs), T0), F.FLOORS["fapi"])
+        self.assertIsNotNone(ex)                     # the older pump still qualifies
+        self.assertEqual(ex["days"], 4)
+        self.assertEqual(ex["pump_day"], F._day_str(T0 - 5 * D))
+        self.assertAlmostEqual(ex["keep"], (10.5 - 10) / 5)
+
+    def test_fill_gaps(self):
+        d = [day(T0, 1, 2, 0.5, 1.5), day(T0 + D, 1.5, 2, 1, 1.8), day(T0 + 3 * D, 1.9, 2.5, 1.7, 2.2)]
+        f = F.fill_gaps(d)
+        self.assertEqual([k["t"] for k in f], [T0 + j * D for j in range(4)])
+        gap = f[2]
+        self.assertEqual((gap["o"], gap["h"], gap["l"], gap["c"], gap["qv"]), (1.8, 1.8, 1.8, 1.8, 0.0))
+        self.assertEqual(gap["close_t"], T0 + 3 * D - 1)
+        self.assertIs(f[3], d[2])
+        self.assertEqual(F.fill_gaps([]), [])
+        self.assertEqual(F.fill_gaps(d[:2] + [d[1]]), d[:2])      # duplicate day dropped
+
+
 class TestRun(unittest.TestCase):
+
+    def test_entry_recorded_at_next_days_open_on_next_scan(self):
+        c1, h1 = exhausted_closes()
+        daily = {"PUMPUSDT": series(c1, h1)}
+        tick = {"PUMPUSDT": {"last": 11.0, "chg": -8, "qvol": 200e6}}
+        mkt, state = FakeMarket(daily, tick), F.new_state()
+        F.run(T0 / 1000 + 300, lambda m: None, dry_run=True, market=mkt, state=state)
+        f = state["flags"]["PUMPUSDT"]
+        self.assertEqual(f["sig_t"], T0 - D)
+        self.assertEqual(f["price"], 11.0)               # signal-day close, kept for display
+        self.assertNotIn("entry", f)                     # the next day has not opened/closed yet
+
+        nxt = series(c1 + [10.6], h1 + [11.4], end=T0 + D)
+        nxt[-2]["o"] = 10.9                              # the day after the signal opens at 10.9
+        daily["PUMPUSDT"] = nxt
+        F.run(T0 / 1000 + D / 1000 + 300, lambda m: None, dry_run=True, market=mkt, state=state)
+        f = state["flags"]["PUMPUSDT"]
+        self.assertEqual((f["entry"], f["entry_t"]), (10.9, T0))
+        self.assertEqual(f["price"], 11.0)
+
+    def test_follow_up_benchmark_is_liquid_market_median(self):
+        now = T0 + 30 * D + 300
+
+        def coin(ret, qv=60e6):   # opens at 1.0 on T0, closes at 1 + ret on T0 + 29d
+            return F.closed_only(series([1.0] * 10 + [1.0 + ret] * 30, qv=qv, end=T0 + 30 * D), now)
+        daily = {"FADEUSDT": coin(-0.2), "ILLIQUSDT": coin(5.0, qv=1e6)}
+        for k, r in enumerate((-0.1, 0.0, 0.1, 0.2, 0.3)):
+            daily[f"M{k}USDT"] = coin(r)
+        st = F.new_state()
+        st["mkt"] = {"day": "x", "idx": 0.9}
+        base = {"kind": "exhausted", "day": "x", "ts": T0, "price": 1.0, "peak": 2.0, "last_seen": T0,
+                "newhigh": False, "mi": 1.0, "src": "fapi"}
+        st["flags"]["FADEUSDT"] = dict(base, sig_t=T0 - D, entry=1.0, entry_t=T0)
+        st["flags"]["OLDUSDT"] = dict(base)               # state from before entries: index method
+        tick = {s: {"last": 0.8, "qvol": 60e6} for s in ("FADEUSDT", "OLDUSDT")}
+        F._follow_up(st, tick, now, "fapi", daily=daily, min_liq=10e6)
+        f = st["flags"]["FADEUSDT"]
+        # median of {-0.2, -0.1, 0, 0.1, 0.2, 0.3} = 0.05 (the illiquid +500% coin is left out)
+        self.assertAlmostEqual(f["ex30"], -0.2 - 0.05, places=4)
+        self.assertAlmostEqual(f["ex14"], -0.2 - 0.05, places=4)
+        self.assertEqual(f["bench"], "median")
+        self.assertAlmostEqual(f["chg30"], -0.2, places=4)
+        old = st["flags"]["OLDUSDT"]
+        self.assertAlmostEqual(old["ex30"], 0.8 / 0.9 - 1, places=4)
+        self.assertEqual(old["bench"], "index")
+        self.assertAlmostEqual(F.market_median(daily, T0, T0 + 29 * D, 10e6), 0.05)
+        self.assertIsNone(F.market_median({"A": daily["FADEUSDT"]}, T0, T0 + 29 * D, 10e6))  # < 5 coins
 
     def test_daily_report_flags_and_follow_up(self):
         c1, h1 = exhausted_closes()
