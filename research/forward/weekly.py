@@ -1,0 +1,181 @@
+"""
+Weekly review of the forward test and the live scorecards.
+
+Reads from the bot's Gist: forward_log.json (this forward test), fade_monitor.json (live Fade Watch flags
+and archived results) and watchlist.json (flash-alert tracker in _metadata.alert_track).
+Writes the full report to reports/forward/YYYY-MM-DD.md and sends a short Telegram summary with a link.
+
+Usage:  python weekly.py                 (Gist + Telegram; used on Actions)
+        python weekly.py --local         (local forward_log.json only, no Telegram; prints the report)
+Env: GIST_ID, GH_PAT, BINANCE_TELEGRAM_BOT_TOKEN, BINANCE_TELEGRAM_CHAT_ID,
+     GITHUB_SERVER_URL / GITHUB_REPOSITORY (for the link to the committed file).
+"""
+import datetime as dt
+import json
+import os
+import re
+import sys
+
+import requests
+
+FW = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(FW, "..", ".."))
+sys.path.insert(0, FW)
+sys.path.insert(0, ROOT)
+
+import forward_log as F  # noqa: E402
+import gist_io  # noqa: E402
+
+REPORT_DIR = os.path.join(ROOT, "reports", "forward")
+WEEK_MS = 7 * F.DAY
+
+
+def pct(x):
+    return "-" if x is None else f"{x * 100:.0f}%"
+
+
+def table(rows):
+    """rows: [(label, stats)] -> markdown table."""
+    out = ["| group | n | worse than market | squeeze >+30% | hit (worse, no squeeze) | mean ex30 |",
+           "|---|---:|---:|---:|---:|---:|"]
+    for label, s in rows:
+        if not s["n"]:
+            out.append(f"| {label} | 0 | - | - | - | - |")
+        else:
+            out.append(f"| {label} | {s['n']} | {pct(s['worse'])} | {pct(s['squeeze'])} | {pct(s['hit'])} | "
+                       f"{s['mean_ex30'] * 100:+.1f}% |")
+    return out
+
+
+def forward_section(log, now_ms):
+    entries = log.get("entries", [])
+    new = [e for e in entries if now_ms - e.get("logged_at", 0) < WEEK_MS]
+    res_week = [e for e in entries if e.get("resolved") and now_ms - e.get("resolved_at", 0) < WEEK_MS]
+    res = [e for e in entries if e.get("resolved")]
+    nu = [e for e in res if e.get("dxy_regime") == "not_up"]
+    nu_rule = sum(e["age_flag"] is True for e in nu)
+    nu_other = len(nu) - nu_rule
+    lines = ["## 1. Forward test: stalled signals (Bitget perps)",
+             f"- Freeze day: {F.FREEZE_DAY.date()}. Logged signals: **{len(entries)}** "
+             f"(new this week: {len(new)}). Resolved after 30 days: **{len(res)}** (this week: {len(res_week)}).",
+             f"- Progress to a PREREG decision ('USD not up', need {F.MIN_N} per group): "
+             f"rule {nu_rule}/{F.MIN_N}, other {nu_other}/{F.MIN_N}.",
+             "- worse = ex30 < 0 (worse than the liquid-perp median); squeeze = ret30 > +30%; "
+             "hit = worse and no squeeze. Compare each group with the base rate, not with 50%.", ""]
+    for title, rows in F.groups(entries):
+        lines.append(f"**{title}**")
+        lines += table([(label, F.stats(g)) for label, g in rows])
+        lines.append("")
+    if new:
+        lines.append("**New signals this week**")
+        lines.append("| date | coin | age (days) | rule | USD | funding7 | spot/perp |")
+        lines.append("|---|---|---:|---|---|---:|---:|")
+        for e in sorted(new, key=lambda x: x["signal_t"]):
+            f7 = "-" if e.get("funding7") is None else f"{e['funding7'] * 100:.4f}%"
+            ss = "-" if e.get("spot_share") is None else f"{e['spot_share']:.2f}x"
+            lines.append(f"| {e['signal_date']} | {e['sym']} | {e['age_days']:.0f} | "
+                         f"{'yes' if e['age_flag'] else 'no'} | {e.get('dxy_regime') or '-'} | {f7} | {ss} |")
+        lines.append("")
+    lines.append("Decision rules (fixed before the freeze): PREREG_macro.md decides the macro split "
+                 "(sign of the mean ex30 gap in 'USD not up', >= 60 per group). Section G covers the age rule "
+                 "overall (median gap < 0 and lower squeeze share). The funding rows are a shadow test only.")
+    return lines, {"entries": len(entries), "new": len(new), "res": len(res), "res_week": len(res_week),
+                   "nu_rule": nu_rule, "nu_other": nu_other, "base": F.stats(entries)}
+
+
+def fade_section(state):
+    lines = ["## 2. Live Fade Watch scorecard (fade_monitor.json)"]
+    if not state:
+        return lines + ["- Fade Watch state not readable.", ""], None
+    rows = state.get("results", []) + list(state.get("flags", {}).values())
+    out = []
+    for kind in ("exhausted", "stalled"):
+        for star in (None, True):
+            g = [r for r in rows if r.get("kind") == kind and (star is None or r.get("star"))]
+            label = f"{kind}{' ⭐' if star else ''}"
+            cells = []
+            for h in (14, 30, 60):
+                v = [r[f"ex{h}"] for r in g if r.get(f"ex{h}") is not None]
+                cells.append(f"{pct(sum(x < 0 for x in v) / len(v))} (n={len(v)})" if v else "-")
+            nh = [r for r in g if "newhigh" in r]
+            out.append(f"| {label} | {len(g)} | {cells[0]} | {cells[1]} | {cells[2]} | "
+                       f"{pct(sum(bool(r['newhigh']) for r in nh) / len(nh)) if nh else '-'} |")
+    lines += ["| list | flags | worse than market 14d | 30d | 60d | made a new high |",
+              "|---|---:|---:|---:|---:|---:|"] + out
+    lines += ["- Live numbers use the signal-day close and a chained 24h market index, so they are not yet "
+              "directly comparable with the backtest percentages.", ""]
+    return lines, len(rows)
+
+
+def alert_section(meta):
+    lines = ["## 3. Flash alerts (alert tracker)"]
+    book = (meta or {}).get("alert_track") or {}
+    rows = book.get("results", []) + book.get("open", [])
+    if not rows:
+        return lines + ["- No alerts tracked yet.", ""], 0
+    import alert_tracker  # repo root; pure functions only
+    text = alert_tracker.format_summary(meta) or ""
+    text = re.sub(r"<[^>]+>", "", text)
+    held = sum(1 for r in rows if r.get("pts") is None or r["pts"] < 3)
+    lines.append(f"- Alerts tracked: {len(rows)}; without a score or below the cut (not pushed): {held}.")
+    lines += [f"- {ln}" for ln in text.splitlines() if ln.strip()]
+    lines.append("")
+    return lines, len(rows)
+
+
+def build(log, fade_state, meta, today):
+    now_ms = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+    f_lines, k = forward_section(log, now_ms)
+    s_lines, _ = fade_section(fade_state)
+    a_lines, n_alerts = alert_section(meta)
+    md = [f"# Weekly forward review {today}", ""] + f_lines + [""] + s_lines + a_lines
+    b = k["base"]
+    base = (f"worse {pct(b['worse'])} · squeeze {pct(b['squeeze'])} · hit {pct(b['hit'])}" if b["n"] else "ยังไม่มีผล")
+    short = [f"📒 <b>Weekly forward review {today}</b>",
+             f"สัญญาณ stalled ที่บันทึก: {k['entries']} (ใหม่สัปดาห์นี้ {k['new']})",
+             f"ครบ 30 วันแล้ว: {k['res']} (สัปดาห์นี้ {k['res_week']})",
+             f"ภาพรวมที่ครบแล้ว: {base}",
+             f"ความคืบหน้า PREREG (USD not up): rule {k['nu_rule']}/{F.MIN_N} · other {k['nu_other']}/{F.MIN_N}",
+             f"Flash alert ที่ติดตาม: {n_alerts}"]
+    return "\n".join(md) + "\n", short
+
+
+def send_telegram(text):
+    token = os.environ.get("BINANCE_TELEGRAM_BOT_TOKEN")
+    chat = os.environ.get("BINANCE_TELEGRAM_CHAT_ID")
+    if not token or not chat:
+        print("[weekly] no Telegram credentials; message not sent")
+        return
+    r = requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                      json={"chat_id": chat, "text": text, "parse_mode": "HTML",
+                            "disable_web_page_preview": True}, timeout=20)
+    print(f"[weekly] Telegram HTTP {r.status_code}")
+
+
+def main():
+    today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+    if "--local" in sys.argv:
+        md, short = build(F.load_log(), None, None, today)
+        print(md)
+        print("\n".join(short))
+        return
+    if not gist_io.available():
+        raise SystemExit("weekly.py needs GIST_ID and GH_PAT (or --local)")
+    files = gist_io.read([F.GIST_LOG, "fade_monitor.json", "watchlist.json"])
+    log = json.loads(files[F.GIST_LOG]) if files[F.GIST_LOG] else {"entries": []}
+    fade_state = json.loads(files["fade_monitor.json"]) if files["fade_monitor.json"] else None
+    meta = (json.loads(files["watchlist.json"]) or {}).get("_metadata") if files["watchlist.json"] else None
+    md, short = build(log, fade_state, meta, today)
+    os.makedirs(REPORT_DIR, exist_ok=True)
+    path = os.path.join(REPORT_DIR, f"{today}.md")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(md)
+    print(f"[weekly] wrote {path}")
+    server, repo = os.environ.get("GITHUB_SERVER_URL"), os.environ.get("GITHUB_REPOSITORY")
+    if server and repo:
+        short.append(f'📄 <a href="{server}/{repo}/blob/master/reports/forward/{today}.md">รายงานเต็ม</a>')
+    send_telegram("\n".join(short))
+
+
+if __name__ == "__main__":
+    main()
