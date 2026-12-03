@@ -1,0 +1,76 @@
+Recheck of the live Fade Watch filters on the cached Bitget backtest rows (no download).
+
+Reads bitget_fade_rows.json (written by bitget_fade.py). Writes recheck_results.txt.
+
+Metrics per group and period (IS < 2024-01-01 <= OOS < 2026-06-01 <= HOLD; HOLD was already used, so it
+is descriptive only):
+  worse   = share with ex30 < 0 (worse than the liquid Bitget median over 30 days)
+  squeeze = share with ret30 > +30% (a short would lose more than 30%)
+  hit     = worse AND no squeeze  (the combined accuracy measure)
+  mean    = mean ex30
+  lift    = hit minus the unfiltered list's hit in the same period (compare with the base rate, not 50%)
+
+Decision rule for the stalled spot cut (fixed before running): keep 2.3 unless 3.639 has an OOS hit at
+least 3 pp higher with n >= 100. Both cuts come from data already used, so this is a weak decision.
+
+=== stalled
+  unfiltered (base)
+    IS   n=  384  worse   51%  squeeze   17%  hit   50%  lift  +0.0 pp  mean ex30   +7.5%
+    OOS  n= 1516  worse   52%  squeeze   10%  hit   52%  lift  +0.0 pp  mean ex30   +5.9%
+    HOLD n=  310  worse   57%  squeeze   10%  hit   57%  lift  +0.0 pp  mean ex30   +4.9%
+  spot <= 2.3x (live rule)
+    IS   n=   55  worse   64%  squeeze    7%  hit   64%  lift +13.6 pp  mean ex30   -3.3%
+    OOS  n=  425  worse   58%  squeeze    6%  hit   57%  lift  +5.8 pp  mean ex30   -0.0%
+    HOLD n=  149  worse   60%  squeeze   10%  hit   60%  lift  +2.3 pp  mean ex30   +1.8%
+  spot <= 3.639x (stalled IS tercile)
+    IS   n=  121  worse   54%  squeeze   12%  hit   54%  lift  +3.7 pp  mean ex30   +3.5%
+    OOS  n=  611  worse   56%  squeeze    7%  hit   56%  lift  +4.1 pp  mean ex30   +0.6%
+    HOLD n=  184  worse   59%  squeeze    8%  hit   59%  lift  +1.8 pp  mean ex30   +1.0%
+  spot unknown (None)
+    IS   n=   19  worse   58%  squeeze   16%  hit   58%  lift  +7.9 pp  mean ex30   -5.2%
+    OOS  n=  423  worse   46%  squeeze   16%  hit   46%  lift  -5.7 pp  mean ex30  +14.1%
+    HOLD n=  109  worse   56%  squeeze   13%  hit   56%  lift  -1.5 pp  mean ex30  +12.9%
+  star: spot <= 2.3x and >= 37% below high
+    IS   n=   18  worse   61%  squeeze   11%  hit   61%  lift +11.1 pp  mean ex30   -3.8%
+    OOS  n=  168  worse   63%  squeeze    4%  hit   63%  lift +11.5 pp  mean ex30   -3.6%
+    HOLD n=   59  worse   66%  squeeze    3%  hit   66%  lift  +8.7 pp  mean ex30   -3.9%
+  age >= 378 (first-candle age, truncated)
+    IS   n=  128  worse   57%  squeeze   12%  hit   57%  lift  +7.0 pp  mean ex30   +2.4%
+    OOS  n=  757  worse   53%  squeeze    7%  hit   52%  lift  +0.6 pp  mean ex30   +2.1%
+    HOLD n=  211  worse   60%  squeeze    7%  hit   60%  lift  +2.8 pp  mean ex30   +0.9%
+  funding 7d <= 0.0058%
+    IS   n=   96  worse   51%  squeeze   10%  hit   51%  lift  +1.0 pp  mean ex30   +6.1%
+    OOS  n=  722  worse   56%  squeeze   10%  hit   56%  lift  +4.0 pp  mean ex30   +2.5%
+    HOLD n=  226  worse   60%  squeeze    6%  hit   60%  lift  +2.3 pp  mean ex30   -2.1%
+  spot <= 2.3x and funding low
+    IS   n=   31  worse   55%  squeeze   10%  hit   55%  lift  +4.8 pp  mean ex30   -0.5%
+    OOS  n=  333  worse   59%  squeeze    6%  hit   59%  lift  +7.0 pp  mean ex30   -0.6%
+    HOLD n=  135  worse   61%  squeeze    9%  hit   61%  lift  +4.1 pp  mean ex30   +1.2%
+  liquidity above IS bottom third (> 4.1M)
+    IS   n=  234  worse   54%  squeeze   18%  hit   53%  lift  +3.4 pp  mean ex30   +9.1%
+    OOS  n=  763  worse   55%  squeeze    8%  hit   55%  lift  +3.1 pp  mean ex30   +4.1%
+    HOLD n=  103  worse   62%  squeeze    8%  hit   62%  lift  +4.7 pp  mean ex30   -6.0%
+
+=== exhausted
+  unfiltered (base)
+    IS   n=   72  worse   56%  squeeze   17%  hit   56%  lift  +0.0 pp  mean ex30   +4.2%
+    OOS  n=  424  worse   61%  squeeze   12%  hit   61%  lift  +0.0 pp  mean ex30   +9.8%
+    HOLD n=  112  worse   71%  squeeze   12%  hit   71%  lift  +0.0 pp  mean ex30   -6.7%
+  star: spot <= 2.3x
+    IS   n=   20  worse   80%  squeeze    5%  hit   80%  lift +24.4 pp  mean ex30   -7.3%
+    OOS  n=  164  worse   71%  squeeze    5%  hit   71%  lift +10.7 pp  mean ex30   -6.3%
+    HOLD n=   43  worse   86%  squeeze    5%  hit   86%  lift +15.5 pp  mean ex30  -12.3%
+  age >= 378 (first-candle age, truncated)
+    IS   n=   15  worse   53%  squeeze   13%  hit   53%  lift  -2.2 pp  mean ex30   +5.7%
+    OOS  n=  127  worse   63%  squeeze   11%  hit   63%  lift  +2.4 pp  mean ex30   +1.1%
+    HOLD n=   51  worse   80%  squeeze    8%  hit   80%  lift  +9.9 pp  mean ex30  -12.8%
+  funding 7d <= 0.0058%
+    IS   n=   31  worse   61%  squeeze    6%  hit   61%  lift  +5.7 pp  mean ex30   +0.3%
+    OOS  n=  253  worse   66%  squeeze    8%  hit   66%  lift  +5.4 pp  mean ex30   +4.7%
+    HOLD n=   64  worse   80%  squeeze    6%  hit   80%  lift  +9.2 pp  mean ex30  -12.5%
+  liquidity above IS bottom third (> 4.1M)
+    IS   n=   69  worse   58%  squeeze   14%  hit   58%  lift  +2.4 pp  mean ex30   +1.6%
+    OOS  n=  401  worse   62%  squeeze   11%  hit   62%  lift  +1.0 pp  mean ex30   +7.9%
+    HOLD n=   92  worse   70%  squeeze   12%  hit   70%  lift  -1.0 pp  mean ex30   -9.2%
+
+Stalled spot cut decision: OOS hit 2.3x 57.4% (n 425) vs 3.639x 55.6% (n 611) -> keep 2.3

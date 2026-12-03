@@ -28,6 +28,10 @@ Bitget re-test (reports/Backtest Fade Watch บน Bitget.md), Bitget perps + Bi
   exhausted + ⭐ spot-light: 80% / 71% / 86%     (Binance spot <= 2.3x Bitget perp volume = the 17% rule
                                                 rescaled: Bitget perp volume is ~7.1% of Binance perp)
   stalled + spot-light   : 64% / 58% / 60%      (shown); + ⭐ >= 37% below the 90d high: 61% / 63% / 66%
+  stalled, spot unknown  : 58% / 46% / 56%      (dropped since the spot request can fail; worse than base)
+  All numbers above, plus squeeze share and the combined hit (worse and no >+30% squeeze), are in
+  research/backtest/filters/recheck_results.txt (recheck.py). 2.3x was kept over the stalled IS tercile
+  3.639x (OOS hit 57% vs 56%).
 
 Data: FADE_SOURCE=bitget (default): Bitget USDT-M perps (reachable from GitHub Actions) + Binance spot
 for the spot-light share. FADE_SOURCE=binance or Bitget unreachable: Binance USDT-M futures, falling back
@@ -524,7 +528,7 @@ def format_report(exhausted, stalled, new_syms, new_high, state, source):
 
     L.append(f"\n🎯 <b>หมดแรงหลังปั๊ม</b> ({len(exhausted)})")
     if source == "bitget":
-        L.append("<i>ปั๊ม +30% ใน 14 วัน แล้วร่วงจากยอด ≥17.5% · ย้อนหลังแย่กว่าตลาด 61–71% · "
+        L.append("<i>ปั๊ม +30% ใน 14 วัน แล้วร่วงจากยอด ≥17.5% · ย้อนหลังแย่กว่าตลาด 56–71% · "
                  "⭐ volume Spot (Binance) ≤2.3 เท่าของ Futures (Bitget): 71–86% · ~30% ยังเด้งทำ high ใหม่</i>")
     else:
         L.append("<i>ปั๊ม +30% ใน 14 วัน แล้วร่วงจากยอด ≥17.5% · ย้อนหลังแย่กว่าตลาด 66–73% · "
