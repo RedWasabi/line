@@ -162,7 +162,7 @@ class TestBotIntegration(unittest.TestCase):
 
 class TestFlashScoreGate(unittest.TestCase):
 
-    def _run(self, pts):
+    def _run(self, pts, fapi_ok=True):
         state = {"_metadata": {"state_version": 5, "last_reported_hour": "11"},
                  "XUSDT": {"layer": "gainer_l1", "st": 1.0, "hp": 1.3, "lp": None, "hc": 0, "thc": 4,
                            "added_at": 1_700_000_000, "rev": False, "rvol": 1.0}}
@@ -172,16 +172,26 @@ class TestFlashScoreGate(unittest.TestCase):
               "ch24": 10.0, "rvol": 2.0, "sell_ratio": 0.6, "rsi": 40.0, "score": 70, "reasons": []}
 
         class StubScorer:
+            strong = 3
+
             def __init__(self, alias=None):
                 pass
 
             def score(self, sym):
                 return (pts, ["Spot≤18%"], 5)
 
+        class StubBitget:
+            strong = 3
+
+            def score(self, sym):
+                return (pts, ["funding ต่ำ"], 3)
+
         saved, sent = [], []
         with patch.dict(os.environ, {"ALERT_SCORE": "1", "FUTURES_API": "1"}), \
              patch.object(binance_bot.alert_score, "fetch_fapi_info", return_value=None), \
              patch.object(binance_bot.alert_score, "Scorer", StubScorer), \
+             patch.object(binance_bot.alert_score, "BitgetScorer", StubBitget), \
+             patch.object(binance_bot.alert_score, "fapi_reachable", return_value=fapi_ok), \
              patch.object(binance_bot, "load_state", return_value=json.loads(json.dumps(state))), \
              patch.object(binance_bot, "GIST_EXTRA_FILES", None), \
              patch.object(binance_bot, "get_binance_tickers", return_value=tickers), \
@@ -200,6 +210,13 @@ class TestFlashScoreGate(unittest.TestCase):
         sent, logged = self._run(4)
         self.assertTrue(any("Flash Bearish" in m and "⭐<b>4/5</b>" in m for m in sent))
         self.assertEqual(logged[0]["pts"], 4)
+
+    def test_blocked_futures_falls_back_to_bitget_score(self):
+        sent, logged = self._run(3, fapi_ok=False)
+        self.assertTrue(any("Flash Bearish" in m and "⭐<b>3/3</b>" in m for m in sent))
+        self.assertEqual(logged[0]["pts"], 3)
+        sent, _ = self._run(2, fapi_ok=False)
+        self.assertFalse(any("Flash Bearish" in m for m in sent))
 
     def test_low_score_flash_is_held_back_but_logged(self):
         sent, logged = self._run(1)

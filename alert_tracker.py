@@ -119,7 +119,7 @@ def format_summary(metadata):
     line = _line(fw_rows, "👀 alert ที่อยู่ใน Fade Watch ด้วย")
     if line:
         lines.append(line)
-    for label, pred in (("⭐ คะแนน ≥3/5", lambda p: p >= 3), ("คะแนน ≤2/5 (ไม่ส่ง flash)", lambda p: p <= 2)):
+    for label, pred in (("⭐ คะแนน ≥3 (/5 หรือ /3 Bitget)", lambda p: p >= 3), ("คะแนน ≤2 (ไม่ส่ง flash)", lambda p: p <= 2)):
         line = _line([r for r in rows if r.get("pts") is not None and pred(r["pts"])], label)
         if line:
             lines.append(line)

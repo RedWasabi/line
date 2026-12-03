@@ -150,5 +150,83 @@ class TestSymbolsAndFapiInfo(unittest.TestCase):
         self.assertEqual((fut, spot), ({"1000PEPEUSDT"}, {"PEPEUSDT"}))
 
 
+def bg_raw(spot_mult=1.0, funding=0.00001, coin_7d=0.6, newest_fund_first=True):
+    """Bitget layout (checked against a live response): candles [ts, o, h, l, c, baseVol, quoteVol]
+    as strings; funding [{'symbol', 'fundingRate', 'fundingTime'}] newest first; Binance spot klines."""
+    t0 = 1_780_000_000_000 // D * D
+    daily = [[str(t0 + i * D)] + [str(10 * (1 + coin_7d * max(0, i - 1) / 6))] * 4 + ["1000", str(10e6)]
+             for i in range(9)]
+    spot = [k(t0 + i * D, 1, 10e6 * spot_mult, 10) for i in range(9)]
+    fund = [{"symbol": "X", "fundingRate": str(funding), "fundingTime": str(t0 - i * 8 * H)} for i in range(3)]
+    return {"daily": daily, "fund": fund if newest_fund_first else fund[::-1], "spot": spot}
+
+
+class TestBitgetScore(unittest.TestCase):
+
+    def test_all_three_points_and_badge(self):
+        pts, labels, n = S.compute_bitget(bg_raw(), btc7=0.05)
+        self.assertEqual((pts, n), (3, 3), labels)
+        self.assertEqual(S.badge((pts, labels, n)), " ⭐<b>3/3</b>")
+        self.assertEqual(S.badge((2, [], 3)), " 2/3")
+
+    def test_each_check_can_fail(self):
+        # spot cut is rescaled for Bitget volume: 0.18 / 0.071 ~= 2.54x Bitget perp volume
+        self.assertEqual(S.compute_bitget(bg_raw(spot_mult=2.4), 0.05)[0], 3)
+        self.assertNotIn("Spot≤2.5x Bitget", S.compute_bitget(bg_raw(spot_mult=2.7), 0.05)[1])
+        self.assertNotIn("funding ต่ำ", S.compute_bitget(bg_raw(funding=0.0003), 0.05)[1])
+        self.assertNotIn("ชนะ BTC 7d", S.compute_bitget(bg_raw(coin_7d=0.1), 0.05)[1])
+        self.assertEqual(S.compute_bitget(bg_raw(spot_mult=5, funding=0.0003, coin_7d=0.1), 0.05)[0], 0)
+        r = bg_raw()
+        r["spot"] = []
+        self.assertEqual(S.compute_bitget(r, 0.05)[0], 2)
+
+    def test_symbol_mapping(self):
+        contracts = {"BTCUSDT", "1000BONKUSDT", "1000SATSUSDT", "1MBABYDOGEUSDT", "CHEEMSUSDT"}
+        self.assertEqual(S.bitget_perp_for("BTCUSDT", contracts), "BTCUSDT")
+        self.assertEqual(S.bitget_perp_for("BONKUSDT", contracts), "1000BONKUSDT")
+        self.assertEqual(S.bitget_perp_for("1000SATSUSDT", contracts), "1000SATSUSDT")
+        self.assertEqual(S.bitget_perp_for("1MBABYDOGEUSDT", contracts), "1MBABYDOGEUSDT")
+        self.assertEqual(S.bitget_perp_for("1000CHEEMSUSDT", contracts), "CHEEMSUSDT")
+        self.assertIsNone(S.bitget_perp_for("NOPEUSDT", contracts))
+
+    def test_scorer_end_to_end_with_stub_session(self):
+        r = bg_raw(newest_fund_first=False)
+        seen = []
+
+        class Sess:
+            def get(self, url, params=None, timeout=None):
+                seen.append((url.split("/")[2], (params or {}).get("symbol")))
+                if url.endswith("/contracts"):
+                    return Resp(200, {"code": "00000", "data": [{"symbol": "BTCUSDT", "symbolStatus": "normal"},
+                                                                 {"symbol": "1000BONKUSDT", "symbolStatus": "normal"}]})
+                if url.endswith("/history-fund-rate"):
+                    return Resp(200, {"code": "00000", "data": r["fund"]})
+                if url.endswith("/candles"):
+                    d = r["daily"] if params["symbol"] != "BTCUSDT" else bg_raw(coin_7d=0.0)["daily"]
+                    return Resp(200, {"code": "00000", "data": d[::-1]})   # order must not matter
+                return Resp(200, r["spot"])
+        sc = S.BitgetScorer(session=Sess())
+        self.assertEqual(sc.score("BONKUSDT"), (3, list(S.BITGET_LABELS), 3))
+        self.assertIsNone(sc.score("NOPEUSDT"))
+        bg = {s for host, s in seen if host == "api.bitget.com" and s}
+        spot = {s for host, s in seen if host == "data-api.binance.vision"}
+        self.assertEqual((bg, spot), ({"1000BONKUSDT", "BTCUSDT"}, {"BONKUSDT"}))
+
+    def test_bitget_unreachable_gives_unscored(self):
+        class Sess:
+            def get(self, *a, **kw):
+                return Resp(403, {})
+        self.assertIsNone(S.BitgetScorer(session=Sess()).score("BTCUSDT"))
+
+    def test_fallback_choice(self):
+        self.assertIsInstance(S.make_scorer(futures_on=True, reachable=lambda: True), S.Scorer)
+        self.assertIsInstance(S.make_scorer(futures_on=True, reachable=lambda: False), S.BitgetScorer)
+        probes = []
+        sc = S.make_scorer(futures_on=False, reachable=lambda: probes.append(1) or True)
+        self.assertIsInstance(sc, S.BitgetScorer)
+        self.assertEqual(probes, [])          # FUTURES_API=0: no Binance futures call at all
+        self.assertEqual((S.Scorer.strong, S.BitgetScorer.strong), (3, 3))
+
+
 if __name__ == "__main__":
     unittest.main()
