@@ -193,9 +193,10 @@ class TestBitgetScore(unittest.TestCase):
         self.assertEqual(S.bitget_perp_for("1MBABYDOGEUSDT", {"1000BABYDOGEUSDT"}), "1000BABYDOGEUSDT")
 
     def test_stable_and_fiat_pairs(self):
-        for sym in ("FDUSDUSDT", "EURUSDT", "USDCUSDT", "PAXGUSDT", "TRYUSDT"):
+        for sym in ("FDUSDUSDT", "EURUSDT", "USDCUSDT", "PAXGUSDT", "TRYUSDT",
+                    "UUSDT", "BFUSDUSDT", "RWUSDUSDT", "WBETHUSDT", "BNSOLUSDT"):
             self.assertTrue(S.is_stable_or_fiat(sym), sym)
-        for sym in ("BTCUSDT", "EURCUSDT_X", "DAIXUSDT", "USUALUSDT"):
+        for sym in ("BTCUSDT", "EURCUSDT_X", "DAIXUSDT", "USUALUSDT", "UNIUSDT", "ETHUSDT", "SOLUSDT"):
             self.assertFalse(S.is_stable_or_fiat(sym), sym)
 
     def test_scorer_end_to_end_with_stub_session(self):
