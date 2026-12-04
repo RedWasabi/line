@@ -29,9 +29,11 @@ MAX_SUMMARY_CHARS = 350
 # Override with the GROQ_MODEL env var / repo variable; see https://console.groq.com/docs/deprecations
 DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "").strip() or DEFAULT_GROQ_MODEL
-# gpt-oss is a reasoning model: its hidden reasoning counts against max_tokens,
-# so leave headroom beyond the ~3000 tokens the summary itself needs.
-GROQ_MAX_TOKENS = int(os.environ.get("GROQ_MAX_TOKENS", "8192"))
+# gpt-oss is a reasoning model: its hidden reasoning counts against max_tokens.
+# Keep prompt (~3k) + max_tokens under the 8K tokens/minute limit, and keep
+# reasoning short with reasoning_effort=low (gpt-oss models only).
+GROQ_MAX_TOKENS = int(os.environ.get("GROQ_MAX_TOKENS", "4000"))
+GROQ_REASONING_EFFORT = os.environ.get("GROQ_REASONING_EFFORT", "low").strip()
 HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; CryptoIntelBot/2.16)"}
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
 DRY_RUN_OUT_FILE = os.environ.get("DRY_RUN_OUT_FILE", "")
@@ -305,8 +307,35 @@ def summarize_market_news(news_items, quant_data=None):
         ],
         temperature=0.4,
         max_tokens=GROQ_MAX_TOKENS,
+        **_groq_extra_kwargs(GROQ_MODEL),
     )
-    return completion.choices[0].message.content
+    return _checked_completion_text(completion)
+
+
+def _groq_extra_kwargs(model):
+    """reasoning_effort is only accepted by gpt-oss models on Groq."""
+    if "gpt-oss" in model and GROQ_REASONING_EFFORT:
+        return {"extra_body": {"reasoning_effort": GROQ_REASONING_EFFORT}}
+    return {}
+
+
+def _checked_completion_text(completion):
+    """Fail loudly on an empty or truncated reply instead of sending a broken message."""
+    choice = completion.choices[0]
+    content = (choice.message.content or "").strip()
+    usage = getattr(completion, "usage", None)
+    if usage is not None:
+        logger.info(
+            f"Groq usage: prompt={getattr(usage, 'prompt_tokens', '?')} "
+            f"completion={getattr(usage, 'completion_tokens', '?')} finish={choice.finish_reason}"
+        )
+    if choice.finish_reason == "length":
+        raise RuntimeError(
+            f"Groq reply truncated at max_tokens={GROQ_MAX_TOKENS} (finish_reason=length)"
+        )
+    if not content:
+        raise RuntimeError(f"Groq returned an empty reply (finish_reason={choice.finish_reason})")
+    return content
 
 def bulletproof_sanitizer(text):
     """Deeply sanitizes LLM output to ensure perfect Telegram HTML compatibility (v2.17)."""

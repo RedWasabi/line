@@ -112,6 +112,33 @@ class TestNewsBot(unittest.TestCase):
             self.assertEqual(bot.GROQ_MODEL, "some/other-model")
         importlib.reload(bot)
 
+    def _fake_completion(self, content, finish_reason="stop"):
+        choice = MagicMock()
+        choice.message.content = content
+        choice.finish_reason = finish_reason
+        completion = MagicMock()
+        completion.choices = [choice]
+        return completion
+
+    def test_checked_completion_rejects_truncated_and_empty_replies(self):
+        with self.assertRaises(RuntimeError):
+            bot._checked_completion_text(self._fake_completion("<b>half", "length"))
+        with self.assertRaises(RuntimeError):
+            bot._checked_completion_text(self._fake_completion(None))
+        with self.assertRaises(RuntimeError):
+            bot._checked_completion_text(self._fake_completion("   "))
+        self.assertEqual(bot._checked_completion_text(self._fake_completion(" ok ")), "ok")
+
+    def test_reasoning_effort_only_sent_to_gpt_oss_models(self):
+        self.assertEqual(
+            bot._groq_extra_kwargs("openai/gpt-oss-120b"),
+            {"extra_body": {"reasoning_effort": "low"}},
+        )
+        self.assertEqual(bot._groq_extra_kwargs("qwen/qwen3.8-27b"), {})
+
+    def test_max_tokens_default_leaves_room_under_8k_tpm(self):
+        self.assertLessEqual(bot.GROQ_MAX_TOKENS, 4500)
+
 
 if __name__ == "__main__":
     unittest.main()
