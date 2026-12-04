@@ -123,10 +123,12 @@ def refresh_fapi_info(metadata, today, fetch=None):
     return info
 
 
-# Stablecoins, fiat and gold tokens: they show up in the gainer lists on depegs/FX moves but are not
-# fade candidates (FDUSD and EUR were alerted on 2026-12-03).
+# Stablecoins, fiat, gold and pegged staking tokens: they show up in the gainer lists on depegs/FX
+# moves or with their underlying (ETH/SOL) but are not fade candidates (FDUSD and EUR were alerted on
+# 2026-12-03; U, BFUSD, RWUSD, WBETH and BNSOL were in the 2026-12-04 13:00 UTC report).
 STABLE_BASES = frozenset({"USDC", "FDUSD", "TUSD", "USDP", "DAI", "BUSD", "USD1", "USDE", "XUSD", "RLUSD",
-                          "PYUSD", "EUR", "EURI", "AEUR", "TRY", "BRL", "ARS", "PAXG", "XAUT"})
+                          "PYUSD", "U", "BFUSD", "RWUSD", "EUR", "EURI", "AEUR", "TRY", "BRL", "ARS",
+                          "PAXG", "XAUT", "WBETH", "BNSOL"})
 
 
 def is_stable_or_fiat(spot_symbol):
