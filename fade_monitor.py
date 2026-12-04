@@ -40,6 +40,7 @@ State: GitHub Gist file `fade_monitor.json` (same Gist as watchlist.json). Disab
 """
 import json
 import logging
+import math
 import os
 import statistics
 import threading
@@ -593,6 +594,27 @@ def _spot_s(x):
     return f" · Spot {s*100:.0f}% ของ Fut"
 
 
+# Entry guidance (reports/จุดเข้า short สัญญาณ Fade Watch.md, entry_bt.py): only the stalled list has a
+# short rule that passed the trade backtest; no limit zone or confirmation entry beat it, and nothing
+# was tradable for exhausted. Prices come from the last close (the rule enters at the next open).
+STALLED_RULE = {"stop": 0.25, "tp": 0.30, "hold": 30, "max_lev": 3}
+
+
+def _p(x):
+    """Price with ~4 significant digits."""
+    if not x:
+        return "0"
+    return f"{x:.{max(0, min(8, 3 - int(math.floor(math.log10(abs(x))))))}f}"
+
+
+def entry_hint(x):
+    c = x.get("close")
+    if not c:
+        return ""
+    r = STALLED_RULE
+    return f"\n   ↳ เข้า ~{_p(c)} · SL {_p(c * (1 + r['stop']))} · TP {_p(c * (1 - r['tp']))}"
+
+
 def format_report(exhausted, stalled, new_syms, new_high, state, source):
     L = ["👀 <b>Fade Watch — เหรียญที่น่าจะหมดแรง</b>",
          "<i>รายการเฝ้าดูเท่านั้น ไม่ใช่สัญญาณซื้อขาย · 🆕 = เข้ารายการวันนี้ · "
@@ -610,6 +632,7 @@ def format_report(exhausted, stalled, new_syms, new_high, state, source):
     else:
         L.append("<i>ปั๊ม +30% ใน 14 วัน แล้วร่วงจากยอด ≥17.5% · ย้อนหลังแย่กว่าตลาด 66–73% · "
                  "⭐ volume Spot ≤17% ของ Futures: 72–81% · ~30% ยังเด้งทำ high ใหม่</i>")
+    L.append("<i>⚠️ ดูอย่างเดียว: short ทุกแบบที่ทดสอบขาดทุน (มักเด้ง ~+17% ก่อนลง) · ยังไม่มีจุดเข้า</i>")
     for x in exhausted[:TOP_N]:
         tag = ("🆕 " if x["sym"] in new_syms else "") + ("⭐ " if x.get("star") else "")
         keep = "ต่ำกว่าก่อนปั๊มแล้ว" if x["keep"] < 0 else f"เหลือกำไรปั๊ม {x['keep']*100:.0f}%"
@@ -628,11 +651,18 @@ def format_report(exhausted, stalled, new_syms, new_high, state, source):
     else:
         L.append("<i>ขึ้น ≥100% จากฐาน · ไม่มี high ใหม่ ≥7 วัน · ไม่มีวัน +20% · ⚠️ วันนี้กรอง Spot/Futures ไม่ได้ "
                  "รายการนี้จึงยังไม่ผ่านตัวกรอง (backtest: แทบไม่ต่างจากตลาด 52–60%) ใช้ดูประกอบเท่านั้น</i>")
+    guide = filtered or source == "bitget"   # the rule was tested on the spot-filtered list only
+    if stalled and guide:
+        r = STALLED_RULE
+        L.append(f"<i>📐 กติกาที่ผ่าน backtest: short ที่ราคาตลาดตอนเปิดวันถัดไป · SL +{r['stop']*100:.0f}% · "
+                 f"TP −{r['tp']*100:.0f}% · ปิดภายใน {r['hold']} วัน · leverage ≤{r['max_lev']}x · "
+                 f"รอเด้งแล้วค่อยขายได้ผลแย่กว่า · ราคาด้านล่างคิดจากราคาปิดล่าสุด</i>")
     for x in stalled[:TOP_N]:
         tag = ("🆕 " if x["sym"] in new_syms else "") + ("⭐ " if x.get("star") else "")
         L.append(f"{tag}<b>{x['sym'][:-4]}</b> ยังสูงกว่าฐาน +{x['still_up']*100:.0f}% (เคย +{x['rise']*100:.0f}%) · "
                  f"จากยอด {x['from_peak']*100:.0f}% · ไม่ทำ high {x['days_since_high']}วัน · "
-                 f"ขึ้นมา {x['weeks_up']}สัปดาห์ · vol {_vol(x['qvol'])}{_spot_s(x)}")
+                 f"ขึ้นมา {x['weeks_up']}สัปดาห์ · vol {_vol(x['qvol'])}{_spot_s(x)}"
+                 + (entry_hint(x) if guide else ""))
     if len(stalled) > TOP_N:
         L.append(f"… และอีก {len(stalled) - TOP_N}")
 

@@ -621,6 +621,30 @@ def format_duration_compact(seconds):
     return f"{h}h{m:02d}m"
 
 
+DECLINE_DROP_PCT = 3.0   # same weakness threshold as the Pre-Drop Radar
+
+
+def update_decline(coin, curr_price, below_ema, now_ts):
+    """Marks when a pumped coin starts to decline: below the 1h EMA-20 (15m EMA when 1h is missing)
+    and >= DECLINE_DROP_PCT under its peak. A new high or a reclaim of the EMA clears the mark."""
+    if not coin.get("layer", "").startswith(("gainer", "fomo")):
+        return
+    hp = coin.get("hp") or 0
+    drop = (hp - curr_price) / hp * 100 if hp > 0 else 0.0
+    if below_ema and drop >= DECLINE_DROP_PCT:
+        coin.setdefault("decline_ts", now_ts)
+    else:
+        coin.pop("decline_ts", None)
+
+
+def pump_age_text(coin, now_ts):
+    """'ปั๊มมา 2d04h' plus '· 📉เริ่มลง 5h00m' once the coin is declining."""
+    txt = f"ปั๊มมา {format_duration_compact(now_ts - coin.get('added_at', now_ts))}"
+    if coin.get("decline_ts"):
+        txt += f" · 📉เริ่มลง {format_duration_compact(now_ts - coin['decline_ts'])}"
+    return txt
+
+
 def is_pre_drop_candidate(coin, curr_price, ch24, now_ts):
     """
     Identifies mature FOMO coins (>=4h, or >=9h extended 1h FOMO) that have broken
@@ -692,8 +716,6 @@ def format_compact_card(layer_key, item, now_ts):
             f"{surge_badge} (<b>{rvol_s}</b>, {vol_s}){thin_s}"
         )
 
-    elapsed_sec = now_ts - coin.get("added_at", now_ts)
-    dur_s = format_duration_compact(elapsed_sec)
     hp_val = coin.get("hp") or curr_price
     drop_pk = (hp_val - curr_price) / hp_val * 100 if hp_val > 0 else 0.0
     inc_pct = (curr_price - coin["st"]) / coin["st"] * 100 if coin.get("st") else 0.0
@@ -723,7 +745,7 @@ def format_compact_card(layer_key, item, now_ts):
         rem_h = max(0, int((EXPIRY_SECONDS - (now_ts - entered_ts)) // 3600))
         return (
             f"{zone_emoji} <b>{sym_label}</b>{status_emoji} <code>{p_str}</code> (<b>{ch24:+.1f}%</b>) | Pk <b>-{drop_pk:.1f}%</b>{warn_badge}\n"
-            f"  ⏱{dur_s} | Sell <b>{sell_pct:.0f}%</b>{rsi_s} | ⏳{rem_h}h ({vol_s})"
+            f"  ⏱{pump_age_text(coin, now_ts)} | Sell <b>{sell_pct:.0f}%</b>{rsi_s} | ⏳{rem_h}h ({vol_s})"
         )
 
     if layer_key == "gainer_l2":
@@ -733,13 +755,13 @@ def format_compact_card(layer_key, item, now_ts):
         rem_h = max(0, int((EXPIRY_SECONDS - (now_ts - entered_ts)) // 3600))
         return (
             f"{zone_emoji} <b>{sym_label}</b>{status_emoji}{rev_tag} <code>{p_str}</code> (<b>{ch24:+.1f}%</b>) | Bnc <b>{bp:+.1f}%</b>{warn_badge}\n"
-            f"  ⏱{dur_s} (<b>{inc_pct:+.0f}%</b>) | Sell <b>{sell_pct:.0f}%</b>{rsi_s} | ⏳{rem_h}h ({vol_s})"
+            f"  ⏱{pump_age_text(coin, now_ts)} (<b>{inc_pct:+.0f}%</b>) | Sell <b>{sell_pct:.0f}%</b>{rsi_s} | ⏳{rem_h}h ({vol_s})"
         )
 
     # pre_drop & gainer_l1
     return (
         f"{zone_emoji} <b>{sym_label}</b>{status_emoji}{rev_tag} <code>{p_str}</code> (<b>{ch24:+.1f}%</b>) | Pk <b>-{drop_pk:.1f}%</b>{warn_badge}\n"
-        f"  ⏱{dur_s} (<b>{inc_pct:+.0f}%</b>) | Sell <b>{sell_pct:.0f}%</b>{rsi_s} | {rvol_icon}<b>{rvol:.1f}x</b> ({vol_s})"
+        f"  ⏱{pump_age_text(coin, now_ts)} (<b>{inc_pct:+.0f}%</b>) | Sell <b>{sell_pct:.0f}%</b>{rsi_s} | {rvol_icon}<b>{rvol:.1f}x</b> ({vol_s})"
     )
 
 
@@ -963,6 +985,8 @@ def process_coin_state(symbol, coin, ticker, metrics, now_ts):
             logger.info(f"Delisted {symbol} from Loser L2 (72h Timeout)")
             return None, None
 
+    update_decline(coin, curr_price, below_1h_ema20 if ema20_1h is not None else below_ema, now_ts)
+
     # Evaluate 15-min Flash Bearish Alert trigger (with Multi-Wave 1h EMA-20 Guard)
     final_layer = coin["layer"]
     flash_guard_ok = below_1h_ema20 if ema20_1h is not None else True
@@ -984,6 +1008,7 @@ def process_coin_state(symbol, coin, ticker, metrics, now_ts):
             flash_event = {
                 "symbol": symbol,
                 "tier": flash_tier,
+                "pump_info": pump_age_text(coin, now_ts),
                 "curr_price": curr_price,
                 "hp": hp_val,
                 "drop_pct": drop_pct,
@@ -1004,7 +1029,8 @@ def send_flash_bearish_alerts(flash_events):
     if not flash_events:
         return
     sorted_events = sorted(flash_events, key=lambda e: (e["tier"], e["score"]), reverse=True)
-    header = "🚨 <b>Flash Bearish Alert (15m | &lt;1hEMA20)</b>\n"
+    header = ("🚨 <b>Flash Bearish Alert (15m | &lt;1hEMA20)</b>\n"
+              "<i>ยังไม่มีจุดเข้า short ที่ผ่าน backtest (เข้าทันทีหรือรอเด้งแล้วค่อยขาย ≈ เท่าทุน) · ใช้เป็นสัญญาณเตือน</i>\n")
     blocks = []
     for ev in sorted_events:
         sym = short_symbol(ev["symbol"])
@@ -1019,6 +1045,7 @@ def send_flash_bearish_alerts(flash_events):
         blocks.append(
             f"{zone_emoji} <b>{sym}</b> <code>{p_str}</code> (Pk <b>-{ev['drop_pct']:.1f}%</b>) {tier_badge}\n"
             f"  Sell <b>{ev['sell_ratio'] * 100:.0f}%</b>{rsi_str} | <b>{ev['rvol']:.1f}x</b> ({format_usd(ev['vol_usd'])}) • <i>{reason_str}</i>"
+            + (f"\n  ⏱{ev['pump_info']}" if ev.get("pump_info") else "")
         )
 
     current_msg = header

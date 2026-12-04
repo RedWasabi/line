@@ -54,6 +54,34 @@ class TestPaperTrade(unittest.TestCase):
         self.assertIsNone(F.paper_trade(candles([(10, 10, 10, 10)] * 5), 0, funding=[]))
 
 
+class TestZoneShadow(unittest.TestCase):
+
+    def test_matches_entry_backtest(self):
+        try:
+            import entry_bt as E
+        except Exception:
+            self.skipTest("backtest modules unavailable")
+        d = candles([(10, 10, 10, 10), (10, 10.3, 9.8, 10.1), (10.2, 10.6, 10, 10.4)] + [(10, 10.2, 6.5, 7)] * 40)
+        a = F.zone_trade(d, 0, 1.05, funding=[])
+        b = E.limit_trade(d, 0, 10 * 1.05, F.ZONE_K, 10 * 1.05 * 1.25, 0.30, 30, [], D)
+        self.assertEqual(a["why"], "tp")
+        self.assertAlmostEqual(a["net"], b["net"], places=5)
+        self.assertEqual(a["fill_day"], 2)
+
+    def test_no_fill_and_not_enough_days(self):
+        d = candles([(10, 10, 10, 10)] + [(10, 10.2, 9, 9.5)] * 40)
+        self.assertEqual(F.zone_trade(d, 0, 1.05, funding=[])["why"], "nofill")
+        self.assertIsNone(F.zone_trade(d[:30], 0, 1.05, funding=[]))
+
+    def test_weekly_zone_section(self):
+        log = {"entries": [{"spot_share": 1.0, "zone": {"net": 0.1, "why": "tp"}, "paper": {"net": 0.2}},
+                           {"spot_share": 1.0, "zone": {"net": 0.0, "why": "nofill"}, "paper": {"net": 0.3}}],
+               "exhausted": []}
+        text = "\n".join(W.zone_lines(log))
+        self.assertIn("| stalled spot <= 2.3x | x1.05 | 2 | 50% | +5.0% | +25.0% |", text)
+        self.assertIn("| exhausted | x1.15 | 0 |", text)
+
+
 class TestWeekly(unittest.TestCase):
 
     def test_pace_line(self):

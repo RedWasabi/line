@@ -455,3 +455,21 @@ class TestMultiWaveAndCompactUX(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPumpAgeAndDecline(unittest.TestCase):
+
+    def test_decline_mark_set_and_cleared(self):
+        import binance_bot as B
+        now = 1_780_000_000
+        coin = {"layer": "gainer_l1", "hp": 100.0, "added_at": now - 2 * 86400 - 4 * 3600}
+        B.update_decline(coin, 99.0, True, now)            # only 1% under the peak
+        self.assertNotIn("decline_ts", coin)
+        B.update_decline(coin, 96.0, True, now)            # 4% under and below the EMA
+        self.assertEqual(coin["decline_ts"], now)
+        B.update_decline(coin, 95.0, True, now + 3600)     # keeps the first time
+        self.assertEqual(coin["decline_ts"], now)
+        self.assertEqual(B.pump_age_text(coin, now + 5 * 3600), "ปั๊มมา 2d09h · 📉เริ่มลง 5h00m")
+        B.update_decline(coin, 97.0, False, now + 7200)    # back above the EMA
+        self.assertNotIn("decline_ts", coin)
+        self.assertEqual(B.pump_age_text(coin, now), "ปั๊มมา 2d04h")
