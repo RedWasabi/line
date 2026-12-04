@@ -25,7 +25,13 @@ load_dotenv()
 LIMIT_PER_SOURCE = 5
 MAX_TOTAL_NEWS = 20
 MAX_SUMMARY_CHARS = 350
-GROQ_MODEL = "llama-3.3-70b-versatile"
+# Groq retires models regularly (llama-3.3-70b-versatile was shut down 2026-08-16).
+# Override with the GROQ_MODEL env var / repo variable; see https://console.groq.com/docs/deprecations
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "").strip() or DEFAULT_GROQ_MODEL
+# gpt-oss is a reasoning model: its hidden reasoning counts against max_tokens,
+# so leave headroom beyond the ~3000 tokens the summary itself needs.
+GROQ_MAX_TOKENS = int(os.environ.get("GROQ_MAX_TOKENS", "8192"))
 HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; CryptoIntelBot/2.16)"}
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
 DRY_RUN_OUT_FILE = os.environ.get("DRY_RUN_OUT_FILE", "")
@@ -298,7 +304,7 @@ def summarize_market_news(news_items, quant_data=None):
             {"role": "user", "content": prompt}
         ],
         temperature=0.4,
-        max_tokens=3000,
+        max_tokens=GROQ_MAX_TOKENS,
     )
     return completion.choices[0].message.content
 

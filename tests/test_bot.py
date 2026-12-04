@@ -101,6 +101,17 @@ class TestNewsBot(unittest.TestCase):
         self.assertIn("Tether: +$100.0M", res["breakdown"])
         self.assertIn("USD Coin: $-50.0M", res["breakdown"])
 
+    def test_groq_model_defaults_to_supported_model_and_env_overrides(self):
+        import importlib
+        with patch.dict(os.environ, {"GROQ_MODEL": ""}):
+            importlib.reload(bot)
+            self.assertEqual(bot.GROQ_MODEL, "openai/gpt-oss-120b")
+            self.assertNotIn("llama-3.3-70b-versatile", bot.GROQ_MODEL)
+        with patch.dict(os.environ, {"GROQ_MODEL": "  some/other-model  "}):
+            importlib.reload(bot)
+            self.assertEqual(bot.GROQ_MODEL, "some/other-model")
+        importlib.reload(bot)
+
 
 if __name__ == "__main__":
     unittest.main()
