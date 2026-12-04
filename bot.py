@@ -25,7 +25,13 @@ load_dotenv()
 LIMIT_PER_SOURCE = 5
 MAX_TOTAL_NEWS = 20
 MAX_SUMMARY_CHARS = 350
-# Groq retires models regularly (llama-3.3-70b-versatile was shut down 2026-08-16).
+# Primary LLM: Google Gemini Flash (better Thai, generous context). Override with GEMINI_MODEL.
+# See https://ai.google.dev/gemini-api/docs/models and /docs/deprecations
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL
+GEMINI_MAX_OUTPUT_TOKENS = int(os.environ.get("GEMINI_MAX_OUTPUT_TOKENS", "8192"))
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+# Fallback LLM: Groq. Groq retires models regularly (llama-3.3-70b-versatile was shut down 2026-08-16).
 # Override with the GROQ_MODEL env var / repo variable; see https://console.groq.com/docs/deprecations
 DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "").strip() or DEFAULT_GROQ_MODEL
@@ -60,6 +66,7 @@ RSS_FEEDS = [
 
 # Load environment variables
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
 WHALE_ALERT_API_KEY = os.environ.get("WHALE_ALERT_API_KEY")
@@ -224,17 +231,11 @@ def _log_retry_error(retry_state):
     )
 
 
-@retry(
-    stop=stop_after_attempt(5),
-    wait=wait_exponential(multiplier=1, min=4, max=60),
-    retry=retry_if_exception_type(Exception),
-    before_sleep=_log_retry_error
-)
 def summarize_market_news(news_items, quant_data=None):
-    """Summarizes market-moving news using Groq with deep insight and modern HTML formatting."""
-    if not GROQ_API_KEY:
+    """Summarizes market-moving news (Gemini first, Groq as fallback) as Telegram HTML."""
+    if not (GEMINI_API_KEY or GROQ_API_KEY):
         if DRY_RUN:
-            logger.warning("[DRY_RUN] GROQ_API_KEY not set. Building deterministic dry-run preview.")
+            logger.warning("[DRY_RUN] No GEMINI_API_KEY/GROQ_API_KEY set. Building deterministic dry-run preview.")
             flow = (quant_data or {}).get("stable_flow")
             flow_str = (
                 f"{'+' if flow['total_24h_flow_usd'] >= 0 else ''}${flow['total_24h_flow_usd']/1e6:.1f}M"
@@ -253,10 +254,8 @@ def summarize_market_news(news_items, quant_data=None):
                     f"<b>Impact:</b> Neutral (Dry-Run Validation)"
                 )
             return "\n\n".join(lines)
-        logger.error("Error: GROQ_API_KEY environment variable is not set.")
+        logger.error("Error: neither GEMINI_API_KEY nor GROQ_API_KEY is set.")
         return None
-    
-    client = Groq(api_key=GROQ_API_KEY)
     
     prompt = (
         "You are an Elite Macro-Crypto Market Strategist. Analyze the following news items and produce a deep-insight report in THAI. "
@@ -299,10 +298,98 @@ def summarize_market_news(news_items, quant_data=None):
     for item in news_items:
         prompt += f"Source: {item['source']}\nTitle: {item['title']}\nSummary: {item['summary']}\n\n"
         
+    system = (
+        "You are a senior macro-financial analyst providing high-signal intelligence for Telegram. "
+        "CRITICAL: Use ONLY <b>, <i>, <code>, <blockquote>. Strip all attributes. Escape all special "
+        "characters like <, >, & except for these tags. NOTE: Hacker News data represents technological "
+        "sentiment and institutional tech shifts."
+    )
+    return _summarize_with_fallback(system, prompt)
+
+
+def _llm_providers():
+    providers = []
+    if GEMINI_API_KEY:
+        providers.append((f"Gemini {GEMINI_MODEL}", _summarize_with_gemini))
+    if GROQ_API_KEY:
+        providers.append((f"Groq {GROQ_MODEL}", _summarize_with_groq))
+    return providers
+
+
+def _summarize_with_fallback(system, prompt):
+    """Try each configured provider in order; raise if all fail so the run goes red."""
+    last_exc = None
+    for name, fn in _llm_providers():
+        try:
+            text = fn(system, prompt)
+            if last_exc is not None:
+                logger.warning(f"Primary LLM failed; summary produced by fallback {name}.")
+            return text
+        except Exception as exc:
+            logger.error(f"LLM provider {name} failed: {exc}")
+            last_exc = exc
+    raise RuntimeError(f"All LLM providers failed; last error: {last_exc}")
+
+
+_provider_retry = retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=4, max=30),
+    retry=retry_if_exception_type(Exception),
+    before_sleep=_log_retry_error,
+    reraise=True,
+)
+
+
+@_provider_retry
+def _summarize_with_gemini(system, prompt):
+    resp = requests.post(
+        GEMINI_URL.format(model=GEMINI_MODEL),
+        headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
+        json={
+            "systemInstruction": {"parts": [{"text": system}]},
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.4, "maxOutputTokens": GEMINI_MAX_OUTPUT_TOKENS},
+        },
+        timeout=120,
+    )
+    if resp.status_code != 200:
+        # Never include the request (it carries the key header); the body is Google's error JSON.
+        raise RuntimeError(f"Gemini HTTP {resp.status_code}: {resp.text[:300]}")
+    return _checked_gemini_text(resp.json())
+
+
+def _checked_gemini_text(data):
+    """Fail loudly on a blocked, empty or truncated Gemini reply."""
+    usage = data.get("usageMetadata") or {}
+    candidates = data.get("candidates") or []
+    if not candidates:
+        reason = (data.get("promptFeedback") or {}).get("blockReason", "no candidates")
+        raise RuntimeError(f"Gemini returned no candidates ({reason})")
+    cand = candidates[0]
+    finish = cand.get("finishReason")
+    logger.info(
+        f"Gemini usage: prompt={usage.get('promptTokenCount', '?')} "
+        f"output={usage.get('candidatesTokenCount', '?')} "
+        f"thinking={usage.get('thoughtsTokenCount', 0)} finish={finish}"
+    )
+    parts = (cand.get("content") or {}).get("parts") or []
+    content = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+    if finish == "MAX_TOKENS":
+        raise RuntimeError(
+            f"Gemini reply truncated at maxOutputTokens={GEMINI_MAX_OUTPUT_TOKENS} (finishReason=MAX_TOKENS)"
+        )
+    if not content:
+        raise RuntimeError(f"Gemini returned an empty reply (finishReason={finish})")
+    return content
+
+
+@_provider_retry
+def _summarize_with_groq(system, prompt):
+    client = Groq(api_key=GROQ_API_KEY)
     completion = client.chat.completions.create(
         model=GROQ_MODEL,
         messages=[
-            {"role": "system", "content": "You are a senior macro-financial analyst providing high-signal intelligence for Telegram. CRITICAL: Use ONLY <b>, <i>, <code>, <blockquote>. Strip all attributes. Escape all special characters like <, >, & except for these tags. NOTE: Hacker News data represents technological sentiment and institutional tech shifts."},
+            {"role": "system", "content": system},
             {"role": "user", "content": prompt}
         ],
         temperature=0.4,

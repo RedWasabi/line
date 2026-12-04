@@ -139,6 +139,50 @@ class TestNewsBot(unittest.TestCase):
     def test_max_tokens_default_leaves_room_under_8k_tpm(self):
         self.assertLessEqual(bot.GROQ_MAX_TOKENS, 4500)
 
+    def test_gemini_is_default_primary_with_groq_fallback(self):
+        self.assertEqual(bot.DEFAULT_GEMINI_MODEL, "gemini-3.8-flash")
+        with patch.object(bot, "GEMINI_API_KEY", "g"), patch.object(bot, "GROQ_API_KEY", "q"):
+            names = [n for n, _ in bot._llm_providers()]
+        self.assertTrue(names[0].startswith("Gemini"))
+        self.assertTrue(names[1].startswith("Groq"))
+        with patch.object(bot, "GEMINI_API_KEY", None), patch.object(bot, "GROQ_API_KEY", "q"):
+            names = [n for n, _ in bot._llm_providers()]
+        self.assertEqual(len(names), 1)
+        self.assertTrue(names[0].startswith("Groq"))
+
+    def test_fallback_used_when_gemini_fails_and_raises_when_all_fail(self):
+        gem = MagicMock(side_effect=RuntimeError("Gemini HTTP 429"))
+        groq_ok = MagicMock(return_value="สรุป")
+        with patch.object(bot, "_llm_providers", return_value=[("Gemini", gem), ("Groq", groq_ok)]):
+            self.assertEqual(bot._summarize_with_fallback("sys", "prompt"), "สรุป")
+        groq_bad = MagicMock(side_effect=RuntimeError("Groq 413"))
+        with patch.object(bot, "_llm_providers", return_value=[("Gemini", gem), ("Groq", groq_bad)]):
+            with self.assertRaises(RuntimeError):
+                bot._summarize_with_fallback("sys", "prompt")
+
+    def test_checked_gemini_text_handles_ok_truncated_empty_and_blocked(self):
+        ok = {"candidates": [{"finishReason": "STOP", "content": {"parts": [
+            {"text": "thinking...", "thought": True}, {"text": " <b>ข่าว</b> "}]}}]}
+        self.assertEqual(bot._checked_gemini_text(ok), "<b>ข่าว</b>")
+        cut = {"candidates": [{"finishReason": "MAX_TOKENS", "content": {"parts": [{"text": "<b>ha"}]}}]}
+        with self.assertRaises(RuntimeError):
+            bot._checked_gemini_text(cut)
+        empty = {"candidates": [{"finishReason": "STOP", "content": {"parts": []}}]}
+        with self.assertRaises(RuntimeError):
+            bot._checked_gemini_text(empty)
+        with self.assertRaises(RuntimeError):
+            bot._checked_gemini_text({"promptFeedback": {"blockReason": "SAFETY"}})
+
+    def test_gemini_request_sends_key_in_header_not_url(self):
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "ok"}]}}]}
+        with patch.object(bot, "GEMINI_API_KEY", "secret-key"),                 patch.object(bot.requests, "post", return_value=resp) as post:
+            self.assertEqual(bot._summarize_with_gemini("sys", "prompt"), "ok")
+        url = post.call_args[0][0]
+        self.assertNotIn("secret-key", url)
+        self.assertIn(bot.GEMINI_MODEL, url)
+        self.assertEqual(post.call_args[1]["headers"]["x-goog-api-key"], "secret-key")
+
 
 if __name__ == "__main__":
     unittest.main()
