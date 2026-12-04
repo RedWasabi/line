@@ -716,7 +716,7 @@ def format_compact_card(layer_key, item, now_ts):
     if item.get("fade") in FADE_BADGES:
         warn_badge += " " + FADE_BADGES[item["fade"]]
     if layer_key in ("pre_drop", "fomo_breakdown"):
-        warn_badge += alert_score.badge(item.get("fscore"))
+        warn_badge += alert_score.badge(item.get("fscore"), item.get("nobg"))
 
     if layer_key == "fomo_breakdown":
         entered_ts = coin.get("layer_entered_at", now_ts - coin.get("hc", 0) * 900)
@@ -1012,7 +1012,7 @@ def send_flash_bearish_alerts(flash_events):
         tier_badge = "🩸<b>BD</b>" if ev["tier"] == 2 else f"⚠️<b>{ev['score']}</b>"
         if ev.get("fade") in FADE_BADGES:
             tier_badge += " " + FADE_BADGES[ev["fade"]]
-        tier_badge += alert_score.badge(ev.get("fscore"))
+        tier_badge += alert_score.badge(ev.get("fscore"), ev.get("nobg"))
         p_str = format_price(ev["curr_price"])
         rsi_str = f" | RSI <b>{ev['rsi']:.0f}</b>" if ev["rsi"] is not None else ""
         reason_str = ", ".join(ev["reasons"]) if ev["reasons"] else "Structure Break"
@@ -1188,12 +1188,13 @@ def main():
         return
 
     # Tradable = active order book (bidPrice > 0). Delisted/suspended "ghost" coins are excluded,
-    # and so are tokenized stocks/ETFs (NVDAB, SOXLB, ...): this is a crypto screener.
+    # and so are tokenized stocks/ETFs (NVDAB, SOXLB, ...) and stablecoin/fiat/gold pairs: this is a crypto screener.
     tradable_tickers = [
         t for t in tickers
         if t['symbol'].endswith('USDT')
         and float(t.get('bidPrice', 0)) > 0
         and not alert_score.is_tokenized_stock(t['symbol'], tradfi)
+        and not alert_score.is_stable_or_fiat(t['symbol'])
     ]
     btc_price = alert_tracker._btc({t['symbol']: t for t in tradable_tickers})
     # $1M volume floor gates discovery & reporting only; already-tracked coins keep their
@@ -1271,6 +1272,7 @@ def main():
         if flash_event and flash_event["vol_usd"] >= MIN_VOLUME_USD:
             flash_event["fade"] = fade_flags.get(symbol)
             flash_event["fscore"] = scorer.score(symbol) if scorer else None
+            flash_event["nobg"] = alert_score.not_on_bitget(scorer, symbol)
             pts = flash_event["fscore"][0] if flash_event["fscore"] else None
             # Backtest: low-score and unscored alerts were no better than a random hour -> logged, not pushed
             # ALERT_SCORE=0 is an explicit opt-out: send every alert as before
@@ -1278,8 +1280,9 @@ def main():
                 flash_events.append(flash_event)
             else:
                 fs = flash_event["fscore"]
-                logger.info(f"Flash alert for {symbol} held back (fade score "
-                            f"{'n/a' if fs is None else f'{fs[0]}/{fs[2]} {fs[1]}'})")
+                why = "not on Bitget" if flash_event["nobg"] else (
+                    f"fade score {'n/a' if fs is None else f'{fs[0]}/{fs[2]} {fs[1]}'}")
+                logger.info(f"Flash alert for {symbol} held back ({why})")
             alert_tracker.log_alert(metadata, symbol, "bd" if flash_event["tier"] == 2 else "t1",
                                     flash_event["curr_price"], flash_event["hp"], now_ts,
                                     fade_kind=flash_event["fade"], pts=pts, btc=btc_price)
@@ -1323,11 +1326,13 @@ def main():
         for item in report_data["gainer_l1"] + report_data["gainer_l2"]:
             if is_pre_drop_candidate(item["coin"], item["curr_price"], item["ch24"], now_ts):
                 item["fscore"] = scorer.score(item["symbol"]) if scorer else None
+                item["nobg"] = alert_score.not_on_bitget(scorer, item["symbol"])
                 alert_tracker.log_alert(metadata, item["symbol"], "radar", item["curr_price"],
                                         item["coin"].get("hp"), now_ts, fade_kind=item.get("fade"),
                                         pts=item["fscore"][0] if item["fscore"] else None, btc=btc_price)
         for item in report_data["fomo_breakdown"]:
             item["fscore"] = scorer.score(item["symbol"]) if scorer else None
+            item["nobg"] = alert_score.not_on_bitget(scorer, item["symbol"])
         sections = build_hourly_sections(report_data, now_ts)
         header = "📊 <b>Binance Screening Report (Hourly)</b>"
         current_msg = header + "\n" if sections else ""

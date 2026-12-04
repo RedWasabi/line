@@ -1,0 +1,49 @@
+Rows: 2884; pump60 missing: 82
+
+=== stalled: stratified by pump60 x size (IS terciles)  cuts pump 0.911/1.320, log-size 14.95/16.37
+pump size              IS                         OOS                         HOLD              (age>=378 minus age<378, mean ex30 pp, n)
+   0    0       -5.5pp (n  18/ 45)         -11.7pp (n 114/112)          -4.2pp (n  35/ 17)   
+   0    1       +7.6pp (n  15/ 19)          -1.1pp (n  76/ 67)          +1.9pp (n  14/  4)   
+   0    2       +2.8pp (n  12/ 20)          +6.6pp (n  70/ 30)         -11.2pp (n   4/  1)   
+   1    0       -7.0pp (n  12/ 35)         -11.3pp (n 104/111)         +13.2pp (n  44/ 16)   
+   1    1      -23.5pp (n  22/ 24)          -4.6pp (n  81/ 81)         -19.5pp (n  16/  4)   
+   1    2       -0.5pp (n  11/ 24)          -0.7pp (n  53/ 25)         -31.0pp (n   9/  2)   
+   2    0       +8.8pp (n   5/ 14)          -2.5pp (n  77/106)         -50.8pp (n  43/ 25)   
+   2    1      -27.6pp (n  14/ 34)         -12.3pp (n  96/129)         -10.7pp (n  33/ 23)   
+   2    2      -10.3pp (n  19/ 41)         -11.0pp (n  86/ 98)         +13.9pp (n  13/  7)   
+  IS: age>=378 lower in 6 of 9 cells
+  OOS: age>=378 lower in 8 of 9 cells
+  HOLD: age>=378 lower in 6 of 9 cells
+
+=== stalled: OLS ex30 ~ old + log(pump60) + log(size), HC1 SE
+  IS   n= 384  old coef   -7.2pp  t=-2.29   (pump coef  +3.7pp per log-unit, size coef  -0.8pp per log-unit)
+  OOS  n=1516  old coef   -6.7pp  t=-3.46   (pump coef  +2.8pp per log-unit, size coef  -1.3pp per log-unit)
+  HOLD n= 310  old coef  -13.1pp  t=-1.18   (pump coef -11.4pp per log-unit, size coef  -1.8pp per log-unit)
+  (raw, no controls) 
+    IS   age>=378   +2.4% (n 128) vs <378  +10.0% (n 256)
+    OOS  age>=378   +2.1% (n 757) vs <378   +9.6% (n 759)
+    HOLD age>=378   +0.9% (n 211) vs <378  +13.4% (n 99)
+
+=== exhausted: stratified by pump60 x size (IS terciles)  cuts pump 1.179/2.273, log-size 16.87/17.50
+pump size              IS                         OOS                         HOLD              (age>=378 minus age<378, mean ex30 pp, n)
+   0    0      +40.1pp (n   3/  6)         -14.8pp (n  24/ 36)         +28.3pp (n   8/  5)   
+   0    1      +31.0pp (n   2/  2)         +10.1pp (n   7/ 13)            n/a (n   3/  0)    
+   0    2      +16.2pp (n   5/  3)         -33.1pp (n  10/  4)            n/a (n   0/  0)    
+   1    0      -46.0pp (n   1/  6)         -16.3pp (n  29/ 61)          +4.1pp (n  11/ 14)   
+   1    1       +6.6pp (n   1/  8)          -1.4pp (n   9/ 14)            n/a (n   3/  0)    
+   1    2      -44.6pp (n   2/  2)          -9.4pp (n  19/ 20)            n/a (n   1/  0)    
+   2    0         n/a (n   0/  5)           -1.7pp (n   6/ 42)         -29.8pp (n  15/ 26)   
+   2    1      +26.2pp (n   1/  6)         -75.9pp (n  11/ 18)         -22.9pp (n   4/  3)   
+   2    2         n/a (n   0/  8)           +8.8pp (n  12/ 26)          -9.7pp (n   6/  5)   
+  IS: age>=378 lower in 2 of 7 cells
+  OOS: age>=378 lower in 7 of 9 cells
+  HOLD: age>=378 lower in 3 of 5 cells
+
+=== exhausted: OLS ex30 ~ old + log(pump60) + log(size), HC1 SE
+  IS   n=  61  old coef  +12.6pp  t=+1.18   (pump coef +10.8pp per log-unit, size coef  -9.8pp per log-unit)
+  OOS  n= 361  old coef  -12.5pp  t=-1.48   (pump coef  -0.2pp per log-unit, size coef  -7.3pp per log-unit)
+  HOLD n= 104  old coef   -7.5pp  t=-0.80   (pump coef  -5.2pp per log-unit, size coef  -7.3pp per log-unit)
+  (raw, no controls) 
+    IS   age>=378   +5.7% (n 15) vs <378   +3.8% (n 57)
+    OOS  age>=378   +1.1% (n 127) vs <378  +13.6% (n 297)
+    HOLD age>=378  -12.8% (n 51) vs <378   -1.7% (n 61)

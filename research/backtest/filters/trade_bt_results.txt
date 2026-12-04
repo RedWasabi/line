@@ -1,0 +1,523 @@
+Trade backtest: does SHORTING the signals make money after costs? (the lists so far only measured
+"worse than the market"). Rules below were fixed on 2026-12-04 BEFORE running.
+
+A. Fade Watch lists, daily Bitget candles (data_bitget/daily, gaps filled flat).
+   Signals: bitget_fade_rows.json with the live filters:
+     exhausted (all), exhausted star (Binance spot <= 2.3x Bitget perp),
+     stalled spot <= 2.3x (the live list), stalled star (spot <= 2.3x and >= 37% under the 90d high).
+   One open position per coin (a new signal on a coin still held is skipped).
+   Entry: open of the day after the signal. Grid (24 cells):
+     stop  none / +15% / +25% / +40% above entry, on daily highs (a later day opening above the stop
+           fills at that open); take-profit none / -30% (stop is assumed hit first on the same day)
+     hold  7 / 14 / 30 days, exit at the close.
+B. Flash alerts (Breakdown + Radar, track1_rows.json deduplicated), hourly Binance perp bars
+   (data/hourly, the -3d..+12d window around each pump). Lists: all alerts (the baseline), Bitget
+   3-check score 3/3 on Bitget data (track1_bitget_rows.json, cut from its RESULT line).
+   Entry: next hour's open. Grid (9 cells): stop +5% / +10% / +20%; hold 24 / 72 / 168 h.
+
+Costs: 0.06% Bitget taker + 0.10% slippage per side. Funding: Binance funding_full rates settled
+during the hold are ADDED to a short (positive funding is received). Bitget funding history is too short.
+Liquidation proxy: share of trades whose max adverse excursion before exit >= 1/L (L = 2, 3, 5).
+
+Choice and pass rule (fixed):
+  per list, the cell with the highest IS mean net among cells with IS n >= 50 and 3x-liquidation share
+  <= 5%. PASS = that cell's OOS mean net > 0, weekly-clustered bootstrap 95% CI lower bound > 0, and
+  OOS mean above the baseline's OOS mean in the same cell. Baseline: A = the same rule on a random
+  liquid Bitget perp on the same day (seed 7); B = all alerts. HOLD (2026-06+) is descriptive only.
+  Every cell tried is printed (multiple-testing note): A 4 lists x 24 cells, B 2 lists x 9 cells.
+
+====================================================================================================
+A. Fade Watch lists, daily Bitget candles
+
+### exhausted: 618 signals
+  stop none tp none hold  7d  (skipped, not enough data: 3)
+     IS   n=  72 win  50% mean  -2.72% med  -0.79% PF 0.69 p5  -52.2% CI[-8.11,+2.52] fund +0.05% stop   0% liq2/3/5x   6/ 17/ 36%  | random liquid coin:  -2.97%
+     OOS  n= 424 win  55% mean  -4.00% med  +2.50% PF 0.66 p5  -57.6% CI[-7.83,-0.60] fund -1.54% stop   0% liq2/3/5x  14/ 27/ 45%  | random liquid coin:  +0.09%
+     HOLD n= 119 win  55% mean  -1.43% med  +2.15% PF 0.90 p5  -91.3% CI[-10.95,+8.60] fund -2.41% stop   0% liq2/3/5x  24/ 33/ 49%  | random liquid coin:  -1.26%
+  stop none tp none hold 14d  (skipped, not enough data: 4)
+     IS   n=  72 win  57% mean  -7.33% med  +1.49% PF 0.52 p5 -101.9% CI[-17.10,+1.85] fund +0.22% stop   0% liq2/3/5x  18/ 31/ 47%  | random liquid coin:  -4.59%
+     OOS  n= 424 win  62% mean  -4.29% med  +8.88% PF 0.74 p5  -83.7% CI[-10.76,+1.53] fund -2.66% stop   0% liq2/3/5x  22/ 36/ 54%  | random liquid coin:  +2.88%
+     HOLD n= 118 win  58% mean  -0.82% med  +7.23% PF 0.95 p5 -110.7% CI[-9.28,+8.08] fund -3.79% stop   0% liq2/3/5x  36/ 47/ 62%  | random liquid coin:  -1.37%
+  stop none tp none hold 30d  (skipped, not enough data: 10)
+     IS   n=  72 win  54% mean  -3.91% med  +5.30% PF 0.77 p5 -129.3% CI[-15.84,+7.71] fund +0.86% stop   0% liq2/3/5x  24/ 38/ 58%  | random liquid coin:  -4.01%
+     OOS  n= 424 win  70% mean  -3.26% med +12.05% PF 0.84 p5  -96.0% CI[-13.78,+6.12] fund -4.11% stop   0% liq2/3/5x  29/ 43/ 60%  | random liquid coin:  +5.31%
+     HOLD n= 112 win  70% mean  +6.53% med +16.39% PF 1.41 p5 -103.3% CI[-3.08,+14.48] fund -6.87% stop   0% liq2/3/5x  44/ 52/ 67%  | random liquid coin:  +2.45%
+  stop none tp -30% hold  7d  (skipped, not enough data: 3)
+     IS   n=  72 win  51% mean  -2.63% med  +1.13% PF 0.70 p5  -52.2% CI[-8.05,+2.45] fund +0.05% stop   0% liq2/3/5x   6/ 17/ 36%  | random liquid coin:  -2.01%
+     OOS  n= 424 win  56% mean  -3.80% med  +2.99% PF 0.67 p5  -57.6% CI[-7.45,-0.27] fund -1.46% stop   0% liq2/3/5x  14/ 27/ 44%  | random liquid coin:  +0.31%
+     HOLD n= 119 win  59% mean  +0.12% med  +7.47% PF 1.01 p5  -76.1% CI[-9.13,+7.43] fund -1.72% stop   0% liq2/3/5x  20/ 30/ 47%  | random liquid coin:  -1.07%
+  stop none tp -30% hold 14d  (skipped, not enough data: 4)
+     IS   n=  72 win  57% mean  -7.29% med  +1.49% PF 0.53 p5 -101.9% CI[-17.29,+1.77] fund +0.23% stop   0% liq2/3/5x  18/ 31/ 47%  | random liquid coin:  -3.10%
+     OOS  n= 424 win  63% mean  -4.11% med +10.16% PF 0.75 p5  -83.7% CI[-10.37,+1.59] fund -2.33% stop   0% liq2/3/5x  22/ 35/ 53%  | random liquid coin:  +3.53%
+     HOLD n= 118 win  65% mean  +0.96% med +13.09% PF 1.07 p5  -81.3% CI[-5.19,+6.61] fund -2.45% stop   0% liq2/3/5x  29/ 41/ 56%  | random liquid coin:  -1.65%
+  stop none tp -30% hold 30d  (skipped, not enough data: 10)
+     IS   n=  72 win  54% mean  -4.07% med  +5.30% PF 0.76 p5 -129.3% CI[-15.76,+7.27] fund +0.87% stop   0% liq2/3/5x  24/ 38/ 58%  | random liquid coin:  -2.05%
+     OOS  n= 424 win  74% mean  -2.00% med +18.77% PF 0.89 p5  -87.8% CI[-12.35,+6.32] fund -3.17% stop   0% liq2/3/5x  28/ 42/ 58%  | random liquid coin:  +5.97%
+     HOLD n= 112 win  79% mean  +5.91% med +24.01% PF 1.48 p5  -94.8% CI[-0.56,+10.99] fund -3.43% stop   0% liq2/3/5x  34/ 43/ 58%  | random liquid coin:  +1.38%
+  stop +15% tp none hold  7d  (skipped, not enough data: 3)
+     IS   n=  72 win  42% mean  -2.36% med  -5.39% PF 0.69 p5  -15.5% CI[-6.07,+1.61] fund +0.06% stop  46% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.93%
+     OOS  n= 424 win  38% mean  -3.87% med -15.04% PF 0.58 p5  -17.7% CI[-5.60,-1.97] fund -0.73% stop  56% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.43%
+     HOLD n= 119 win  36% mean  -0.84% med -15.15% PF 0.91 p5  -19.9% CI[-4.03,+2.79] fund -1.17% stop  58% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.57%
+  stop +15% tp none hold 14d  (skipped, not enough data: 4)
+     IS   n=  72 win  39% mean  -2.75% med -14.50% PF 0.69 p5  -15.5% CI[-7.04,+1.80] fund +0.08% stop  57% liq2/3/5x   0/  0/  0%  | random liquid coin:  -2.12%
+     OOS  n= 424 win  33% mean  -3.24% med -15.17% PF 0.69 p5  -18.4% CI[-5.37,-0.88] fund -0.97% stop  64% liq2/3/5x   0/  0/  0%  | random liquid coin:  +1.60%
+     HOLD n= 118 win  31% mean  -2.75% med -15.18% PF 0.75 p5  -20.9% CI[-7.22,+1.61] fund -1.49% stop  66% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.13%
+  stop +15% tp none hold 30d  (skipped, not enough data: 10)
+     IS   n=  72 win  32% mean  -1.39% med -14.95% PF 0.86 p5  -15.5% CI[-6.76,+3.89] fund +0.08% stop  64% liq2/3/5x   0/  0/  0%  | random liquid coin:  -2.08%
+     OOS  n= 424 win  30% mean  -2.86% med -15.21% PF 0.74 p5  -18.9% CI[-5.25,+0.01] fund -1.35% stop  69% liq2/3/5x   0/  0/  0%  | random liquid coin:  +2.28%
+     HOLD n= 112 win  24% mean  -2.65% med -15.19% PF 0.78 p5  -20.9% CI[-8.04,+3.06] fund -1.57% stop  72% liq2/3/5x   0/  0/  0%  | random liquid coin:  +2.39%
+  stop +15% tp -30% hold  7d  (skipped, not enough data: 3)
+     IS   n=  72 win  42% mean  -2.74% med  -5.39% PF 0.64 p5  -15.5% CI[-6.29,+0.88] fund +0.06% stop  46% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.42%
+     OOS  n= 424 win  38% mean  -3.57% med -15.04% PF 0.61 p5  -17.7% CI[-5.30,-1.61] fund -0.69% stop  56% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.63%
+     HOLD n= 119 win  38% mean  -1.89% med -15.14% PF 0.80 p5  -19.9% CI[-4.43,+1.00] fund -0.88% stop  57% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.30%
+  stop +15% tp -30% hold 14d  (skipped, not enough data: 4)
+     IS   n=  72 win  39% mean  -3.14% med -14.50% PF 0.64 p5  -15.5% CI[-7.07,+0.91] fund +0.10% stop  57% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.05%
+     OOS  n= 424 win  34% mean  -3.08% med -15.15% PF 0.70 p5  -18.4% CI[-5.18,-0.79] fund -0.83% stop  63% liq2/3/5x   0/  0/  0%  | random liquid coin:  +2.08%
+     HOLD n= 118 win  36% mean  -2.08% med -15.15% PF 0.79 p5  -20.9% CI[-5.32,+0.81] fund -0.97% stop  61% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.04%
+  stop +15% tp -30% hold 30d  (skipped, not enough data: 10)
+     IS   n=  72 win  32% mean  -1.80% med -14.95% PF 0.82 p5  -15.5% CI[-6.84,+3.16] fund +0.12% stop  64% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.72%
+     OOS  n= 424 win  32% mean  -2.89% med -15.20% PF 0.73 p5  -18.9% CI[-5.14,-0.20] fund -0.84% stop  67% liq2/3/5x   0/  0/  0%  | random liquid coin:  +2.92%
+     HOLD n= 112 win  33% mean  -1.54% med -15.15% PF 0.85 p5  -20.9% CI[-5.37,+2.50] fund -0.96% stop  64% liq2/3/5x   0/  0/  0%  | random liquid coin:  +1.21%
+  stop +25% tp none hold  7d  (skipped, not enough data: 3)
+     IS   n=  72 win  49% mean  -2.63% med  -2.83% PF 0.70 p5  -25.5% CI[-6.72,+2.04] fund +0.07% stop  29% liq2/3/5x   0/  0/ 36%  | random liquid coin:  -2.78%
+     OOS  n= 424 win  47% mean  -4.30% med  -2.68% PF 0.60 p5  -27.0% CI[-6.55,-2.14] fund -0.87% stop  37% liq2/3/5x   0/  0/ 45%  | random liquid coin:  +0.47%
+     HOLD n= 119 win  42% mean  -1.56% med  -4.26% PF 0.87 p5  -29.2% CI[-6.37,+3.58] fund -1.42% stop  40% liq2/3/5x   0/  0/ 49%  | random liquid coin:  -2.23%
+  stop +25% tp none hold 14d  (skipped, not enough data: 4)
+     IS   n=  72 win  49% mean  -4.28% med  -3.48% PF 0.62 p5  -25.5% CI[-9.08,+1.19] fund +0.16% stop  42% liq2/3/5x   0/  0/ 47%  | random liquid coin:  -3.81%
+     OOS  n= 424 win  46% mean  -3.16% med  -8.44% PF 0.75 p5  -27.7% CI[-5.83,-0.54] fund -1.19% stop  47% liq2/3/5x   0/  0/ 54%  | random liquid coin:  +2.07%
+     HOLD n= 118 win  41% mean  -3.54% med -24.50% PF 0.76 p5  -30.9% CI[-9.52,+2.88] fund -1.82% stop  54% liq2/3/5x   0/  0/ 62%  | random liquid coin:  -2.22%
+  stop +25% tp none hold 30d  (skipped, not enough data: 10)
+     IS   n=  72 win  39% mean  -4.50% med -22.89% PF 0.68 p5  -26.2% CI[-10.56,+1.81] fund +0.30% stop  54% liq2/3/5x   0/  0/ 58%  | random liquid coin:  -3.47%
+     OOS  n= 424 win  45% mean  -1.57% med -24.24% PF 0.89 p5  -28.1% CI[-4.79,+1.45] fund -1.79% stop  51% liq2/3/5x   0/  0/ 60%  | random liquid coin:  +3.19%
+     HOLD n= 112 win  36% mean  -2.94% med -24.75% PF 0.82 p5  -30.9% CI[-10.84,+5.58] fund -2.09% stop  60% liq2/3/5x   0/  0/ 67%  | random liquid coin:  +0.48%
+  stop +25% tp -30% hold  7d  (skipped, not enough data: 3)
+     IS   n=  72 win  49% mean  -2.99% med  -2.83% PF 0.66 p5  -25.5% CI[-6.99,+1.39] fund +0.07% stop  29% liq2/3/5x   0/  0/ 36%  | random liquid coin:  -1.96%
+     OOS  n= 424 win  48% mean  -3.99% med  -2.12% PF 0.63 p5  -27.0% CI[-6.24,-1.81] fund -0.81% stop  37% liq2/3/5x   0/  0/ 44%  | random liquid coin:  +0.66%
+     HOLD n= 119 win  45% mean  -2.48% med  -1.89% PF 0.78 p5  -29.2% CI[-6.65,+1.36] fund -1.11% stop  39% liq2/3/5x   0/  0/ 47%  | random liquid coin:  -1.87%
+  stop +25% tp -30% hold 14d  (skipped, not enough data: 4)
+     IS   n=  72 win  49% mean  -4.63% med  -3.48% PF 0.59 p5  -25.5% CI[-9.32,+0.51] fund +0.17% stop  42% liq2/3/5x   0/  0/ 47%  | random liquid coin:  -2.47%
+     OOS  n= 424 win  47% mean  -3.04% med  -3.95% PF 0.76 p5  -27.5% CI[-5.80,-0.35] fund -0.98% stop  46% liq2/3/5x   0/  0/ 53%  | random liquid coin:  +2.63%
+     HOLD n= 118 win  47% mean  -3.12% med -14.97% PF 0.76 p5  -29.9% CI[-7.65,+1.34] fund -1.24% stop  49% liq2/3/5x   0/  0/ 56%  | random liquid coin:  -2.11%
+  stop +25% tp -30% hold 30d  (skipped, not enough data: 10)
+     IS   n=  72 win  39% mean  -4.52% med -22.89% PF 0.68 p5  -26.2% CI[-10.37,+1.94] fund +0.33% stop  54% liq2/3/5x   0/  0/ 58%  | random liquid coin:  -2.03%
+     OOS  n= 424 win  46% mean  -1.98% med -23.70% PF 0.85 p5  -28.1% CI[-5.07,+1.02] fund -1.08% stop  50% liq2/3/5x   0/  0/ 58%  | random liquid coin:  +3.84%
+     HOLD n= 112 win  45% mean  -2.20% med -23.83% PF 0.84 p5  -29.9% CI[-7.96,+3.30] fund -1.23% stop  52% liq2/3/5x   0/  0/ 58%  | random liquid coin:  -0.18%
+  stop +40% tp none hold  7d  (skipped, not enough data: 3)
+     IS   n=  72 win  50% mean  -2.01% med  -0.79% PF 0.75 p5  -40.3% CI[-6.46,+2.73] fund +0.09% stop  10% liq2/3/5x   0/ 17/ 36%  | random liquid coin:  -2.16%
+     OOS  n= 424 win  52% mean  -4.59% med  +0.81% PF 0.61 p5  -41.2% CI[-7.37,-1.98] fund -0.96% stop  21% liq2/3/5x   0/ 27/ 45%  | random liquid coin:  +0.47%
+     HOLD n= 119 win  48% mean  -2.52% med  -1.25% PF 0.82 p5  -40.9% CI[-7.62,+2.44] fund -1.87% stop  29% liq2/3/5x   0/ 33/ 49%  | random liquid coin:  -1.80%
+  stop +40% tp none hold 14d  (skipped, not enough data: 4)
+     IS   n=  72 win  57% mean  -3.19% med  +1.49% PF 0.72 p5  -40.3% CI[-9.14,+2.53] fund +0.22% stop  22% liq2/3/5x   0/ 31/ 47%  | random liquid coin:  -3.40%
+     OOS  n= 424 win  55% mean  -2.73% med  +4.87% PF 0.80 p5  -41.6% CI[-5.93,+0.44] fund -1.39% stop  30% liq2/3/5x   0/ 36/ 54%  | random liquid coin:  +2.56%
+     HOLD n= 118 win  45% mean  -6.90% med  -6.79% PF 0.64 p5  -44.9% CI[-13.73,+0.24] fund -2.65% stop  42% liq2/3/5x   0/ 47/ 62%  | random liquid coin:  -2.87%
+  stop +40% tp none hold 30d  (skipped, not enough data: 10)
+     IS   n=  72 win  51% mean  -0.51% med  +1.02% PF 0.96 p5  -40.3% CI[-8.33,+7.08] fund +0.49% stop  28% liq2/3/5x   0/ 38/ 58%  | random liquid coin:  -2.35%
+     OOS  n= 424 win  57% mean  -1.28% med  +7.57% PF 0.92 p5  -42.3% CI[-5.51,+2.58] fund -2.08% stop  37% liq2/3/5x   0/ 43/ 60%  | random liquid coin:  +3.56%
+     HOLD n= 112 win  46% mean  -6.09% med -14.63% PF 0.71 p5  -45.9% CI[-14.99,+3.47] fund -3.31% stop  47% liq2/3/5x   0/ 52/ 67%  | random liquid coin:  +1.47%
+  stop +40% tp -30% hold  7d  (skipped, not enough data: 3)
+     IS   n=  72 win  51% mean  -1.92% med  +1.13% PF 0.76 p5  -40.3% CI[-6.37,+2.46] fund +0.09% stop  10% liq2/3/5x   0/ 17/ 36%  | random liquid coin:  -1.20%
+     OOS  n= 424 win  52% mean  -4.31% med  +0.88% PF 0.63 p5  -41.2% CI[-7.14,-1.78] fund -0.88% stop  20% liq2/3/5x   0/ 27/ 44%  | random liquid coin:  +0.69%
+     HOLD n= 119 win  53% mean  -1.93% med  +2.15% PF 0.84 p5  -40.9% CI[-5.94,+1.89] fund -1.55% stop  25% liq2/3/5x   0/ 30/ 47%  | random liquid coin:  -1.32%
+  stop +40% tp -30% hold 14d  (skipped, not enough data: 4)
+     IS   n=  72 win  57% mean  -3.16% med  +1.49% PF 0.72 p5  -40.3% CI[-8.89,+2.33] fund +0.23% stop  22% liq2/3/5x   0/ 31/ 47%  | random liquid coin:  -1.91%
+     OOS  n= 424 win  56% mean  -2.72% med  +5.35% PF 0.80 p5  -41.3% CI[-5.97,+0.54] fund -1.11% stop  29% liq2/3/5x   0/ 35/ 53%  | random liquid coin:  +3.19%
+     HOLD n= 118 win  53% mean  -3.87% med  +7.23% PF 0.75 p5  -44.0% CI[-8.54,+0.91] fund -2.05% stop  35% liq2/3/5x   0/ 41/ 56%  | random liquid coin:  -2.64%
+  stop +40% tp -30% hold 30d  (skipped, not enough data: 10)
+     IS   n=  72 win  51% mean  -0.80% med  +1.02% PF 0.94 p5  -40.3% CI[-8.44,+6.78] fund +0.49% stop  28% liq2/3/5x   0/ 38/ 58%  | random liquid coin:  -0.93%
+     OOS  n= 424 win  58% mean  -1.80% med +10.08% PF 0.88 p5  -41.8% CI[-5.75,+1.78] fund -1.26% stop  36% liq2/3/5x   0/ 42/ 58%  | random liquid coin:  +4.34%
+     HOLD n= 112 win  56% mean  -2.75% med  +7.22% PF 0.83 p5  -44.0% CI[-8.32,+2.28] fund -2.33% stop  38% liq2/3/5x   0/ 43/ 58%  | random liquid coin:  +0.39%
+  CHOICE (IS only): stop +15% tp none hold 30d
+     OOS n= 424 win  30% mean  -2.86% med -15.21% PF 0.74 p5  -18.9% CI[-5.25,+0.01] fund -1.35% stop  69% liq2/3/5x   0/  0/  0%
+     baseline OOS mean +2.28%
+     HOLD (descriptive) n= 112 win  24% mean  -2.65% med -15.19% PF 0.78 p5  -20.9% CI[-8.04,+3.06] fund -1.57% stop  72% liq2/3/5x   0/  0/  0%
+  VERDICT: FAIL
+
+### exhausted star: 230 signals
+  stop none tp none hold  7d  (skipped, not enough data: 1)
+     IS   n=  20 win  55% mean  -3.61% med  +1.41% PF 0.68 p5 -119.2% CI[-19.22,+7.30] fund -0.57% stop   0% liq2/3/5x  10/ 15/ 35%  | random liquid coin:  -4.01%
+     OOS  n= 164 win  61% mean  +1.46% med  +5.54% PF 1.21 p5  -42.1% CI[-2.17,+4.89] fund -2.40% stop   0% liq2/3/5x   8/ 21/ 35%  | random liquid coin:  +0.37%
+     HOLD n=  45 win  60% mean  +4.23% med  +6.37% PF 1.69 p5  -40.9% CI[-2.03,+10.29] fund -4.90% stop   0% liq2/3/5x  13/ 27/ 47%  | random liquid coin:  +0.49%
+  stop none tp none hold 14d  (skipped, not enough data: 2)
+     IS   n=  20 win  60% mean  +1.52% med  +3.14% PF 1.20 p5  -39.2% CI[-7.56,+11.74] fund -0.75% stop   0% liq2/3/5x  10/ 20/ 35%  | random liquid coin:  -3.32%
+     OOS  n= 164 win  70% mean  +4.20% med +12.58% PF 1.47 p5  -41.9% CI[-2.06,+9.01] fund -3.81% stop   0% liq2/3/5x  15/ 29/ 43%  | random liquid coin:  +0.65%
+     HOLD n=  44 win  66% mean  +0.14% med  +9.14% PF 1.01 p5  -81.3% CI[-11.47,+11.42] fund -8.53% stop   0% liq2/3/5x  25/ 36/ 59%  | random liquid coin:  +0.22%
+  stop none tp none hold 30d  (skipped, not enough data: 3)
+     IS   n=  20 win  60% mean  +7.78% med  +5.30% PF 2.34 p5  -50.3% CI[-1.91,+19.93] fund -0.91% stop   0% liq2/3/5x  10/ 25/ 45%  | random liquid coin:  +0.69%
+     OOS  n= 164 win  80% mean +10.57% med +14.56% PF 2.50 p5  -47.4% CI[+4.88,+15.09] fund -6.35% stop   0% liq2/3/5x  18/ 30/ 48%  | random liquid coin:  +5.08%
+     HOLD n=  43 win  74% mean  +6.59% med +18.90% PF 1.54 p5 -124.0% CI[-9.50,+21.32] fund -12.31% stop   0% liq2/3/5x  26/ 35/ 60%  | random liquid coin:  +5.04%
+  stop none tp -30% hold  7d  (skipped, not enough data: 1)
+     IS   n=  20 win  55% mean  -4.01% med  +1.41% PF 0.65 p5 -119.2% CI[-19.77,+6.83] fund -0.57% stop   0% liq2/3/5x  10/ 15/ 35%  | random liquid coin:  -3.69%
+     OOS  n= 164 win  61% mean  +1.65% med  +5.54% PF 1.24 p5  -42.1% CI[-2.12,+5.13] fund -2.24% stop   0% liq2/3/5x   8/ 21/ 35%  | random liquid coin:  +0.45%
+     HOLD n=  45 win  64% mean  +6.17% med  +8.25% PF 2.08 p5  -40.9% CI[-0.43,+12.30] fund -4.02% stop   0% liq2/3/5x  13/ 27/ 47%  | random liquid coin:  +0.48%
+  stop none tp -30% hold 14d  (skipped, not enough data: 2)
+     IS   n=  20 win  60% mean  +0.59% med  +3.14% PF 1.08 p5  -39.2% CI[-8.09,+9.39] fund -0.78% stop   0% liq2/3/5x  10/ 20/ 35%  | random liquid coin:  -4.11%
+     OOS  n= 164 win  70% mean  +4.57% med +13.04% PF 1.53 p5  -41.9% CI[-1.60,+9.53] fund -3.11% stop   0% liq2/3/5x  14/ 28/ 43%  | random liquid coin:  +0.83%
+     HOLD n=  44 win  70% mean  +4.52% med +13.10% PF 1.48 p5  -60.5% CI[-5.28,+12.65] fund -6.22% stop   0% liq2/3/5x  20/ 32/ 52%  | random liquid coin:  +0.58%
+  stop none tp -30% hold 30d  (skipped, not enough data: 3)
+     IS   n=  20 win  60% mean  +6.78% med  +5.30% PF 2.16 p5  -50.3% CI[-2.48,+18.17] fund -0.96% stop   0% liq2/3/5x  10/ 25/ 45%  | random liquid coin:  +0.53%
+     OOS  n= 164 win  82% mean +10.81% med +18.80% PF 2.74 p5  -44.6% CI[+5.13,+14.92] fund -4.05% stop   0% liq2/3/5x  17/ 30/ 47%  | random liquid coin:  +6.30%
+     HOLD n=  43 win  84% mean +10.62% med +23.98% PF 2.34 p5  -70.1% CI[-2.91,+21.22] fund -8.17% stop   0% liq2/3/5x  21/ 30/ 53%  | random liquid coin:  +4.81%
+  stop +15% tp none hold  7d  (skipped, not enough data: 1)
+     IS   n=  20 win  45% mean  -0.95% med  -5.15% PF 0.87 p5  -16.4% CI[-7.36,+7.36] fund -0.28% stop  45% liq2/3/5x   0/  0/  0%  | random liquid coin:  -3.73%
+     OOS  n= 164 win  51% mean  -0.16% med  +1.62% PF 0.98 p5  -18.9% CI[-3.07,+2.67] fund -1.57% stop  43% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.45%
+     HOLD n=  45 win  38% mean  -3.06% med -15.26% PF 0.68 p5  -24.0% CI[-8.25,+1.79] fund -2.50% stop  56% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.87%
+  stop +15% tp none hold 14d  (skipped, not enough data: 2)
+     IS   n=  20 win  40% mean  +0.67% med  -4.81% PF 1.09 p5  -16.4% CI[-6.75,+10.33] fund -0.27% stop  45% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.08%
+     OOS  n= 164 win  47% mean  +0.86% med -15.05% PF 1.10 p5  -19.6% CI[-2.43,+4.07] fund -2.25% stop  51% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.01%
+     HOLD n=  44 win  30% mean  -6.24% med -15.29% PF 0.48 p5  -29.0% CI[-12.68,+0.86] fund -3.59% stop  64% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.23%
+  stop +15% tp none hold 30d  (skipped, not enough data: 3)
+     IS   n=  20 win  40% mean  +1.85% med -11.93% PF 1.23 p5  -16.4% CI[-7.23,+11.97] fund -0.28% stop  50% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.62%
+     OOS  n= 164 win  45% mean  +1.20% med -15.13% PF 1.13 p5  -20.0% CI[-2.30,+5.06] fund -3.38% stop  55% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.72%
+     HOLD n=  43 win  28% mean  -3.42% med -15.28% PF 0.72 p5  -29.0% CI[-12.98,+7.12] fund -3.82% stop  67% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.61%
+  stop +15% tp -30% hold  7d  (skipped, not enough data: 1)
+     IS   n=  20 win  45% mean  -1.36% med  -5.15% PF 0.82 p5  -16.4% CI[-7.39,+6.16] fund -0.28% stop  45% liq2/3/5x   0/  0/  0%  | random liquid coin:  -3.41%
+     OOS  n= 164 win  51% mean  -0.13% med  +1.62% PF 0.98 p5  -18.9% CI[-3.11,+2.69] fund -1.45% stop  43% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.45%
+     HOLD n=  45 win  40% mean  -1.63% med -15.26% PF 0.83 p5  -24.0% CI[-6.73,+2.64] fund -1.71% stop  56% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.88%
+  stop +15% tp -30% hold 14d  (skipped, not enough data: 2)
+     IS   n=  20 win  40% mean  -0.25% med  -4.81% PF 0.97 p5  -16.4% CI[-6.75,+7.66] fund -0.29% stop  45% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.87%
+     OOS  n= 164 win  47% mean  +1.00% med -14.89% PF 1.12 p5  -19.6% CI[-2.22,+4.17] fund -1.80% stop  51% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.69%
+     HOLD n=  44 win  39% mean  -1.73% med -15.26% PF 0.83 p5  -24.0% CI[-8.18,+4.62] fund -2.04% stop  57% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.91%
+  stop +15% tp -30% hold 30d  (skipped, not enough data: 3)
+     IS   n=  20 win  40% mean  +0.80% med -11.93% PF 1.10 p5  -16.4% CI[-7.55,+10.57] fund -0.33% stop  50% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.64%
+     OOS  n= 164 win  45% mean  +1.19% med -15.11% PF 1.13 p5  -20.0% CI[-2.33,+4.83] fund -1.88% stop  54% liq2/3/5x   0/  0/  0%  | random liquid coin:  +1.73%
+     HOLD n=  43 win  37% mean  -0.46% med -15.26% PF 0.96 p5  -24.0% CI[-8.14,+7.14] fund -2.04% stop  60% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.60%
+  stop +25% tp none hold  7d  (skipped, not enough data: 1)
+     IS   n=  20 win  55% mean  +0.15% med  +1.41% PF 1.02 p5  -26.6% CI[-8.30,+7.80] fund -0.37% stop  25% liq2/3/5x   0/  0/ 35%  | random liquid coin:  -5.00%
+     OOS  n= 164 win  56% mean  -0.89% med  +3.45% PF 0.90 p5  -28.3% CI[-4.51,+2.32] fund -1.91% stop  28% liq2/3/5x   0/  0/ 35%  | random liquid coin:  -1.14%
+     HOLD n=  45 win  42% mean  -5.59% med  -3.16% PF 0.56 p5  -32.3% CI[-11.86,+1.26] fund -3.21% stop  42% liq2/3/5x   0/  0/ 47%  | random liquid coin:  -0.41%
+  stop +25% tp none hold 14d  (skipped, not enough data: 2)
+     IS   n=  20 win  50% mean  +0.03% med  -1.08% PF 1.00 p5  -26.6% CI[-8.43,+10.54] fund -0.34% stop  25% liq2/3/5x   0/  0/ 35%  | random liquid coin:  -5.56%
+     OOS  n= 164 win  57% mean  +1.03% med  +8.24% PF 1.10 p5  -28.4% CI[-3.29,+4.86] fund -2.73% stop  36% liq2/3/5x   0/  0/ 43%  | random liquid coin:  -0.12%
+     HOLD n=  44 win  41% mean  -7.60% med -25.23% PF 0.51 p5  -42.3% CI[-16.18,+0.83] fund -4.45% stop  52% liq2/3/5x   0/  0/ 59%  | random liquid coin:  -0.95%
+  stop +25% tp none hold 30d  (skipped, not enough data: 3)
+     IS   n=  20 win  45% mean  -0.05% med  -0.15% PF 1.00 p5  -27.0% CI[-10.61,+12.09] fund -0.26% stop  40% liq2/3/5x   0/  0/ 45%  | random liquid coin:  -4.59%
+     OOS  n= 164 win  57% mean  +2.22% med  +7.25% PF 1.21 p5  -28.4% CI[-2.12,+6.73] fund -4.31% stop  37% liq2/3/5x   0/  0/ 48%  | random liquid coin:  +1.34%
+     HOLD n=  43 win  42% mean  -2.35% med -25.22% PF 0.84 p5  -42.3% CI[-14.72,+9.21] fund -4.83% stop  51% liq2/3/5x   0/  0/ 60%  | random liquid coin:  +2.23%
+  stop +25% tp -30% hold  7d  (skipped, not enough data: 1)
+     IS   n=  20 win  55% mean  -0.26% med  +1.41% PF 0.97 p5  -26.6% CI[-8.42,+7.09] fund -0.37% stop  25% liq2/3/5x   0/  0/ 35%  | random liquid coin:  -4.68%
+     OOS  n= 164 win  56% mean  -0.85% med  +3.45% PF 0.90 p5  -28.3% CI[-4.27,+2.32] fund -1.78% stop  28% liq2/3/5x   0/  0/ 35%  | random liquid coin:  -1.14%
+     HOLD n=  45 win  47% mean  -3.61% med  -1.25% PF 0.71 p5  -32.3% CI[-10.60,+3.58] fund -2.38% stop  42% liq2/3/5x   0/  0/ 47%  | random liquid coin:  -0.41%
+  stop +25% tp -30% hold 14d  (skipped, not enough data: 2)
+     IS   n=  20 win  50% mean  -0.89% med  -1.08% PF 0.90 p5  -26.6% CI[-8.72,+7.73] fund -0.36% stop  25% liq2/3/5x   0/  0/ 35%  | random liquid coin:  -6.35%
+     OOS  n= 164 win  57% mean  +1.12% med  +9.56% PF 1.11 p5  -28.4% CI[-3.14,+4.69] fund -2.26% stop  35% liq2/3/5x   0/  0/ 43%  | random liquid coin:  +0.68%
+     HOLD n=  44 win  48% mean  -3.84% med  -8.21% PF 0.72 p5  -32.3% CI[-11.98,+3.57] fund -2.76% stop  48% liq2/3/5x   0/  0/ 52%  | random liquid coin:  -0.48%
+  stop +25% tp -30% hold 30d  (skipped, not enough data: 3)
+     IS   n=  20 win  45% mean  -1.10% med  -0.15% PF 0.90 p5  -27.0% CI[-11.04,+10.34] fund -0.31% stop  40% liq2/3/5x   0/  0/ 45%  | random liquid coin:  -4.61%
+     OOS  n= 164 win  58% mean  +2.36% med  +9.87% PF 1.23 p5  -28.4% CI[-1.95,+6.62] fund -2.51% stop  37% liq2/3/5x   0/  0/ 47%  | random liquid coin:  +2.97%
+     HOLD n=  43 win  49% mean  -1.14% med  -5.38% PF 0.91 p5  -32.3% CI[-11.10,+7.68] fund -2.76% stop  47% liq2/3/5x   0/  0/ 53%  | random liquid coin:  +2.56%
+  stop +40% tp none hold  7d  (skipped, not enough data: 1)
+     IS   n=  20 win  55% mean  +0.10% med  +1.41% PF 1.01 p5  -41.2% CI[-8.66,+7.73] fund -0.39% stop  10% liq2/3/5x   0/ 15/ 35%  | random liquid coin:  -5.79%
+     OOS  n= 164 win  57% mean  -1.17% med  +4.62% PF 0.87 p5  -41.3% CI[-5.33,+2.64] fund -2.12% stop  15% liq2/3/5x   0/ 21/ 35%  | random liquid coin:  -0.73%
+     HOLD n=  45 win  56% mean  -2.76% med  +2.29% PF 0.77 p5  -44.9% CI[-9.90,+3.80] fund -4.44% stop  22% liq2/3/5x   0/ 27/ 47%  | random liquid coin:  +0.61%
+  stop +40% tp none hold 14d  (skipped, not enough data: 2)
+     IS   n=  20 win  60% mean  +0.82% med  +3.14% PF 1.10 p5  -43.8% CI[-8.82,+11.24] fund -0.44% stop  15% liq2/3/5x   0/ 20/ 35%  | random liquid coin:  -5.07%
+     OOS  n= 164 win  63% mean  +1.27% med +10.38% PF 1.12 p5  -41.6% CI[-3.27,+5.59] fund -3.27% stop  23% liq2/3/5x   0/ 29/ 43%  | random liquid coin:  +1.09%
+     HOLD n=  44 win  52% mean  -5.86% med  +5.81% PF 0.64 p5  -54.6% CI[-15.34,+3.03] fund -6.76% stop  32% liq2/3/5x   0/ 36/ 59%  | random liquid coin:  +0.57%
+  stop +40% tp none hold 30d  (skipped, not enough data: 3)
+     IS   n=  20 win  60% mean  +5.02% med  +5.30% PF 1.58 p5  -43.8% CI[-5.98,+17.69] fund -0.37% stop  15% liq2/3/5x   0/ 25/ 45%  | random liquid coin:  -4.40%
+     OOS  n= 164 win  68% mean  +3.06% med +10.33% PF 1.27 p5  -42.4% CI[-2.60,+8.44] fund -5.22% stop  25% liq2/3/5x   0/ 30/ 48%  | random liquid coin:  +3.66%
+     HOLD n=  43 win  58% mean  -0.07% med  +4.22% PF 1.00 p5  -57.3% CI[-12.41,+11.24] fund -7.93% stop  30% liq2/3/5x   0/ 35/ 60%  | random liquid coin:  +2.78%
+  stop +40% tp -30% hold  7d  (skipped, not enough data: 1)
+     IS   n=  20 win  55% mean  -0.31% med  +1.41% PF 0.96 p5  -41.2% CI[-8.75,+7.16] fund -0.39% stop  10% liq2/3/5x   0/ 15/ 35%  | random liquid coin:  -5.47%
+     OOS  n= 164 win  57% mean  -1.07% med  +4.62% PF 0.88 p5  -41.3% CI[-5.21,+2.67] fund -1.96% stop  15% liq2/3/5x   0/ 21/ 35%  | random liquid coin:  -0.65%
+     HOLD n=  45 win  60% mean  -0.60% med  +7.87% PF 0.95 p5  -44.9% CI[-8.64,+5.97] fund -3.57% stop  22% liq2/3/5x   0/ 27/ 47%  | random liquid coin:  +0.60%
+  stop +40% tp -30% hold 14d  (skipped, not enough data: 2)
+     IS   n=  20 win  60% mean  -0.10% med  +3.14% PF 0.99 p5  -43.8% CI[-9.51,+8.99] fund -0.46% stop  15% liq2/3/5x   0/ 20/ 35%  | random liquid coin:  -5.86%
+     OOS  n= 164 win  63% mean  +1.46% med +10.62% PF 1.14 p5  -41.3% CI[-3.05,+5.83] fund -2.59% stop  22% liq2/3/5x   0/ 28/ 43%  | random liquid coin:  +1.58%
+     HOLD n=  44 win  59% mean  -1.23% med +10.53% PF 0.91 p5  -45.9% CI[-9.69,+6.14] fund -5.01% stop  27% liq2/3/5x   0/ 32/ 52%  | random liquid coin:  +0.94%
+  stop +40% tp -30% hold 30d  (skipped, not enough data: 3)
+     IS   n=  20 win  60% mean  +4.02% med  +5.30% PF 1.47 p5  -43.8% CI[-6.74,+16.29] fund -0.42% stop  15% liq2/3/5x   0/ 25/ 45%  | random liquid coin:  -4.57%
+     OOS  n= 164 win  68% mean  +3.23% med +14.38% PF 1.29 p5  -42.3% CI[-2.31,+8.65] fund -3.10% stop  24% liq2/3/5x   0/ 30/ 47%  | random liquid coin:  +4.50%
+     HOLD n=  43 win  65% mean  +2.26% med +18.90% PF 1.18 p5  -45.9% CI[-8.27,+10.76] fund -5.51% stop  26% liq2/3/5x   0/ 30/ 53%  | random liquid coin:  +3.57%
+  CHOICE: no cell with IS n >= 50 and 3x-liquidation <= 5%  ->  NO TRADABLE RULE
+
+### stalled spot<=2.3 (live): 647 signals
+  stop none tp none hold  7d  (skipped, not enough data: 0)
+     IS   n=  55 win  64% mean  -1.06% med  +3.11% PF 0.82 p5  -42.2% CI[-6.16,+3.42] fund -0.04% stop   0% liq2/3/5x   7/  9/ 20%  | random liquid coin:  -4.32%
+     OOS  n= 425 win  56% mean  +0.46% med  +1.11% PF 1.09 p5  -22.0% CI[-1.80,+3.00] fund -0.41% stop   0% liq2/3/5x   3/  8/ 19%  | random liquid coin:  -1.28%
+     HOLD n= 167 win  65% mean  +1.58% med  +4.92% PF 1.28 p5  -31.6% CI[-2.85,+5.35] fund -1.08% stop   0% liq2/3/5x   6/  9/ 22%  | random liquid coin:  +0.13%
+  stop none tp none hold 14d  (skipped, not enough data: 2)
+     IS   n=  55 win  71% mean  +2.29% med  +5.32% PF 1.44 p5  -34.1% CI[-2.52,+6.57] fund -0.09% stop   0% liq2/3/5x   9/ 13/ 27%  | random liquid coin:  -9.21%
+     OOS  n= 425 win  60% mean  +3.05% med  +4.84% PF 1.50 p5  -31.2% CI[-0.62,+7.05] fund -0.97% stop   0% liq2/3/5x   6/ 14/ 31%  | random liquid coin:  -0.17%
+     HOLD n= 165 win  68% mean  +5.66% med +10.66% PF 1.98 p5  -31.5% CI[+0.15,+10.14] fund -1.82% stop   0% liq2/3/5x   9/ 15/ 26%  | random liquid coin:  +1.45%
+  stop none tp none hold 30d  (skipped, not enough data: 18)
+     IS   n=  55 win  73% mean  +6.35% med  +7.77% PF 2.11 p5  -46.7% CI[-0.76,+12.22] fund +0.02% stop   0% liq2/3/5x  11/ 20/ 36%  | random liquid coin:  -8.26%
+     OOS  n= 425 win  70% mean  +7.77% med +11.10% PF 2.18 p5  -42.5% CI[+3.39,+12.06] fund -1.70% stop   0% liq2/3/5x  13/ 24/ 41%  | random liquid coin:  +0.92%
+     HOLD n= 149 win  70% mean  +8.01% med +17.03% PF 1.82 p5  -69.9% CI[-4.07,+17.30] fund -2.19% stop   0% liq2/3/5x  17/ 23/ 36%  | random liquid coin:  +6.07%
+  stop none tp -30% hold  7d  (skipped, not enough data: 0)
+     IS   n=  55 win  64% mean  -1.06% med  +3.11% PF 0.82 p5  -42.2% CI[-6.16,+3.42] fund -0.04% stop   0% liq2/3/5x   7/  9/ 20%  | random liquid coin:  -4.32%
+     OOS  n= 425 win  56% mean  +0.83% med  +1.28% PF 1.16 p5  -21.5% CI[-1.65,+3.78] fund -0.39% stop   0% liq2/3/5x   3/  8/ 19%  | random liquid coin:  -1.01%
+     HOLD n= 167 win  65% mean  +1.85% med  +4.92% PF 1.33 p5  -31.6% CI[-2.62,+5.59] fund -0.70% stop   0% liq2/3/5x   6/  9/ 22%  | random liquid coin:  +0.07%
+  stop none tp -30% hold 14d  (skipped, not enough data: 2)
+     IS   n=  55 win  71% mean  +2.96% med  +5.32% PF 1.57 p5  -34.1% CI[-2.05,+7.51] fund -0.07% stop   0% liq2/3/5x   9/ 13/ 27%  | random liquid coin:  -8.70%
+     OOS  n= 425 win  60% mean  +3.98% med  +6.06% PF 1.66 p5  -31.2% CI[-0.14,+8.48] fund -0.76% stop   0% liq2/3/5x   6/ 14/ 31%  | random liquid coin:  +1.03%
+     HOLD n= 165 win  68% mean  +6.08% med +10.77% PF 2.06 p5  -31.5% CI[+0.59,+10.84] fund -1.26% stop   0% liq2/3/5x   9/ 15/ 26%  | random liquid coin:  +2.50%
+  stop none tp -30% hold 30d  (skipped, not enough data: 18)
+     IS   n=  55 win  73% mean  +7.64% med  +8.32% PF 2.33 p5  -46.7% CI[-0.06,+13.73] fund +0.03% stop   0% liq2/3/5x  11/ 20/ 36%  | random liquid coin:  -7.46%
+     OOS  n= 425 win  71% mean  +8.18% med +12.83% PF 2.26 p5  -42.5% CI[+3.88,+12.32] fund -1.03% stop   0% liq2/3/5x  12/ 23/ 40%  | random liquid coin:  +3.51%
+     HOLD n= 149 win  73% mean  +7.06% med +18.61% PF 1.75 p5  -69.9% CI[-3.72,+15.64] fund -1.43% stop   0% liq2/3/5x  16/ 21/ 36%  | random liquid coin:  +4.29%
+  stop +15% tp none hold  7d  (skipped, not enough data: 0)
+     IS   n=  55 win  58% mean  -0.53% med  +1.86% PF 0.89 p5  -15.7% CI[-3.82,+2.73] fund -0.05% stop  29% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.67%
+     OOS  n= 425 win  51% mean  -0.50% med  +0.20% PF 0.91 p5  -15.5% CI[-2.70,+1.92] fund -0.35% stop  30% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.44%
+     HOLD n= 167 win  57% mean  +0.52% med  +3.02% PF 1.10 p5  -16.6% CI[-2.36,+3.07] fund -0.33% stop  31% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.63%
+  stop +15% tp none hold 14d  (skipped, not enough data: 2)
+     IS   n=  55 win  60% mean  +0.68% med  +4.17% PF 1.12 p5  -15.9% CI[-3.55,+5.11] fund -0.08% stop  35% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.05%
+     OOS  n= 425 win  45% mean  -0.18% med  -4.70% PF 0.98 p5  -16.2% CI[-3.06,+3.17] fund -0.68% stop  44% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.25%
+     HOLD n= 165 win  55% mean  +2.88% med  +4.86% PF 1.46 p5  -16.6% CI[-2.11,+6.51] fund -0.41% stop  37% liq2/3/5x   0/  0/  0%  | random liquid coin:  +1.06%
+  stop +15% tp none hold 30d  (skipped, not enough data: 18)
+     IS   n=  55 win  53% mean  +2.03% med  +5.67% PF 1.30 p5  -16.1% CI[-3.39,+7.35] fund +0.01% stop  44% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.32%
+     OOS  n= 425 win  43% mean  +1.88% med -14.93% PF 1.22 p5  -16.6% CI[-1.80,+6.08] fund -1.11% stop  53% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.88%
+     HOLD n= 149 win  48% mean  +4.78% med -14.54% PF 1.59 p5  -17.0% CI[-3.94,+11.68] fund -0.38% stop  50% liq2/3/5x   0/  0/  0%  | random liquid coin:  +3.60%
+  stop +15% tp -30% hold  7d  (skipped, not enough data: 0)
+     IS   n=  55 win  58% mean  -0.53% med  +1.86% PF 0.89 p5  -15.7% CI[-3.82,+2.73] fund -0.05% stop  29% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.67%
+     OOS  n= 425 win  51% mean  -0.33% med  +0.20% PF 0.94 p5  -15.5% CI[-2.69,+2.27] fund -0.34% stop  30% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.13%
+     HOLD n= 167 win  57% mean  +0.65% med  +3.02% PF 1.12 p5  -16.6% CI[-2.25,+3.15] fund -0.33% stop  31% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.04%
+  stop +15% tp -30% hold 14d  (skipped, not enough data: 2)
+     IS   n=  55 win  60% mean  +0.96% med  +4.17% PF 1.17 p5  -15.9% CI[-3.38,+5.55] fund -0.07% stop  35% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.56%
+     OOS  n= 425 win  45% mean  +0.64% med  -4.19% PF 1.09 p5  -16.2% CI[-2.48,+4.25] fund -0.50% stop  44% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.59%
+     HOLD n= 165 win  55% mean  +3.09% med  +6.24% PF 1.49 p5  -16.6% CI[-1.89,+6.76] fund -0.41% stop  37% liq2/3/5x   0/  0/  0%  | random liquid coin:  +1.90%
+  stop +15% tp -30% hold 30d  (skipped, not enough data: 18)
+     IS   n=  55 win  53% mean  +3.41% med  +5.67% PF 1.50 p5  -16.1% CI[-2.71,+9.10] fund +0.03% stop  44% liq2/3/5x   0/  0/  0%  | random liquid coin:  +1.27%
+     OOS  n= 425 win  45% mean  +2.43% med -14.89% PF 1.29 p5  -16.4% CI[-1.20,+6.47] fund -0.62% stop  52% liq2/3/5x   0/  0/  0%  | random liquid coin:  +1.10%
+     HOLD n= 149 win  49% mean  +4.05% med  -7.13% PF 1.52 p5  -16.7% CI[-3.55,+10.18] fund -0.36% stop  50% liq2/3/5x   0/  0/  0%  | random liquid coin:  +3.83%
+  stop +25% tp none hold  7d  (skipped, not enough data: 0)
+     IS   n=  55 win  64% mean  -0.18% med  +3.11% PF 0.96 p5  -25.4% CI[-3.95,+3.53] fund -0.06% stop  15% liq2/3/5x   0/  0/ 20%  | random liquid coin:  +0.23%
+     OOS  n= 425 win  55% mean  -0.10% med  +1.09% PF 0.98 p5  -25.4% CI[-2.39,+2.44] fund -0.38% stop  13% liq2/3/5x   0/  0/ 19%  | random liquid coin:  -0.85%
+     HOLD n= 167 win  64% mean  +2.36% med  +4.75% PF 1.51 p5  -25.3% CI[-0.99,+5.29] fund -0.77% stop  10% liq2/3/5x   0/  0/ 22%  | random liquid coin:  -2.35%
+  stop +25% tp none hold 14d  (skipped, not enough data: 2)
+     IS   n=  55 win  71% mean  +1.66% med  +5.32% PF 1.28 p5  -25.5% CI[-3.35,+6.23] fund -0.12% stop  20% liq2/3/5x   0/  0/ 27%  | random liquid coin:  -1.00%
+     OOS  n= 425 win  56% mean  +1.29% med  +2.95% PF 1.18 p5  -25.6% CI[-2.05,+4.90] fund -0.77% stop  23% liq2/3/5x   0/  0/ 31%  | random liquid coin:  +0.05%
+     HOLD n= 165 win  66% mean  +5.70% med +10.07% PF 2.06 p5  -25.4% CI[+0.17,+9.61] fund -0.98% stop  17% liq2/3/5x   0/  0/ 26%  | random liquid coin:  -0.27%
+  stop +25% tp none hold 30d  (skipped, not enough data: 18)
+     IS   n=  55 win  65% mean  +3.33% med  +7.07% PF 1.44 p5  -26.1% CI[-3.22,+8.95] fund -0.06% stop  29% liq2/3/5x   0/  0/ 36%  | random liquid coin:  +0.11%
+     OOS  n= 425 win  60% mean  +3.99% med  +9.10% PF 1.45 p5  -26.6% CI[+0.14,+8.10] fund -1.32% stop  32% liq2/3/5x   0/  0/ 41%  | random liquid coin:  +2.52%
+     HOLD n= 149 win  63% mean  +8.45% med +15.04% PF 2.08 p5  -26.6% CI[-0.32,+15.37] fund -1.16% stop  28% liq2/3/5x   0/  0/ 36%  | random liquid coin:  +2.84%
+  stop +25% tp -30% hold  7d  (skipped, not enough data: 0)
+     IS   n=  55 win  64% mean  -0.18% med  +3.11% PF 0.96 p5  -25.4% CI[-3.95,+3.53] fund -0.06% stop  15% liq2/3/5x   0/  0/ 20%  | random liquid coin:  +0.23%
+     OOS  n= 425 win  55% mean  +0.08% med  +1.09% PF 1.01 p5  -25.4% CI[-2.34,+2.76] fund -0.36% stop  13% liq2/3/5x   0/  0/ 19%  | random liquid coin:  -0.57%
+     HOLD n= 167 win  64% mean  +2.63% med  +4.75% PF 1.57 p5  -25.3% CI[-0.72,+5.60] fund -0.38% stop  10% liq2/3/5x   0/  0/ 22%  | random liquid coin:  -1.56%
+  stop +25% tp -30% hold 14d  (skipped, not enough data: 2)
+     IS   n=  55 win  71% mean  +2.33% med  +5.32% PF 1.40 p5  -25.5% CI[-2.94,+7.03] fund -0.10% stop  20% liq2/3/5x   0/  0/ 27%  | random liquid coin:  -0.49%
+     OOS  n= 425 win  56% mean  +2.09% med  +3.47% PF 1.29 p5  -25.6% CI[-1.60,+6.07] fund -0.57% stop  23% liq2/3/5x   0/  0/ 31%  | random liquid coin:  +0.96%
+     HOLD n= 165 win  66% mean  +6.08% med +10.66% PF 2.12 p5  -25.4% CI[+0.70,+10.15] fund -0.48% stop  17% liq2/3/5x   0/  0/ 26%  | random liquid coin:  +0.77%
+  stop +25% tp -30% hold 30d  (skipped, not enough data: 18)
+     IS   n=  55 win  65% mean  +4.54% med  +7.40% PF 1.60 p5  -26.1% CI[-2.41,+10.28] fund -0.05% stop  29% liq2/3/5x   0/  0/ 36%  | random liquid coin:  +0.89%
+     OOS  n= 425 win  61% mean  +4.54% med +10.57% PF 1.52 p5  -26.4% CI[+0.60,+8.76] fund -0.72% stop  32% liq2/3/5x   0/  0/ 40%  | random liquid coin:  +2.66%
+     HOLD n= 149 win  66% mean  +8.05% med +15.28% PF 2.11 p5  -26.6% CI[+0.75,+14.07] fund -0.46% stop  27% liq2/3/5x   0/  0/ 36%  | random liquid coin:  +2.23%
+  stop +40% tp none hold  7d  (skipped, not enough data: 0)
+     IS   n=  55 win  64% mean  -0.88% med  +3.11% PF 0.85 p5  -40.3% CI[-5.60,+3.26] fund -0.06% stop   9% liq2/3/5x   0/  9/ 20%  | random liquid coin:  -0.79%
+     OOS  n= 425 win  56% mean  +0.05% med  +1.11% PF 1.01 p5  -40.0% CI[-2.36,+2.77] fund -0.40% stop   5% liq2/3/5x   0/  8/ 19%  | random liquid coin:  -1.37%
+     HOLD n= 167 win  65% mean  +1.37% med  +4.75% PF 1.24 p5  -40.3% CI[-2.73,+4.73] fund -0.86% stop   8% liq2/3/5x   0/  9/ 22%  | random liquid coin:  -2.07%
+  stop +40% tp none hold 14d  (skipped, not enough data: 2)
+     IS   n=  55 win  71% mean  +0.67% med  +5.32% PF 1.10 p5  -40.4% CI[-5.08,+5.81] fund -0.11% stop  13% liq2/3/5x   0/ 13/ 27%  | random liquid coin:  -0.96%
+     OOS  n= 425 win  59% mean  +2.00% med  +4.69% PF 1.29 p5  -40.3% CI[-1.76,+5.90] fund -0.85% stop  10% liq2/3/5x   0/ 14/ 31%  | random liquid coin:  -0.84%
+     HOLD n= 165 win  67% mean  +4.64% med +10.37% PF 1.70 p5  -40.3% CI[-1.37,+9.05] fund -1.10% stop  12% liq2/3/5x   0/ 15/ 26%  | random liquid coin:  +0.20%
+  stop +40% tp none hold 30d  (skipped, not enough data: 18)
+     IS   n=  55 win  67% mean  +3.22% med  +7.39% PF 1.39 p5  -40.6% CI[-4.12,+9.45] fund -0.03% stop  16% liq2/3/5x   0/ 20/ 36%  | random liquid coin:  +0.31%
+     OOS  n= 425 win  66% mean  +4.91% med +10.54% PF 1.56 p5  -40.8% CI[+0.65,+8.99] fund -1.50% stop  18% liq2/3/5x   0/ 24/ 41%  | random liquid coin:  +2.11%
+     HOLD n= 149 win  65% mean  +6.70% med +15.20% PF 1.67 p5  -40.8% CI[-3.19,+14.54] fund -1.30% stop  21% liq2/3/5x   0/ 23/ 36%  | random liquid coin:  +4.57%
+  stop +40% tp -30% hold  7d  (skipped, not enough data: 0)
+     IS   n=  55 win  64% mean  -0.88% med  +3.11% PF 0.85 p5  -40.3% CI[-5.60,+3.26] fund -0.06% stop   9% liq2/3/5x   0/  9/ 20%  | random liquid coin:  -0.79%
+     OOS  n= 425 win  56% mean  +0.39% med  +1.28% PF 1.07 p5  -40.0% CI[-2.22,+3.50] fund -0.38% stop   5% liq2/3/5x   0/  8/ 19%  | random liquid coin:  -1.10%
+     HOLD n= 167 win  65% mean  +1.64% med  +4.75% PF 1.29 p5  -40.3% CI[-2.50,+5.06] fund -0.48% stop   8% liq2/3/5x   0/  9/ 22%  | random liquid coin:  -1.13%
+  stop +40% tp -30% hold 14d  (skipped, not enough data: 2)
+     IS   n=  55 win  71% mean  +1.34% med  +5.32% PF 1.20 p5  -40.4% CI[-4.87,+6.78] fund -0.10% stop  13% liq2/3/5x   0/ 13/ 27%  | random liquid coin:  -0.45%
+     OOS  n= 425 win  60% mean  +3.12% med  +5.85% PF 1.46 p5  -40.3% CI[-1.08,+7.61] fund -0.65% stop  10% liq2/3/5x   0/ 14/ 31%  | random liquid coin:  +0.14%
+     HOLD n= 165 win  67% mean  +5.00% med +10.70% PF 1.75 p5  -40.3% CI[-1.10,+9.51] fund -0.60% stop  12% liq2/3/5x   0/ 15/ 26%  | random liquid coin:  +1.29%
+  stop +40% tp -30% hold 30d  (skipped, not enough data: 18)
+     IS   n=  55 win  67% mean  +4.51% med  +7.62% PF 1.55 p5  -40.6% CI[-3.51,+11.49] fund -0.01% stop  16% liq2/3/5x   0/ 20/ 36%  | random liquid coin:  +1.12%
+     OOS  n= 425 win  68% mean  +5.84% med +12.15% PF 1.70 p5  -40.6% CI[+1.58,+10.22] fund -0.84% stop  18% liq2/3/5x   0/ 23/ 40%  | random liquid coin:  +2.24%
+     HOLD n= 149 win  68% mean  +6.22% med +16.16% PF 1.66 p5  -40.8% CI[-2.37,+13.26] fund -0.60% stop  20% liq2/3/5x   0/ 21/ 36%  | random liquid coin:  +3.76%
+  CHOICE (IS only): stop +25% tp -30% hold 30d
+     OOS n= 425 win  61% mean  +4.54% med +10.57% PF 1.52 p5  -26.4% CI[+0.60,+8.76] fund -0.72% stop  32% liq2/3/5x   0/  0/ 40%
+     baseline OOS mean +2.66%
+     HOLD (descriptive) n= 149 win  66% mean  +8.05% med +15.28% PF 2.11 p5  -26.6% CI[+0.75,+14.07] fund -0.46% stop  27% liq2/3/5x   0/  0/ 36%
+  VERDICT: PASS
+
+### stalled star: 256 signals
+  stop none tp none hold  7d  (skipped, not enough data: 0)
+     IS   n=  18 win  44% mean  -5.91% med  -2.72% PF 0.33 p5  -42.2% CI[-12.62,+1.94] fund -0.16% stop   0% liq2/3/5x  11/ 17/ 28%  | random liquid coin:  -4.13%
+     OOS  n= 168 win  57% mean  +1.02% med  +2.05% PF 1.22 p5  -18.8% CI[-1.82,+4.20] fund -0.70% stop   0% liq2/3/5x   2/  7/ 20%  | random liquid coin:  -1.24%
+     HOLD n=  70 win  70% mean  +1.92% med  +5.22% PF 1.35 p5  -43.7% CI[-5.21,+7.49] fund -1.46% stop   0% liq2/3/5x   7/ 11/ 23%  | random liquid coin:  -3.77%
+  stop none tp none hold 14d  (skipped, not enough data: 2)
+     IS   n=  18 win  44% mean  -6.06% med  -7.08% PF 0.42 p5  -49.2% CI[-14.94,+2.37] fund -0.24% stop   0% liq2/3/5x  17/ 28/ 50%  | random liquid coin:  -2.23%
+     OOS  n= 168 win  62% mean  +3.39% med  +5.95% PF 1.54 p5  -35.4% CI[-1.24,+8.20] fund -1.61% stop   0% liq2/3/5x   6/ 14/ 32%  | random liquid coin:  -0.67%
+     HOLD n=  68 win  66% mean  +7.18% med  +9.56% PF 2.68 p5  -26.1% CI[+0.61,+12.26] fund -2.45% stop   0% liq2/3/5x   9/ 16/ 25%  | random liquid coin:  +1.43%
+  stop none tp none hold 30d  (skipped, not enough data: 11)
+     IS   n=  18 win  44% mean  -2.33% med  -3.17% PF 0.73 p5  -36.0% CI[-10.17,+7.91] fund -0.11% stop   0% liq2/3/5x  17/ 39/ 67%  | random liquid coin:  -6.75%
+     OOS  n= 168 win  70% mean  +9.59% med +11.09% PF 2.96 p5  -31.0% CI[+4.59,+14.92] fund -2.93% stop   0% liq2/3/5x  12/ 24/ 42%  | random liquid coin:  -0.41%
+     HOLD n=  59 win  75% mean +11.40% med +15.28% PF 2.91 p5  -73.2% CI[-0.50,+20.66] fund -2.62% stop   0% liq2/3/5x  15/ 24/ 34%  | random liquid coin:  +6.49%
+  stop none tp -30% hold  7d  (skipped, not enough data: 0)
+     IS   n=  18 win  44% mean  -5.91% med  -2.72% PF 0.33 p5  -42.2% CI[-12.62,+1.94] fund -0.16% stop   0% liq2/3/5x  11/ 17/ 28%  | random liquid coin:  -4.13%
+     OOS  n= 168 win  57% mean  +1.25% med  +2.05% PF 1.27 p5  -18.8% CI[-1.72,+4.60] fund -0.68% stop   0% liq2/3/5x   2/  7/ 20%  | random liquid coin:  -1.01%
+     HOLD n=  70 win  70% mean  +2.26% med  +5.22% PF 1.42 p5  -43.7% CI[-5.01,+8.19] fund -1.46% stop   0% liq2/3/5x   7/ 11/ 23%  | random liquid coin:  -3.52%
+  stop none tp -30% hold 14d  (skipped, not enough data: 2)
+     IS   n=  18 win  44% mean  -6.06% med  -7.08% PF 0.42 p5  -49.2% CI[-14.94,+2.37] fund -0.24% stop   0% liq2/3/5x  17/ 28/ 50%  | random liquid coin:  -2.23%
+     OOS  n= 168 win  62% mean  +4.28% med  +6.69% PF 1.69 p5  -35.4% CI[-0.64,+9.41] fund -1.40% stop   0% liq2/3/5x   6/ 14/ 32%  | random liquid coin:  -0.35%
+     HOLD n=  68 win  66% mean  +7.42% med  +9.74% PF 2.79 p5  -26.1% CI[+0.78,+12.78] fund -2.31% stop   0% liq2/3/5x   9/ 16/ 25%  | random liquid coin:  +0.74%
+  stop none tp -30% hold 30d  (skipped, not enough data: 11)
+     IS   n=  18 win  44% mean  -1.77% med  -3.17% PF 0.79 p5  -36.0% CI[-9.72,+8.49] fund -0.13% stop   0% liq2/3/5x  17/ 39/ 67%  | random liquid coin:  -7.22%
+     OOS  n= 168 win  73% mean +10.35% med +14.89% PF 3.20 p5  -31.0% CI[+5.45,+15.49] fund -2.05% stop   0% liq2/3/5x  12/ 23/ 40%  | random liquid coin:  +0.00%
+     HOLD n=  59 win  78% mean +10.53% med +15.81% PF 2.91 p5  -73.2% CI[-0.87,+19.42] fund -2.37% stop   0% liq2/3/5x  14/ 22/ 32%  | random liquid coin:  +5.12%
+  stop +15% tp none hold  7d  (skipped, not enough data: 0)
+     IS   n=  18 win  44% mean  -4.23% med  -2.72% PF 0.41 p5  -15.6% CI[-9.41,+1.49] fund -0.17% stop  44% liq2/3/5x   0/  0/  0%  | random liquid coin:  -2.25%
+     OOS  n= 168 win  53% mean  -0.31% med  +0.62% PF 0.95 p5  -16.2% CI[-2.92,+2.72] fund -0.55% stop  29% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.29%
+     HOLD n=  70 win  61% mean  +0.92% med  +3.77% PF 1.17 p5  -17.6% CI[-3.37,+4.34] fund -0.60% stop  30% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.60%
+  stop +15% tp none hold 14d  (skipped, not enough data: 2)
+     IS   n=  18 win  33% mean  -6.54% med -15.32% PF 0.34 p5  -16.1% CI[-12.25,+0.08] fund -0.18% stop  61% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.59%
+     OOS  n= 168 win  47% mean  +0.15% med  -2.13% PF 1.02 p5  -16.9% CI[-2.95,+3.77] fund -1.00% stop  43% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.24%
+     HOLD n=  68 win  54% mean  +3.10% med  +4.62% PF 1.49 p5  -17.6% CI[-3.28,+8.12] fund -0.87% stop  37% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.81%
+  stop +15% tp none hold 30d  (skipped, not enough data: 11)
+     IS   n=  18 win  28% mean  -8.92% med -15.34% PF 0.20 p5  -16.1% CI[-13.63,-2.62] fund -0.13% stop  72% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.07%
+     OOS  n= 168 win  44% mean  +1.44% med -14.95% PF 1.16 p5  -18.8% CI[-2.22,+6.61] fund -1.65% stop  52% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.86%
+     HOLD n=  59 win  49% mean  +3.61% med  -7.13% PF 1.43 p5  -21.4% CI[-5.55,+10.48] fund -0.91% stop  49% liq2/3/5x   0/  0/  0%  | random liquid coin:  +7.56%
+  stop +15% tp -30% hold  7d  (skipped, not enough data: 0)
+     IS   n=  18 win  44% mean  -4.23% med  -2.72% PF 0.41 p5  -15.6% CI[-9.41,+1.49] fund -0.17% stop  44% liq2/3/5x   0/  0/  0%  | random liquid coin:  -2.25%
+     OOS  n= 168 win  53% mean  -0.11% med  +0.62% PF 0.98 p5  -16.2% CI[-2.81,+3.05] fund -0.55% stop  29% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.21%
+     HOLD n=  70 win  61% mean  +1.17% med  +3.77% PF 1.22 p5  -17.6% CI[-3.18,+4.84] fund -0.60% stop  30% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.62%
+  stop +15% tp -30% hold 14d  (skipped, not enough data: 2)
+     IS   n=  18 win  33% mean  -6.54% med -15.32% PF 0.34 p5  -16.1% CI[-12.25,+0.08] fund -0.18% stop  61% liq2/3/5x   0/  0/  0%  | random liquid coin:  -1.59%
+     OOS  n= 168 win  48% mean  +1.15% med  -0.86% PF 1.16 p5  -16.7% CI[-2.23,+5.16] fund -0.85% stop  43% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.40%
+     HOLD n=  68 win  54% mean  +3.22% med  +5.31% PF 1.51 p5  -17.6% CI[-3.21,+8.29] fund -0.86% stop  37% liq2/3/5x   0/  0/  0%  | random liquid coin:  +0.89%
+  stop +15% tp -30% hold 30d  (skipped, not enough data: 11)
+     IS   n=  18 win  28% mean  -7.62% med -15.34% PF 0.32 p5  -16.1% CI[-13.63,+0.47] fund -0.14% stop  72% liq2/3/5x   0/  0/  0%  | random liquid coin:  -0.39%
+     OOS  n= 168 win  48% mean  +3.10% med -14.13% PF 1.38 p5  -18.4% CI[-0.79,+8.34] fund -1.11% stop  50% liq2/3/5x   0/  0/  0%  | random liquid coin:  +1.11%
+     HOLD n=  59 win  51% mean  +3.67% med  +0.17% PF 1.48 p5  -20.3% CI[-4.72,+10.16] fund -0.85% stop  47% liq2/3/5x   0/  0/  0%  | random liquid coin:  +6.77%
+  stop +25% tp none hold  7d  (skipped, not enough data: 0)
+     IS   n=  18 win  44% mean  -5.84% med  -2.72% PF 0.33 p5  -25.4% CI[-11.92,+1.40] fund -0.17% stop  28% liq2/3/5x   0/  0/ 28%  | random liquid coin:  -4.25%
+     OOS  n= 168 win  57% mean  -0.03% med  +1.47% PF 0.99 p5  -25.5% CI[-2.87,+3.34] fund -0.62% stop  12% liq2/3/5x   0/  0/ 20%  | random liquid coin:  -0.74%
+     HOLD n=  70 win  67% mean  +1.98% med  +4.84% PF 1.39 p5  -27.1% CI[-3.29,+6.60] fund -0.69% stop  13% liq2/3/5x   0/  0/ 23%  | random liquid coin:  -1.94%
+  stop +25% tp none hold 14d  (skipped, not enough data: 2)
+     IS   n=  18 win  44% mean  -7.77% med  -8.35% PF 0.37 p5  -26.1% CI[-15.95,+1.83] fund -0.21% stop  44% liq2/3/5x   0/  0/ 50%  | random liquid coin:  -4.89%
+     OOS  n= 168 win  57% mean  +1.05% med  +3.72% PF 1.14 p5  -26.2% CI[-2.66,+5.48] fund -1.13% stop  24% liq2/3/5x   0/  0/ 32%  | random liquid coin:  +0.29%
+     HOLD n=  68 win  63% mean  +4.48% med  +8.62% PF 1.71 p5  -27.6% CI[-2.94,+10.31] fund -1.02% stop  21% liq2/3/5x   0/  0/ 25%  | random liquid coin:  -0.33%
+  stop +25% tp none hold 30d  (skipped, not enough data: 11)
+     IS   n=  18 win  33% mean -11.20% med -25.30% PF 0.29 p5  -26.1% CI[-20.22,-0.65] fund -0.17% stop  61% liq2/3/5x   0/  0/ 67%  | random liquid coin:  -4.87%
+     OOS  n= 168 win  58% mean  +2.72% med  +9.13% PF 1.28 p5  -28.7% CI[-1.81,+8.42] fund -2.04% stop  35% liq2/3/5x   0/  0/ 42%  | random liquid coin:  +0.27%
+     HOLD n=  59 win  63% mean  +5.92% med +14.48% PF 1.68 p5  -31.2% CI[-3.66,+13.60] fund -1.27% stop  31% liq2/3/5x   0/  0/ 34%  | random liquid coin:  +4.51%
+  stop +25% tp -30% hold  7d  (skipped, not enough data: 0)
+     IS   n=  18 win  44% mean  -5.84% med  -2.72% PF 0.33 p5  -25.4% CI[-11.92,+1.40] fund -0.17% stop  28% liq2/3/5x   0/  0/ 28%  | random liquid coin:  -4.25%
+     OOS  n= 168 win  57% mean  +0.20% med  +1.47% PF 1.04 p5  -25.5% CI[-2.82,+3.77] fund -0.59% stop  12% liq2/3/5x   0/  0/ 20%  | random liquid coin:  -0.66%
+     HOLD n=  70 win  67% mean  +2.32% med  +4.84% PF 1.46 p5  -27.1% CI[-3.08,+7.07] fund -0.69% stop  13% liq2/3/5x   0/  0/ 23%  | random liquid coin:  -1.35%
+  stop +25% tp -30% hold 14d  (skipped, not enough data: 2)
+     IS   n=  18 win  44% mean  -7.77% med  -8.35% PF 0.37 p5  -26.1% CI[-15.95,+1.83] fund -0.21% stop  44% liq2/3/5x   0/  0/ 50%  | random liquid coin:  -4.89%
+     OOS  n= 168 win  57% mean  +1.93% med  +4.19% PF 1.25 p5  -26.2% CI[-2.03,+6.67] fund -0.93% stop  24% liq2/3/5x   0/  0/ 32%  | random liquid coin:  +0.49%
+     HOLD n=  68 win  63% mean  +4.62% med  +9.11% PF 1.73 p5  -27.6% CI[-2.88,+10.58] fund -1.02% stop  21% liq2/3/5x   0/  0/ 25%  | random liquid coin:  +1.46%
+  stop +25% tp -30% hold 30d  (skipped, not enough data: 11)
+     IS   n=  18 win  33% mean -10.63% med -25.30% PF 0.33 p5  -26.1% CI[-20.22,+0.71] fund -0.18% stop  61% liq2/3/5x   0/  0/ 67%  | random liquid coin:  -5.33%
+     OOS  n= 168 win  61% mean  +4.08% med +10.54% PF 1.44 p5  -28.4% CI[-0.77,+9.77] fund -1.28% stop  33% liq2/3/5x   0/  0/ 40%  | random liquid coin:  +0.45%
+     HOLD n=  59 win  66% mean  +6.06% med +14.62% PF 1.77 p5  -31.2% CI[-2.56,+13.18] fund -1.14% stop  29% liq2/3/5x   0/  0/ 32%  | random liquid coin:  +4.65%
+  stop +40% tp none hold  7d  (skipped, not enough data: 0)
+     IS   n=  18 win  44% mean  -6.92% med  -2.72% PF 0.30 p5  -40.4% CI[-14.60,+1.72] fund -0.17% stop  17% liq2/3/5x   0/ 17/ 28%  | random liquid coin:  -4.30%
+     OOS  n= 168 win  57% mean  +0.69% med  +2.05% PF 1.14 p5  -19.5% CI[-2.24,+4.03] fund -0.67% stop   4% liq2/3/5x   0/  7/ 20%  | random liquid coin:  -0.42%
+     HOLD n=  70 win  69% mean  +1.03% med  +4.98% PF 1.17 p5  -41.6% CI[-5.56,+6.66] fund -0.93% stop  10% liq2/3/5x   0/ 11/ 23%  | random liquid coin:  -2.48%
+  stop +40% tp none hold 14d  (skipped, not enough data: 2)
+     IS   n=  18 win  44% mean -10.20% med  -8.35% PF 0.30 p5  -40.6% CI[-19.87,-0.02] fund -0.22% stop  28% liq2/3/5x   0/ 28/ 50%  | random liquid coin:  -3.71%
+     OOS  n= 168 win  61% mean  +2.07% med  +5.27% PF 1.29 p5  -40.3% CI[-2.10,+6.93] fund -1.32% stop  10% liq2/3/5x   0/ 14/ 32%  | random liquid coin:  +0.65%
+     HOLD n=  68 win  65% mean  +3.84% med  +9.11% PF 1.52 p5  -42.6% CI[-4.15,+10.25] fund -1.26% stop  13% liq2/3/5x   0/ 16/ 25%  | random liquid coin:  +0.28%
+  stop +40% tp none hold 30d  (skipped, not enough data: 11)
+     IS   n=  18 win  33% mean -11.05% med  -8.54% PF 0.30 p5  -40.6% CI[-22.58,+0.91] fund -0.10% stop  28% liq2/3/5x   0/ 39/ 67%  | random liquid coin:  -6.46%
+     OOS  n= 168 win  66% mean  +4.90% med +10.54% PF 1.56 p5  -41.2% CI[-0.71,+11.15] fund -2.45% stop  18% liq2/3/5x   0/ 24/ 42%  | random liquid coin:  +0.06%
+     HOLD n=  59 win  64% mean  +4.59% med +14.62% PF 1.43 p5  -46.6% CI[-5.42,+13.29] fund -1.59% stop  22% liq2/3/5x   0/ 24/ 34%  | random liquid coin:  +5.50%
+  stop +40% tp -30% hold  7d  (skipped, not enough data: 0)
+     IS   n=  18 win  44% mean  -6.92% med  -2.72% PF 0.30 p5  -40.4% CI[-14.60,+1.72] fund -0.17% stop  17% liq2/3/5x   0/ 17/ 28%  | random liquid coin:  -4.30%
+     OOS  n= 168 win  57% mean  +0.93% med  +2.05% PF 1.19 p5  -19.5% CI[-1.94,+4.69] fund -0.64% stop   4% liq2/3/5x   0/  7/ 20%  | random liquid coin:  -0.19%
+     HOLD n=  70 win  69% mean  +1.37% med  +4.98% PF 1.22 p5  -41.6% CI[-5.33,+7.24] fund -0.93% stop  10% liq2/3/5x   0/ 11/ 23%  | random liquid coin:  -2.23%
+  stop +40% tp -30% hold 14d  (skipped, not enough data: 2)
+     IS   n=  18 win  44% mean -10.20% med  -8.35% PF 0.30 p5  -40.6% CI[-19.87,-0.02] fund -0.22% stop  28% liq2/3/5x   0/ 28/ 50%  | random liquid coin:  -3.71%
+     OOS  n= 168 win  61% mean  +3.16% med  +6.29% PF 1.44 p5  -40.3% CI[-1.41,+8.05] fund -1.12% stop  10% liq2/3/5x   0/ 14/ 32%  | random liquid coin:  +0.96%
+     HOLD n=  68 win  65% mean  +3.93% med  +9.56% PF 1.53 p5  -42.6% CI[-4.19,+10.49] fund -1.26% stop  13% liq2/3/5x   0/ 16/ 25%  | random liquid coin:  +0.87%
+  stop +40% tp -30% hold 30d  (skipped, not enough data: 11)
+     IS   n=  18 win  33% mean -10.49% med  -8.54% PF 0.33 p5  -40.6% CI[-22.07,+1.03] fund -0.11% stop  28% liq2/3/5x   0/ 39/ 67%  | random liquid coin:  -6.92%
+     OOS  n= 168 win  69% mean  +6.19% med +14.34% PF 1.74 p5  -41.2% CI[+0.73,+12.08] fund -1.57% stop  17% liq2/3/5x   0/ 23/ 40%  | random liquid coin:  +0.48%
+     HOLD n=  59 win  68% mean  +4.68% med +15.04% PF 1.49 p5  -46.6% CI[-4.59,+12.50] fund -1.45% stop  20% liq2/3/5x   0/ 22/ 32%  | random liquid coin:  +4.19%
+  CHOICE: no cell with IS n >= 50 and 3x-liquidation <= 5%  ->  NO TRADABLE RULE
+
+====================================================================================================
+B. Flash alerts (Breakdown + Radar), hourly Binance perp bars
+
+### all alerts (baseline): 23612 alerts
+  stop +5% hold  24h  (skipped, not enough data: 854)
+     IS   n=4444 win  37% mean  -0.76% med  -5.25% PF 0.75 p5   -5.3% CI[-1.11,-0.38] fund +0.02% stop  56% liq2/3/5x   0/  0/  0%  | all alerts:  -0.76%
+     OOS  n=10486 win  36% mean  -0.71% med  -5.28% PF 0.78 p5   -5.4% CI[-0.93,-0.48] fund -0.05% stop  57% liq2/3/5x   0/  0/  0%  | all alerts:  -0.71%
+     HOLD n=3122 win  32% mean  -0.61% med  -5.30% PF 0.82 p5   -5.4% CI[-0.96,-0.24] fund -0.09% stop  60% liq2/3/5x   0/  0/  0%  | all alerts:  -0.61%
+  stop +5% hold  72h  (skipped, not enough data: 2084)
+     IS   n=2897 win  25% mean  -0.95% med  -5.30% PF 0.76 p5   -5.4% CI[-1.49,-0.35] fund +0.03% stop  74% liq2/3/5x   0/  0/  0%  | all alerts:  -0.95%
+     OOS  n=6903 win  24% mean  -0.89% med  -5.30% PF 0.78 p5   -5.6% CI[-1.25,-0.51] fund -0.09% stop  74% liq2/3/5x   0/  0/  0%  | all alerts:  -0.89%
+     HOLD n=2016 win  24% mean  -0.74% med  -5.31% PF 0.82 p5   -5.6% CI[-1.20,-0.24] fund -0.16% stop  75% liq2/3/5x   0/  0/  0%  | all alerts:  -0.74%
+  stop +5% hold 168h  (skipped, not enough data: 4702)
+     IS   n=2441 win  18% mean  -1.36% med  -5.30% PF 0.69 p5   -5.4% CI[-1.95,-0.54] fund +0.06% stop  82% liq2/3/5x   0/  0/  0%  | all alerts:  -1.36%
+     OOS  n=5693 win  18% mean  -0.90% med  -5.31% PF 0.79 p5   -5.6% CI[-1.37,-0.42] fund -0.13% stop  82% liq2/3/5x   0/  0/  0%  | all alerts:  -0.90%
+     HOLD n=1603 win  19% mean  -0.79% med  -5.31% PF 0.82 p5   -5.7% CI[-1.40,-0.09] fund -0.22% stop  81% liq2/3/5x   0/  0/  0%  | all alerts:  -0.79%
+  stop +10% hold  24h  (skipped, not enough data: 854)
+     IS   n=4325 win  48% mean  -0.96% med  -0.65% PF 0.76 p5  -10.3% CI[-1.45,-0.32] fund +0.02% stop  32% liq2/3/5x   0/  0/  0%  | all alerts:  -0.96%
+     OOS  n=10216 win  46% mean  -0.93% med  -0.89% PF 0.77 p5  -10.4% CI[-1.22,-0.63] fund -0.08% stop  33% liq2/3/5x   0/  0/  0%  | all alerts:  -0.93%
+     HOLD n=3021 win  43% mean  -0.81% med  -1.59% PF 0.82 p5  -10.4% CI[-1.25,-0.39] fund -0.13% stop  37% liq2/3/5x   0/  0/  0%  | all alerts:  -0.81%
+  stop +10% hold  72h  (skipped, not enough data: 2084)
+     IS   n=2415 win  39% mean  -1.52% med -10.02% PF 0.74 p5  -10.4% CI[-2.28,-0.71] fund +0.05% stop  56% liq2/3/5x   0/  0/  0%  | all alerts:  -1.52%
+     OOS  n=5756 win  38% mean  -1.34% med -10.17% PF 0.77 p5  -10.6% CI[-1.90,-0.76] fund -0.16% stop  55% liq2/3/5x   0/  0/  0%  | all alerts:  -1.34%
+     HOLD n=1677 win  37% mean  -1.12% med -10.24% PF 0.82 p5  -10.6% CI[-1.87,-0.39] fund -0.26% stop  57% liq2/3/5x   0/  0/  0%  | all alerts:  -1.12%
+  stop +10% hold 168h  (skipped, not enough data: 4702)
+     IS   n=1900 win  30% mean  -2.46% med -10.21% PF 0.65 p5  -10.5% CI[-3.45,-1.23] fund +0.09% stop  68% liq2/3/5x   0/  0/  0%  | all alerts:  -2.46%
+     OOS  n=4376 win  31% mean  -1.45% med -10.25% PF 0.80 p5  -10.8% CI[-2.17,-0.68] fund -0.24% stop  68% liq2/3/5x   0/  0/  0%  | all alerts:  -1.45%
+     HOLD n=1236 win  32% mean  -1.18% med -10.26% PF 0.83 p5  -10.8% CI[-2.09,-0.12] fund -0.38% stop  67% liq2/3/5x   0/  0/  0%  | all alerts:  -1.18%
+  stop +20% hold  24h  (skipped, not enough data: 854)
+     IS   n=4281 win  51% mean  -1.42% med  +0.10% PF 0.69 p5  -20.3% CI[-2.14,-0.61] fund +0.01% stop  13% liq2/3/5x   0/  0/  0%  | all alerts:  -1.42%
+     OOS  n=10115 win  50% mean  -1.30% med  +0.01% PF 0.72 p5  -20.3% CI[-1.71,-0.91] fund -0.11% stop  15% liq2/3/5x   0/  0/  0%  | all alerts:  -1.30%
+     HOLD n=2975 win  49% mean  -1.01% med  -0.13% PF 0.80 p5  -20.3% CI[-1.52,-0.52] fund -0.17% stop  18% liq2/3/5x   0/  0/  0%  | all alerts:  -1.01%
+  stop +20% hold  72h  (skipped, not enough data: 2084)
+     IS   n=2133 win  48% mean  -2.47% med  -0.92% PF 0.68 p5  -20.4% CI[-3.60,-1.30] fund +0.05% stop  32% liq2/3/5x   0/  0/  0%  | all alerts:  -2.47%
+     OOS  n=5110 win  48% mean  -2.34% med  -0.82% PF 0.71 p5  -20.5% CI[-3.13,-1.50] fund -0.24% stop  34% liq2/3/5x   0/  0/  0%  | all alerts:  -2.34%
+     HOLD n=1462 win  49% mean  -1.48% med  -0.71% PF 0.81 p5  -20.5% CI[-2.44,-0.56] fund -0.37% stop  35% liq2/3/5x   0/  0/  0%  | all alerts:  -1.48%
+  stop +20% hold 168h  (skipped, not enough data: 4702)
+     IS   n=1481 win  42% mean  -4.04% med  -8.80% PF 0.61 p5  -20.6% CI[-5.55,-2.17] fund +0.11% stop  48% liq2/3/5x   0/  0/  0%  | all alerts:  -4.04%
+     OOS  n=3514 win  43% mean  -2.92% med -12.25% PF 0.72 p5  -20.9% CI[-3.96,-1.74] fund -0.39% stop  49% liq2/3/5x   0/  0/  0%  | all alerts:  -2.92%
+     HOLD n= 970 win  44% mean  -2.06% med  -9.46% PF 0.80 p5  -20.6% CI[-3.47,-0.59] fund -0.63% stop  48% liq2/3/5x   0/  0/  0%  | all alerts:  -2.06%
+  CHOICE (IS only): stop +5% hold  24h
+     OOS n=10486 win  36% mean  -0.71% med  -5.28% PF 0.78 p5   -5.4% CI[-0.93,-0.48] fund -0.05% stop  57% liq2/3/5x   0/  0/  0%
+     baseline OOS mean -0.71%
+     HOLD (descriptive) n=3122 win  32% mean  -0.61% med  -5.30% PF 0.82 p5   -5.4% CI[-0.96,-0.24] fund -0.09% stop  60% liq2/3/5x   0/  0/  0%
+  VERDICT: FAIL
+
+### Bitget 3/3 (cut 2.54x): 1403 alerts
+  stop +5% hold  24h  (skipped, not enough data: 27)
+     IS   n=  83 win  45% mean  -0.40% med  -5.30% PF 0.86 p5   -5.5% CI[-1.32,+0.70] fund -0.07% stop  51% liq2/3/5x   0/  0/  0%  | all alerts:  -0.76%
+     OOS  n= 771 win  40% mean  +0.11% med  -5.31% PF 1.04 p5   -5.7% CI[-0.61,+0.85] fund -0.22% stop  56% liq2/3/5x   0/  0/  0%  | all alerts:  -0.71%
+     HOLD n= 295 win  36% mean  +0.30% med  -5.32% PF 1.09 p5   -5.8% CI[-0.70,+1.39] fund -0.29% stop  61% liq2/3/5x   0/  0/  0%  | all alerts:  -0.61%
+  stop +5% hold  72h  (skipped, not enough data: 76)
+     IS   n=  65 win  34% mean  -0.07% med  -5.32% PF 0.98 p5   -6.0% CI[-1.64,+1.70] fund -0.09% stop  65% liq2/3/5x   0/  0/  0%  | all alerts:  -0.95%
+     OOS  n= 603 win  28% mean  +0.26% med  -5.32% PF 1.07 p5   -6.1% CI[-0.62,+1.16] fund -0.37% stop  71% liq2/3/5x   0/  0/  0%  | all alerts:  -0.89%
+     HOLD n= 237 win  28% mean  +0.41% med  -5.32% PF 1.10 p5   -6.2% CI[-1.11,+2.33] fund -0.49% stop  71% liq2/3/5x   0/  0/  0%  | all alerts:  -0.74%
+  stop +5% hold 168h  (skipped, not enough data: 209)
+     IS   n=  58 win  26% mean  -0.71% med  -5.32% PF 0.82 p5   -6.2% CI[-2.62,+1.59] fund -0.11% stop  74% liq2/3/5x   0/  0/  0%  | all alerts:  -1.36%
+     OOS  n= 543 win  22% mean  +0.35% med  -5.32% PF 1.08 p5   -6.4% CI[-0.81,+1.55] fund -0.55% stop  77% liq2/3/5x   0/  0/  0%  | all alerts:  -0.90%
+     HOLD n= 206 win  24% mean  +0.73% med  -5.32% PF 1.17 p5   -6.4% CI[-0.79,+2.75] fund -0.86% stop  76% liq2/3/5x   0/  0/  0%  | all alerts:  -0.79%
+  stop +10% hold  24h  (skipped, not enough data: 27)
+     IS   n=  82 win  57% mean  -0.28% med  +1.96% PF 0.92 p5  -10.5% CI[-1.61,+1.12] fund -0.24% stop  30% liq2/3/5x   0/  0/  0%  | all alerts:  -0.96%
+     OOS  n= 759 win  54% mean  +0.37% med  +1.06% PF 1.10 p5  -10.7% CI[-0.50,+1.17] fund -0.34% stop  33% liq2/3/5x   0/  0/  0%  | all alerts:  -0.93%
+     HOLD n= 286 win  50% mean  +0.06% med  -0.34% PF 1.01 p5  -10.7% CI[-1.29,+1.30] fund -0.39% stop  40% liq2/3/5x   0/  0/  0%  | all alerts:  -0.81%
+  stop +10% hold  72h  (skipped, not enough data: 76)
+     IS   n=  57 win  47% mean  -0.22% med -10.27% PF 0.96 p5  -11.2% CI[-2.64,+2.43] fund -0.38% stop  51% liq2/3/5x   0/  0/  0%  | all alerts:  -1.52%
+     OOS  n= 519 win  46% mean  +0.81% med -10.23% PF 1.15 p5  -11.6% CI[-0.69,+2.17] fund -0.67% stop  50% liq2/3/5x   0/  0/  0%  | all alerts:  -1.34%
+     HOLD n= 207 win  40% mean  -0.47% med -10.30% PF 0.92 p5  -11.5% CI[-2.19,+1.66] fund -0.78% stop  57% liq2/3/5x   0/  0/  0%  | all alerts:  -1.12%
+  stop +10% hold 168h  (skipped, not enough data: 209)
+     IS   n=  53 win  38% mean  -1.38% med -10.30% PF 0.79 p5  -11.3% CI[-4.20,+1.42] fund -0.63% stop  58% liq2/3/5x   0/  0/  0%  | all alerts:  -2.46%
+     OOS  n= 461 win  39% mean  +1.02% med -10.29% PF 1.16 p5  -12.0% CI[-0.55,+2.64] fund -1.03% stop  59% liq2/3/5x   0/  0/  0%  | all alerts:  -1.45%
+     HOLD n= 179 win  36% mean  -0.10% med -10.31% PF 0.99 p5  -11.6% CI[-2.42,+2.67] fund -1.34% stop  62% liq2/3/5x   0/  0/  0%  | all alerts:  -1.18%
+  stop +20% hold  24h  (skipped, not enough data: 27)
+     IS   n=  81 win  58% mean  -0.86% med  +1.90% PF 0.79 p5  -20.5% CI[-2.22,+0.66] fund -0.27% stop  12% liq2/3/5x   0/  0/  0%  | all alerts:  -1.42%
+     OOS  n= 756 win  58% mean  +0.00% med  +2.12% PF 1.00 p5  -20.5% CI[-1.04,+0.90] fund -0.43% stop  16% liq2/3/5x   0/  0/  0%  | all alerts:  -1.30%
+     HOLD n= 281 win  59% mean  +0.52% med  +1.78% PF 1.11 p5  -20.7% CI[-1.13,+2.24] fund -0.52% stop  19% liq2/3/5x   0/  0/  0%  | all alerts:  -1.01%
+  stop +20% hold  72h  (skipped, not enough data: 76)
+     IS   n=  51 win  57% mean  -1.18% med  +1.05% PF 0.83 p5  -20.9% CI[-4.79,+2.34] fund -0.48% stop  29% liq2/3/5x   0/  0/  0%  | all alerts:  -2.47%
+     OOS  n= 467 win  56% mean  -0.04% med  +2.42% PF 0.99 p5  -21.5% CI[-1.90,+1.79] fund -0.93% stop  31% liq2/3/5x   0/  0/  0%  | all alerts:  -2.34%
+     HOLD n= 181 win  59% mean  +0.87% med  +3.81% PF 1.12 p5  -22.0% CI[-1.67,+3.87] fund -1.20% stop  32% liq2/3/5x   0/  0/  0%  | all alerts:  -1.48%
+  stop +20% hold 168h  (skipped, not enough data: 209)
+     IS   n=  46 win  50% mean  -1.40% med  +0.44% PF 0.82 p5  -20.9% CI[-6.14,+3.73] fund -0.75% stop  35% liq2/3/5x   0/  0/  0%  | all alerts:  -4.04%
+     OOS  n= 400 win  54% mean  +0.96% med  +3.87% PF 1.11 p5  -22.2% CI[-1.15,+3.24] fund -1.47% stop  40% liq2/3/5x   0/  0/  0%  | all alerts:  -2.92%
+     HOLD n= 150 win  55% mean  +1.20% med  +4.04% PF 1.14 p5  -23.3% CI[-2.41,+5.41] fund -2.01% stop  38% liq2/3/5x   0/  0/  0%  | all alerts:  -2.06%
+  CHOICE (IS only): stop +5% hold  72h
+     OOS n= 603 win  28% mean  +0.26% med  -5.32% PF 1.07 p5   -6.1% CI[-0.62,+1.16] fund -0.37% stop  71% liq2/3/5x   0/  0/  0%
+     baseline OOS mean -0.89%
+     HOLD (descriptive) n= 237 win  28% mean  +0.41% med  -5.32% PF 1.10 p5   -6.2% CI[-1.11,+2.33] fund -0.49% stop  71% liq2/3/5x   0/  0/  0%
+  VERDICT: FAIL

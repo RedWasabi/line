@@ -59,7 +59,7 @@ def forward_section(log, now_ms):
              f"- Freeze day: {F.FREEZE_DAY.date()}. Logged signals: **{len(entries)}** "
              f"(new this week: {len(new)}). Resolved after 30 days: **{len(res)}** (this week: {len(res_week)}).",
              f"- Progress to a PREREG decision ('USD not up', need {F.MIN_N} per group): "
-             f"rule {nu_rule}/{F.MIN_N}, other {nu_other}/{F.MIN_N}.",
+             f"rule {nu_rule}/{F.MIN_N}, other {nu_other}/{F.MIN_N}. {pace_line(entries, now_ms)}",
              "- worse = ex30 < 0 (worse than the liquid-perp median); squeeze = ret30 > +30%; "
              "hit = worse and no squeeze. Compare each group with the base rate, not with 50%.", ""]
     for title, rows in F.groups(entries):
@@ -76,6 +76,7 @@ def forward_section(log, now_ms):
             lines.append(f"| {e['signal_date']} | {e['sym']} | {e['age_days']:.0f} | "
                          f"{'yes' if e['age_flag'] else 'no'} | {e.get('dxy_regime') or '-'} | {f7} | {ss} |")
         lines.append("")
+    lines += paper_lines(entries)
     lines.append("Decision rules (fixed before the freeze): PREREG_macro.md decides the macro split "
                  "(sign of the mean ex30 gap in 'USD not up', >= 60 per group). Section G covers the age rule "
                  "overall (median gap < 0 and lower squeeze share). The funding rows are a shadow test only.")
@@ -83,16 +84,68 @@ def forward_section(log, now_ms):
                    "nu_rule": nu_rule, "nu_other": nu_other, "base": F.stats(entries)}
 
 
+def pace_line(entries, now_ms):
+    """Expected date of the PREREG decision from the logging rate so far (logged, not yet resolved)."""
+    days = (now_ms - F.FREEZE_MS) / F.DAY
+    nu = [e for e in entries if e.get("dxy_regime") == "not_up"]
+    counts = [sum(e["age_flag"] is True for e in nu), sum(e["age_flag"] is not True for e in nu)]
+    if days < 7 or min(counts) == 0:
+        return "Expected decision date: not enough data yet (needs a week of logging with both groups)."
+    need = max((F.MIN_N - c) / (c / days) for c in counts)
+    eta = dt.datetime.fromtimestamp((now_ms + (max(need, 0) + 30) * F.DAY) / 1000, dt.timezone.utc)
+    return f"Expected decision date at this pace: ~{eta.date()} (60 logged per group + 30 days to resolve)."
+
+
+def paper_lines(entries):
+    """Paper-trade shadow of the one backtest-passed rule (stalled, spot <= 2.3x, stop +25%, TP -30%, 30d)."""
+    out = ["**Paper trade shadow (rule that passed the trade backtest; decides nothing)**",
+           f"Short at next day's open, stop +{F.PAPER['stop']*100:.0f}%, take profit -{F.PAPER['tp']*100:.0f}%, "
+           f"exit day {F.PAPER['hold']}, costs and Bitget funding included. Backtest OOS mean "
+           f"{F.PAPER_BT_OOS*100:+.1f}% per trade.",
+           "| group | n | win | mean net | median net | stopped |", "|---|---:|---:|---:|---:|---:|"]
+    live = lambda e: e.get("spot_share") is not None and 0 < e["spot_share"] <= F.PAPER_SPOT_MAX
+    for label, g in (("spot <= 2.3x (the live list, the tested rule)", [e for e in entries if live(e)]),
+                     ("other stalled (not traded)", [e for e in entries if not live(e)])):
+        v = [e["paper"] for e in g if e.get("paper")]
+        if not v:
+            out.append(f"| {label} | 0 | - | - | - | - |")
+            continue
+        nets = sorted(x["net"] for x in v)
+        out.append(f"| {label} | {len(v)} | {pct(sum(x > 0 for x in nets) / len(v))} | "
+                   f"{sum(nets) / len(v) * 100:+.1f}% | {nets[len(v) // 2] * 100:+.1f}% | "
+                   f"{pct(sum(x['why'] == 'stop' for x in v) / len(v))} |")
+    out.append("")
+    return out
+
+
+def exhausted_section(log):
+    ex = log.get("exhausted", [])
+    res = [e for e in ex if e.get("resolved")]
+    lines = ["**Exhausted signals (descriptive group, added 2026-12-04)**",
+             f"Logged: {len(ex)}; resolved: {len(res)}. The trade backtest found NO profitable short rule for this "
+             "list (it falls more often than the market but squeezes hit the stops), so it is tracked, not traded."]
+    lines += table([("all exhausted", F.stats(ex)),
+                    ("spot <= 2.3x", F.stats([e for e in ex if e.get("spot_share") and e["spot_share"] <= 2.3]))])
+    return lines + [""]
+
+
 def fade_section(state):
     lines = ["## 2. Live Fade Watch scorecard (fade_monitor.json)"]
     if not state:
         return lines + ["- Fade Watch state not readable.", ""], None
     rows = state.get("results", []) + list(state.get("flags", {}).values())
+    # bench "index" = older flags measured with the chained 24h index from the signal-day close (not
+    # comparable with the backtest); everything else is measured from the next day's open vs the
+    # liquid-perp median over the same window, like the backtest
+    old = lambda r: r.get("bench") == "index"
     out = []
     for kind in ("exhausted", "stalled"):
-        for star in (None, True):
-            g = [r for r in rows if r.get("kind") == kind and (star is None or r.get("star"))]
-            label = f"{kind}{' ⭐' if star else ''}"
+        for star, method in ((None, "new"), (True, "new"), (None, "old")):
+            g = [r for r in rows if r.get("kind") == kind and (star is None or r.get("star"))
+                 and old(r) == (method == "old")]
+            if method == "old" and not g:
+                continue
+            label = f"{kind}{' ⭐' if star else ''}{' (วิธีเก่า)' if method == 'old' else ''}"
             cells = []
             for h in (14, 30, 60):
                 v = [r[f"ex{h}"] for r in g if r.get(f"ex{h}") is not None]
@@ -102,8 +155,8 @@ def fade_section(state):
                        f"{pct(sum(bool(r['newhigh']) for r in nh) / len(nh)) if nh else '-'} |")
     lines += ["| list | flags | worse than market 14d | 30d | 60d | made a new high |",
               "|---|---:|---:|---:|---:|---:|"] + out
-    lines += ["- Live numbers use the signal-day close and a chained 24h market index, so they are not yet "
-              "directly comparable with the backtest percentages.", ""]
+    lines += ["- Rows marked (วิธีเก่า) were measured from the signal-day close with a chained 24h market index; "
+              "the other rows are measured like the backtest (next day's open vs the liquid-perp median).", ""]
     return lines, len(rows)
 
 
@@ -118,6 +171,9 @@ def alert_section(meta):
     text = re.sub(r"<[^>]+>", "", text)
     held = sum(1 for r in rows if r.get("pts") is None or r["pts"] < 3)
     lines.append(f"- Alerts tracked: {len(rows)}; without a score or below the cut (not pushed): {held}.")
+    lines.append("- Note: the Bitget 3/3 score fell 72h later 67% of the time vs 52-56% for any hour on Bitget data, "
+                 "but missed the pre-set n >= 200 in the oldest period (combine_track1_bitget_results.txt), "
+                 "so this live scorecard is what confirms or rejects it.")
     lines += [f"- {ln}" for ln in text.splitlines() if ln.strip()]
     lines.append("")
     return lines, len(rows)
@@ -128,7 +184,7 @@ def build(log, fade_state, meta, today):
     f_lines, k = forward_section(log, now_ms)
     s_lines, _ = fade_section(fade_state)
     a_lines, n_alerts = alert_section(meta)
-    md = [f"# Weekly forward review {today}", ""] + f_lines + [""] + s_lines + a_lines
+    md = [f"# Weekly forward review {today}", ""] + f_lines + [""] + exhausted_section(log) + s_lines + a_lines
     b = k["base"]
     base = (f"worse {pct(b['worse'])} · squeeze {pct(b['squeeze'])} · hit {pct(b['hit'])}" if b["n"] else "ยังไม่มีผล")
     short = [f"📒 <b>Weekly forward review {today}</b>",

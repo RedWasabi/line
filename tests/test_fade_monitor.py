@@ -111,6 +111,16 @@ class TestSignals(unittest.TestCase):
 
 class TestRun(unittest.TestCase):
 
+    def test_old_flag_without_sig_t_is_backfilled(self):
+        d = [{"t": T0 - D, "o": 9.0}, {"t": T0, "o": 10.0}, {"t": T0 + D, "o": 11.0}]
+        old = {"ts": T0 + 300_000, "price": 9.5}            # scanned on day T0 -> signal day T0 - D
+        F.record_entry(old, d)
+        self.assertEqual((old["sig_t"], old["entry"], old["entry_t"], old["backfill"]), (T0 - D, 10.0, T0, True))
+        too_old = {"ts": T0 - 30 * D}                       # signal day outside the fetched candles
+        F.record_entry(too_old, d)
+        self.assertNotIn("entry_t", too_old)
+        F.record_entry({"price": 1.0}, d)                   # no ts at all: left alone
+
     def test_entry_recorded_at_next_days_open_on_next_scan(self):
         c1, h1 = exhausted_closes()
         daily = {"PUMPUSDT": series(c1, h1)}

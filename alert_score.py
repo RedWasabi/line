@@ -123,6 +123,17 @@ def refresh_fapi_info(metadata, today, fetch=None):
     return info
 
 
+# Stablecoins, fiat and gold tokens: they show up in the gainer lists on depegs/FX moves but are not
+# fade candidates (FDUSD and EUR were alerted on 2026-12-03).
+STABLE_BASES = frozenset({"USDC", "FDUSD", "TUSD", "USDP", "DAI", "BUSD", "USD1", "USDE", "XUSD", "RLUSD",
+                          "PYUSD", "EUR", "EURI", "AEUR", "TRY", "BRL", "ARS", "PAXG", "XAUT"})
+
+
+def is_stable_or_fiat(spot_symbol):
+    base = spot_symbol[:-4] if spot_symbol.endswith("USDT") else spot_symbol
+    return base in STABLE_BASES
+
+
 def is_tokenized_stock(spot_symbol, tradfi):
     """Binance spot lists tokenized stocks/ETFs as <TICKER>B (NVDAB, SOXLB, MUB). Matched against the
     stock/ETF tickers of the futures TradFi perps; no crypto spot base collides with that rule."""
@@ -223,8 +234,10 @@ def compute(raw, btc7):
 
 def bitget_perp_for(spot_symbol, contracts):
     """Bitget perp for a Binance spot symbol: SYM, then 1000SYM, then the prefix-stripped name
-    (BONKUSDT -> 1000BONKUSDT, 1000SATSUSDT -> 1000SATSUSDT). None if Bitget lists none of them."""
-    for c in (spot_symbol, "1000" + spot_symbol, PREFIX_RE.sub("", spot_symbol)):
+    (BONKUSDT -> 1000BONKUSDT, 1000SATSUSDT -> 1000SATSUSDT), then the base with the other prefixes
+    (1000CHEEMSUSDT -> 1MCHEEMSUSDT). None if Bitget lists none of them."""
+    base = PREFIX_RE.sub("", spot_symbol)
+    for c in (spot_symbol, "1000" + spot_symbol, base, "1000" + base, "1M" + base, "1000000" + base):
         if c in contracts:
             return c
     return None
@@ -264,6 +277,7 @@ class BitgetScorer:
         self.contracts = set()
         self.cache = {}
         self._btc = None
+        self.missing = set()    # symbols with no Bitget perp (the user cannot trade them)
 
     def _get(self, base, path, params):
         r = self.s.get(f"{base}{path}", params=params, timeout=10)
@@ -308,6 +322,7 @@ class BitgetScorer:
         perp = bitget_perp_for(symbol, self.contracts)
         res = None
         if perp is None:
+            self.missing.add(symbol)
             logger.info(f"[score] {symbol}: no Bitget perp")
         else:
             try:
@@ -345,8 +360,15 @@ def make_scorer(alias=None, futures_on=True, reachable=None):
     return BitgetScorer()
 
 
-def badge(res):
-    """Short Telegram badge, e.g. ' ⭐4/5' / ' 2/5' / ' ⭐3/3' / '' (unscored)."""
+def not_on_bitget(scorer, symbol):
+    """True when the Bitget scorer found no Bitget perp for this symbol."""
+    return symbol in getattr(scorer, "missing", ())
+
+
+def badge(res, missing=False):
+    """Short Telegram badge, e.g. ' ⭐4/5' / ' 2/5' / ' ⭐3/3' / '' (unscored) / ' ไม่มีบน Bitget'."""
+    if missing:
+        return " 🚫ไม่มีบน Bitget"
     if res is None:
         return ""
     pts, n = res[0], res[2]

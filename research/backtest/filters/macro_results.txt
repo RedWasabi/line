@@ -1,0 +1,37 @@
+Stalled Binance signals, IS+OOS: 2916. Regime coverage: rate 2916, dxy 2916, vix 2916, hy 1926, cpi 2916
+
+=== rate
+      cut  n= 719  mean ret30  -14.3%  mean ex30   +6.9%  age gap ex30   -6.3 pp (n 445/274)
+     hike  n= 432  mean ret30   -6.6%  mean ex30   +0.9%  age gap ex30   -0.4 pp (n 356/76)
+     hold  n=1765  mean ret30   -0.0%  mean ex30   +6.8%  age gap ex30   -5.6 pp (n 917/848)
+    gap by IS: cut:n/a  hike:-0.4  hold:-7.3
+    gap by OOS: cut:-6.3  hike:n/a  hold:-3.8
+
+=== dxy
+     down  n= 637  mean ret30   -2.8%  mean ex30   +5.3%  age gap ex30   -6.1 pp (n 357/280)
+     flat  n=1483  mean ret30   -7.4%  mean ex30   +6.5%  age gap ex30   -8.8 pp (n 820/663)
+       up  n= 796  mean ret30   -0.7%  mean ex30   +5.4%  age gap ex30   +0.6 pp (n 541/255)
+    gap by IS: down:-1.9  flat:-11.3  up:-8.5
+    gap by OOS: down:-9.4  flat:-7.3  up:+4.5
+
+=== vix
+    15-25  n=1939  mean ret30   -4.8%  mean ex30   +6.0%  age gap ex30   -7.2 pp (n 1070/869)
+      <15  n= 834  mean ret30   -4.9%  mean ex30   +6.1%  age gap ex30   -4.4 pp (n 558/276)
+      >25  n= 143  mean ret30   +1.0%  mean ex30   +3.6%  age gap ex30   +3.8 pp (n 90/53)
+    gap by IS: 15-25:-8.7  <15:-13.2  >25:-0.1
+    gap by OOS: 15-25:-6.2  <15:-2.6  >25:+7.3
+
+=== hy
+      4-6  n=   9  mean ret30   +7.1%  mean ex30   -8.9%  age gap ex30 n/a (n 4/5)
+       <4  n=1917  mean ret30   -6.7%  mean ex30   +5.7%  age gap ex30   -5.4 pp (n 1114/803)
+    gap by IS: 4-6:n/a  <4:-28.5
+    gap by OOS: 4-6:n/a  <4:-4.5
+
+=== cpi
+   2.5-4%  n=1724  mean ret30   -7.3%  mean ex30   +6.7%  age gap ex30   -5.4 pp (n 1034/690)
+    <2.5%  n= 421  mean ret30   +4.4%  mean ex30   +5.0%  age gap ex30   -4.5 pp (n 191/230)
+      >4%  n= 771  mean ret30   -3.2%  mean ex30   +4.7%  age gap ex30   -8.2 pp (n 493/278)
+    gap by IS: 2.5-4%:-2.5  <2.5%:+2.3  >4%:-8.2
+    gap by OOS: 2.5-4%:-5.9  <2.5%:-1.4  >4%:n/a
+
+Note: ex30 is measured against the same-day liquid median, so a market-wide macro move is mostly removed from ex30. ret30 shows the raw effect. Small buckets are unreliable; treat any split as a hypothesis to pre-register, not a finding.

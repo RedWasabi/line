@@ -479,9 +479,17 @@ def market_index(state, tick, floors, now_ms):
 
 def record_entry(f, d):
     """Entry = open of the day after the signal day (the backtest's fwd_daily entry). Recorded on the
-    first scan whose closed candles include that day; `price` (signal-day close) stays for display."""
-    if f.get("entry_t") is not None or f.get("sig_t") is None:
+    first scan whose closed candles include that day; `price` (signal-day close) stays for display.
+    Older flags without sig_t get it from their scan time (marked backfill) and are then measured the same way."""
+    if f.get("entry_t") is not None:
         return
+    if f.get("sig_t") is None:
+        if "ts" not in f:
+            return
+        # flag from before sig_t was stored: the scan runs on the first bot run of a UTC day on closed
+        # candles, so the signal day is the day before the flag's scan day
+        f["sig_t"] = f["ts"] // DAY_MS * DAY_MS - DAY_MS
+        f["backfill"] = True
     k = next((k for k in d if k["t"] == f["sig_t"] + DAY_MS), None)
     if k and k["o"] > 0:
         f["entry"], f["entry_t"] = k["o"], k["t"]

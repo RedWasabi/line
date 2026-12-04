@@ -82,7 +82,12 @@ largest 1h avg trade size ≥ 1.67× normal, ≥ 1.04M futures trades/24h, coin 
 Share fell 72h later on the untouched 2026-06..11 holdout: 0 pts 48%, 3 pts 60%, 4 pts 67%, 5 pts 76% (random hour 58%).
 - Flash alerts are pushed only at ≥ 3 points (lower scores are logged in the scorecard only).
 - Radar / Breakdown cards show ⭐n/5 and sort by score.
-- Needs the futures API; if blocked (HTTP 451) unscored flash alerts are held back (logged only). `ALERT_SCORE=0` turns scoring off and sends every alert as before.
+- Needs the futures API; if blocked (HTTP 451) it scores from Bitget (3 checks: spot ≤ 2.54× Bitget perp, funding,
+  outran BTC; sent at 3/3). Coins with no Bitget perp are marked 🚫ไม่มีบน Bitget and never pushed (the user trades
+  on Bitget). Unscored alerts are held back (logged only). `ALERT_SCORE=0` turns scoring off and sends every alert.
+- Stablecoin / fiat / gold pairs (FDUSD, EUR, PAXG, ...) are excluded from the screener.
+- Trade backtest (`reports/Backtest short จริง Fade Watch.md`): 3/3 alerts fall more often, but a short on the alert
+  (stop +5..20%, hold 1..7 days) only broke even after costs — treat them as warnings, not entries.
 
 ### Alert Scorecard (`alert_tracker.py`)
 Every ⚠️ Tier 1, 🩸 Breakdown and 🎯 Pre-Drop Radar alert is logged (same coin + kind at most once per 24h) and
@@ -107,6 +112,10 @@ UTC day and sends one 👀 Telegram message with two lists (crypto perps only; s
 - 📊 follow-up: price change 14/30/60 days after each coin was first listed, and the share that did worse than the
   market (a chain-linked index of the median 24h change of liquid coins, advanced each scan day) — the same yardstick
   as the backtest. In Spot-fallback mode the stalled list cannot be filtered and says so.
+
+Trade backtest (`reports/Backtest short จริง Fade Watch.md`): only the filtered stalled list made money as a short
+(next-day open, stop +25%, take profit −30%, exit day 30: OOS +4.5%/trade after costs, ≤ 3× leverage); exhausted
+lost money with every stop/hold tried, so it is a watch list only.
 
 Backtest: `research/backtest/filters/` and `reports/Filter backtest เหรียญหมดแรง.md` (outcomes measured against the
 same-day median of all liquid perps). 25–35% of listed coins still make a new high first — the lists tilt the odds,

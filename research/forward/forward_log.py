@@ -59,6 +59,14 @@ VOL_SCALE = 0.071  # same measured Bitget/Binance perp volume ratio as the Bitge
 SQUEEZE = 0.30
 FUNDING_CUT = 5.8e-05  # backtest funding filter (stalled, 7d mean); shadow only
 MIN_N = 60
+# Added 2026-12-04 (after the freeze, additive only; the frozen stalled logic above is unchanged):
+EXH_START = int(dt.datetime(2026, 12, 4, tzinfo=dt.timezone.utc).timestamp() * 1000)  # exhausted group
+# Paper-trade shadow: the only rule that passed the trade backtest (research/backtest/filters/trade_bt.py,
+# stalled list with Binance spot <= 2.3x Bitget perp): short at the next day's open, stop +25%,
+# take profit -30%, exit at the close of day 30; 0.16% cost per side; Bitget funding received/paid.
+PAPER = {"stop": 0.25, "tp": 0.30, "hold": 30, "cost": 0.0016}
+PAPER_SPOT_MAX = 2.3
+PAPER_BT_OOS = 0.0454   # backtest OOS mean net of that rule (n 425), for comparison in the weekly report
 DAY = C.DAY
 START = DB.START
 BINANCE_SPOT = "https://data-api.binance.vision/api/v3/klines"
@@ -252,7 +260,7 @@ def resolve(data, log):
     mkt = C.market_medians(data, [30])[30]
     index = {s: {r[0]: j for j, r in enumerate(d)} for s, d in data.items()}
     done = 0
-    for e in log["entries"]:
+    for e in log["entries"] + log.get("exhausted", []):
         if e["resolved"]:
             continue
         d = data.get(e["sym"])
@@ -267,8 +275,63 @@ def resolve(data, log):
             continue
         e.update({"resolved": True, "resolved_at": int(time.time() * 1000), "ret30": ret30, "ex30": ret30 - m,
                   "squeeze": ret30 > SQUEEZE})
+        try:
+            e["paper"] = paper_trade(d, i, e["sym"])  # shadow only, decides nothing
+        except Exception as err:  # never let the shadow break the frozen log
+            print(f"[paper] {e['sym']}: {type(err).__name__}")
         done += 1
     return done
+
+
+def paper_trade(d, i, sym=None, funding=None):
+    """The backtest-passed short rule applied to signal day i (same code path as trade_bt.trade_daily).
+    funding: [(t_ms, rate)] or None to fetch Bitget history (a short receives positive funding)."""
+    hold, e = PAPER["hold"], d[i + 1][1]
+    if i + hold >= len(d) or e <= 0:
+        return None
+    sp, tg = e * (1 + PAPER["stop"]), e * (1 - PAPER["tp"])
+    px, why, j_out, mae = None, "time", i + hold, 0.0
+    for j in range(i + 1, i + hold + 1):
+        o, h, lo = d[j][1], d[j][2], d[j][3]
+        if h >= sp:
+            px = max(o, sp) if j > i + 1 else sp
+            mae, why, j_out = max(mae, px / e - 1), "stop", j
+            break
+        mae = max(mae, h / e - 1)
+        if lo <= tg:
+            px, why, j_out = (min(o, tg) if j > i + 1 else tg), "tp", j
+            break
+    if px is None:
+        px = d[i + hold][4]
+    t_in, t_out = d[i + 1][0], d[j_out][0] + DAY - 1
+    if funding is None and sym:
+        rows = DB.get("/api/v2/mix/market/history-fund-rate", productType="USDT-FUTURES", symbol=sym,
+                      pageSize="100") or []
+        funding = [(int(r.get("fundingTime", 0)), _f(r.get("fundingRate")) or 0.0) for r in rows]
+    fund = sum(r for t, r in (funding or []) if t_in < t <= t_out)
+    return {"net": round((e - px) / e - 2 * PAPER["cost"] + fund, 5), "why": why, "mae": round(mae, 4),
+            "funding": round(fund, 6), "days": j_out - i}
+
+
+def log_exhausted(data, log):
+    """Descriptive group added 2026-12-04: 🎯 exhausted signals (stale_bt.exhausted_signals, the live
+    rule) from EXH_START on, resolved like the stalled ones. Not part of any pre-registered rule."""
+    ex = log.setdefault("exhausted", [])
+    seen = {(e["sym"], e["signal_t"]) for e in ex}
+    added = 0
+    for sym, d in data.items():
+        if sym == "BTCUSDT":
+            continue
+        for i, pk, _ in stale_bt.exhausted_signals(d):
+            t = d[i][0]
+            if t < EXH_START or (sym, t) in seen:
+                continue
+            ex.append({"sym": sym, "signal_t": t,
+                       "signal_date": dt.datetime.fromtimestamp(t / 1000, dt.timezone.utc).strftime("%Y-%m-%d"),
+                       "spot_share": spot_share(sym, d, i), "liq": C.avg_qv(d, i),
+                       "logged_at": int(time.time() * 1000), "resolved": False})
+            added += 1
+    return added
 
 
 # ----------------------------------------------------------------------------- metrics
@@ -340,13 +403,14 @@ def run_gist():
     data = fetch_all()
     tick = bitget_tickers()
     added = log_new_signals(data, log, tick)
+    added_ex = log_exhausted(data, log)
     resolved = resolve(data, log)
     day = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
     if tick:
         snaps[day] = snapshot_row(tick)
     gist_io.write({GIST_LOG: json.dumps(log, indent=1, ensure_ascii=False),
                    snap_name: json.dumps(snaps, separators=(",", ":"))})
-    print(f"coins fetched: {len(data)}  tickers: {len(tick)}  new signals logged: {added}  "
+    print(f"coins fetched: {len(data)}  tickers: {len(tick)}  new signals logged: {added} (+{added_ex} exhausted)  "
           f"newly resolved: {resolved}  snapshot days this month: {len(snaps)}")
     summary(log)
 
@@ -364,6 +428,7 @@ def main():
     data = fetch_all()
     tick = bitget_tickers()
     added = log_new_signals(data, log, tick)
+    log_exhausted(data, log)
     resolved = resolve(data, log)
     save_log(log)
     if tick:
