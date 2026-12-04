@@ -67,6 +67,12 @@ EXH_START = int(dt.datetime(2026, 12, 4, tzinfo=dt.timezone.utc).timestamp() * 1
 PAPER = {"stop": 0.25, "tp": 0.30, "hold": 30, "cost": 0.0016}
 PAPER_SPOT_MAX = 2.3
 PAPER_BT_OOS = 0.0454   # backtest OOS mean net of that rule (n 425), for comparison in the weekly report
+# Shadow of the best-ranked sell-limit ZONE per list (entry_bt.py, 2026-12-04). None passed; they are
+# logged so the forward data can confirm or kill them. Sell limit at close x mult, valid 7 days
+# (fill when a day's high >= zone x 1.002, filled at the zone), stop zone +25%, TP -30%, exit 30 days
+# after the fill. No fill = 0. Compare per signal with the market-entry paper trade.
+ZONE = {"stalled": 1.05, "exhausted": 1.15}
+ZONE_K = 7
 DAY = C.DAY
 START = DB.START
 BINANCE_SPOT = "https://data-api.binance.vision/api/v3/klines"
@@ -280,7 +286,63 @@ def resolve(data, log):
         except Exception as err:  # never let the shadow break the frozen log
             print(f"[paper] {e['sym']}: {type(err).__name__}")
         done += 1
+    for kind, group in (("stalled", log["entries"]), ("exhausted", log.get("exhausted", []))):
+        for e in group:
+            if not e.get("resolved") or "zone" in e or e["sym"] not in index:
+                continue
+            i = index[e["sym"]].get(e["signal_t"])
+            if i is None:
+                continue
+            try:
+                z = zone_trade(data[e["sym"]], i, ZONE[kind], e["sym"])
+                if z is not None:
+                    e["zone"] = z
+                    if kind == "exhausted" and not e.get("paper"):
+                        e["paper"] = paper_trade(data[e["sym"]], i, e["sym"])
+            except Exception as err:
+                print(f"[zone] {e['sym']}: {type(err).__name__}")
     return done
+
+
+def bitget_funding(sym):
+    rows = DB.get("/api/v2/mix/market/history-fund-rate", productType="USDT-FUTURES", symbol=sym,
+                  pageSize="100") or []
+    return [(int(r.get("fundingTime", 0)), _f(r.get("fundingRate")) or 0.0) for r in rows]
+
+
+def zone_trade(d, i, mult, sym=None, funding=None):
+    """Sell limit at close(i) x mult valid on days i+1..i+ZONE_K (same rules as entry_bt.limit_trade).
+    Returns None until the data covers the window plus the hold."""
+    hold = PAPER["hold"]
+    if i + ZONE_K + hold >= len(d):
+        return None
+    zone = d[i][4] * mult
+    for j in range(i + 1, i + ZONE_K + 1):
+        if d[j][2] >= zone * 1.002:
+            break
+    else:
+        return {"net": 0.0, "why": "nofill", "zone": round(zone, 10)}
+    sp, tg = zone * (1 + PAPER["stop"]), zone * (1 - PAPER["tp"])
+    px, why, j_out = None, "time", j + hold - 1
+    if d[j][2] >= sp:
+        px, why, j_out = sp, "stop", j
+    else:
+        for m in range(j + 1, j + hold):
+            o, h, lo = d[m][1], d[m][2], d[m][3]
+            if h >= sp:
+                px, why, j_out = max(o, sp), "stop", m
+                break
+            if lo <= tg:
+                px, why, j_out = min(o, tg), "tp", m
+                break
+    if px is None:
+        px = d[j_out][4]
+    t_in, t_out = d[j][0], d[j_out][0] + DAY - 1
+    if funding is None and sym:
+        funding = bitget_funding(sym)
+    fund = sum(r for t, r in (funding or []) if t_in < t <= t_out)
+    return {"net": round((zone - px) / zone - 2 * PAPER["cost"] + fund, 5), "why": why, "zone": round(zone, 10),
+            "fill_day": j - i, "days": j_out - i}
 
 
 def paper_trade(d, i, sym=None, funding=None):
@@ -305,9 +367,7 @@ def paper_trade(d, i, sym=None, funding=None):
         px = d[i + hold][4]
     t_in, t_out = d[i + 1][0], d[j_out][0] + DAY - 1
     if funding is None and sym:
-        rows = DB.get("/api/v2/mix/market/history-fund-rate", productType="USDT-FUTURES", symbol=sym,
-                      pageSize="100") or []
-        funding = [(int(r.get("fundingTime", 0)), _f(r.get("fundingRate")) or 0.0) for r in rows]
+        funding = bitget_funding(sym)
     fund = sum(r for t, r in (funding or []) if t_in < t <= t_out)
     return {"net": round((e - px) / e - 2 * PAPER["cost"] + fund, 5), "why": why, "mae": round(mae, 4),
             "funding": round(fund, 6), "days": j_out - i}

@@ -1,0 +1,273 @@
+Entry-zone backtest: should a short be entered at a sell-limit ZONE above the signal close, or on a
+confirmation, instead of at the next bar's open? Only the entry changes; exits are fixed per list.
+Rules below were fixed on 2026-12-04 BEFORE running (from reports/จุดเข้า short สัญญาณ Fade Watch.md).
+
+C = close of the signal bar, P = running peak (exhausted: stale_bt.exhausted_signals; flash: highest
+high of the 72 h up to and including the alert bar), EMA20 / ATR14 at the signal bar, K = order life.
+
+  A exhausted (all), daily Bitget          exit: TP -30% of entry, close of the 30th day from the fill
+    A0 baseline: market at next open, stop entry +25%
+    A1 C x 1.10 (7d, stop zone +25%)        A2 C x 1.15 (7d, stop zone +25%)
+    A3 C + 0.382 (P - C) (7d, stop P x 1.05; no order if that stop is > 40% above the zone)
+    A4 C + 0.50 (P - C)  (7d, same stop rule)
+    A5 max(EMA20, C x 1.05) (7d, stop zone +25%)
+    A6 confirmation: open after the first daily close below the signal-day low (within 7d), stop +25%
+  B stalled spot <= 2.3x, daily Bitget     same exits; B0 = the rule that passed (next open, +25%)
+    B1 C x 1.05   B2 C x 1.10   B3 C x 1.15   (7d, stop zone +25%)
+    B4 EMA20 if EMA20 > C, else no order     B5 C + 1 ATR14     B6 confirmation as A6
+  C flash Bitget 3/3 (cut from combine_track1_bitget_results.txt), hourly Binance bars
+    exit: close 72 h after the fill, no TP. C0 baseline: next-hour open, stop +10%
+    C1 C x 1.03 (24h)  C2 C x 1.06 (24h)  C3 C x 1.10 (72h)  C4 max(EMA20, C x 1.02) (24h)
+    C5 C + 1 ATR14 (24h)  C6 C + 0.5 (P72 - C) (72h, stop P72 x 1.03; no order if > 20% above zone)
+    zone rules: stop zone +10% unless noted.
+
+Fill: first bar in i+1..i+K whose high >= zone x 1.002; fill price = zone even on a gap (conservative).
+If that bar's high also reaches the stop -> stopped at the stop. TP checked from the next bar. Later bars
+opening above the stop fill at the open. No fill -> result 0, no cost, never converted to a market order.
+Costs 0.16% per side both legs, no maker rebate; Binance funding_full from fill to exit.
+One position per coin: a pending order blocks the coin for K bars, a filled trade until exit.
+Every rule uses the same signal set: signals need data for 7 + 30 days (flash 72 + 72 h) after them.
+Random baseline (Fade Watch): the same rule on a random liquid Bitget perp on the same day (seed 7),
+zone from that coin's own C / EMA / ATR, P = its 14-day high. Flash: all alerts (no random hourly data).
+Main metric: mean net PER SIGNAL (no fill = 0).
+
+Ranking / decision:
+  Fade Watch: rank on IS+OOS (< 2026-06-01), decide on HOLD only (HOLD was viewed once before, for the
+  market entry). Flash: rank on IS, decide on OOS; if no rule is eligible in IS, use the Fade Watch scheme.
+  Eligible: >= 50 fills in the ranking period, fill rate >= 40%, 3x-liquidation share of fills <= 5%.
+  PASS (decision period, all of): mean per signal > 0; weekly-clustered bootstrap 99.2% CI lower bound
+  > 0 (Bonferroni over 6 rules); above the list baseline (A0/B0/C0); above the random / all-alerts
+  baseline; fill rate >= 40%; 3x liquidation <= 5%.
+  Sensitivity rows (K = 3 days; flash 72 h rules with K = 24 h) are printed but can't be chosen.
+Descriptive bounce sizes are printed BEFORE any P&L. All rows are printed.
+
+
+==============================================================================================================
+A. exhausted (all), daily Bitget
+  -- IS
+  bounce above C (IS): max high over the next N bars / C - 1
+     next   3 bars: n=72 median  +9.4% p25  +5.1% p75 +17.1% | >=+3%:  88% >=+5%:  75% >=+10%:  44% >=+15%:  28% >=+20%:  18%
+     next   7 bars: n=72 median +13.9% p25  +8.5% p75 +28.0% | >=+3%:  94% >=+5%:  88% >=+10%:  62% >=+15%:  46% >=+20%:  36%
+  -- OOS
+  bounce above C (OOS): max high over the next N bars / C - 1
+     next   3 bars: n=424 median +12.0% p25  +4.9% p75 +24.6% | >=+3%:  83% >=+5%:  74% >=+10%:  58% >=+15%:  42% >=+20%:  31%
+     next   7 bars: n=424 median +17.5% p25  +7.9% p75 +35.2% | >=+3%:  88% >=+5%:  83% >=+10%:  68% >=+15%:  56% >=+20%:  45%
+  -- HOLD
+  bounce above C (HOLD): max high over the next N bars / C - 1
+     next   3 bars: n=103 median +14.8% p25  +5.5% p75 +27.6% | >=+3%:  83% >=+5%:  79% >=+10%:  62% >=+15%:  49% >=+20%:  37%
+     next   7 bars: n=103 median +17.2% p25  +7.0% p75 +46.4% | >=+3%:  86% >=+5%:  84% >=+10%:  69% >=+15%:  57% >=+20%:  49%
+
+### A. exhausted (all), daily Bitget: 599 signals with enough data
+  A0 market next open
+     IS   sig   72 fill   72 (100%) per-signal  -4.52% | per-fill  -4.52% win  39% stop  54% (on fill bar   0%) wait 1 p5 -26.2% liq2/3/5x   0/  0/ 58% | random coin per-signal -3.33%
+     OOS  sig  424 fill  424 (100%) per-signal  -1.98% | per-fill  -1.98% win  46% stop  50% (on fill bar   0%) wait 1 p5 -28.1% liq2/3/5x   0/  0/ 58% | random coin per-signal +4.36%
+     HOLD sig  103 fill  103 (100%) per-signal  -2.21% | per-fill  -2.21% win  45% stop  51% (on fill bar   0%) wait 1 p5 -29.9% liq2/3/5x   0/  0/ 58% | CI95 [-8.43,+3.93] CI99.2 [-9.52,+6.65] | random coin per-signal -1.37%
+  A1 C x1.10
+     IS   sig   72 fill   44 ( 61%) per-signal  +1.88% | per-fill  +3.07% win  52% stop  39% (on fill bar   0%) wait 2 p5 -26.9% liq2/3/5x   0/  0/ 50% | random coin per-signal +1.04%
+     OOS  sig  424 fill  288 ( 68%) per-signal  +0.19% | per-fill  +0.28% win  49% stop  49% (on fill bar  12%) wait 1 p5 -26.8% liq2/3/5x   0/  0/ 56% | random coin per-signal +2.22%
+     HOLD sig  103 fill   70 ( 68%) per-signal  -0.96% | per-fill  -1.41% win  46% stop  53% (on fill bar  20%) wait 1 p5 -30.9% liq2/3/5x   0/  0/ 56% | CI95 [-4.51,+3.30] CI99.2 [-5.56,+4.48] | random coin per-signal -1.48%
+  A2 C x1.15
+     IS   sig   72 fill   33 ( 46%) per-signal  +1.95% | per-fill  +4.25% win  58% stop  39% (on fill bar   0%) wait 3 p5 -28.1% liq2/3/5x   0/  0/ 39% | random coin per-signal +1.00%
+     OOS  sig  424 fill  237 ( 56%) per-signal  +0.28% | per-fill  +0.49% win  49% stop  49% (on fill bar  12%) wait 2 p5 -27.0% liq2/3/5x   0/  0/ 57% | random coin per-signal +1.54%
+     HOLD sig  103 fill   59 ( 57%) per-signal  -1.93% | per-fill  -3.36% win  41% stop  58% (on fill bar  19%) wait 1 p5 -30.9% liq2/3/5x   0/  0/ 58% | CI95 [-5.16,+1.57] CI99.2 [-5.98,+2.64] | random coin per-signal -0.90%
+  A3 fib 0.382 of P-C
+     IS   sig   72 fill   38 ( 53%) per-signal  +0.18% [no order 5] | per-fill  +0.34% win  45% stop  50% (on fill bar   0%) wait 3 p5 -31.4% liq2/3/5x   0/  0/ 29% | random coin per-signal -1.51%
+     OOS  sig  424 fill  207 ( 49%) per-signal  -0.23% [no order 72] | per-fill  -0.48% win  46% stop  52% (on fill bar   9%) wait 2 p5 -33.5% liq2/3/5x   0/  4/ 42% | random coin per-signal +1.71%
+     HOLD sig  103 fill   34 ( 33%) per-signal  +0.17% [no order 37] | per-fill  +0.51% win  50% stop  50% (on fill bar  15%) wait 2 p5 -36.2% liq2/3/5x   0/  9/ 47% | CI95 [-2.06,+2.73] CI99.2 [-2.62,+3.64] | random coin per-signal -0.25%
+  A4 fib 0.50 of P-C
+     IS   sig   72 fill   30 ( 42%) per-signal  +1.37% [no order 1] | per-fill  +3.30% win  50% stop  50% (on fill bar  10%) wait 4 p5 -25.4% liq2/3/5x   0/  0/ 20% | random coin per-signal -0.05%
+     OOS  sig  424 fill  180 ( 42%) per-signal  -0.35% [no order 25] | per-fill  -0.83% win  41% stop  58% (on fill bar  14%) wait 2 p5 -28.6% liq2/3/5x   0/  2/ 27% | random coin per-signal +1.07%
+     HOLD sig  103 fill   30 ( 29%) per-signal  -1.07% [no order 27] | per-fill  -3.66% win  40% stop  60% (on fill bar  27%) wait 2 p5 -44.0% liq2/3/5x   0/  3/ 40% | CI95 [-3.30,+1.42] CI99.2 [-3.95,+2.43] | random coin per-signal +0.11%
+  A5 max(EMA20, C x1.05)
+     IS   sig   72 fill   52 ( 72%) per-signal  -0.61% [no order 2] | per-fill  -0.84% win  46% stop  48% (on fill bar   0%) wait 1 p5 -26.4% liq2/3/5x   0/  0/ 54% | random coin per-signal +0.31%
+     OOS  sig  424 fill  297 ( 70%) per-signal  -0.86% [no order 27] | per-fill  -1.23% win  47% stop  50% (on fill bar  12%) wait 1 p5 -27.8% liq2/3/5x   0/  0/ 55% | random coin per-signal +2.27%
+     HOLD sig  103 fill   71 ( 69%) per-signal  -0.38% [no order 5] | per-fill  -0.55% win  49% stop  48% (on fill bar  15%) wait 1 p5 -27.3% liq2/3/5x   0/  0/ 55% | CI95 [-3.69,+3.84] CI99.2 [-5.15,+5.80] | random coin per-signal -0.50%
+  A6 confirm close < signal low
+     IS   sig   72 fill   45 ( 62%) per-signal  -1.66% | per-fill  -2.66% win  42% stop  51% (on fill bar   0%) wait 3 p5 -26.5% liq2/3/5x   0/  0/ 58% | random coin per-signal -0.94%
+     OOS  sig  424 fill  295 ( 70%) per-signal  -1.03% | per-fill  -1.49% win  49% stop  47% (on fill bar   0%) wait 2 p5 -27.8% liq2/3/5x   0/  0/ 56% | random coin per-signal +2.58%
+     HOLD sig  103 fill   80 ( 78%) per-signal  -2.94% | per-fill  -3.79% win  40% stop  50% (on fill bar   0%) wait 2 p5 -28.5% liq2/3/5x   0/  0/ 59% | CI95 [-8.34,+2.99] CI99.2 [-9.08,+5.58] | random coin per-signal -0.57%
+  A1 K=3d   (sensitivity, not eligible)
+     IS   sig   72 fill   32 ( 44%) per-signal  +1.76% | per-fill  +3.95% win  53% stop  34% (on fill bar   0%) wait 2 p5 -27.4% liq2/3/5x   0/  0/ 44%
+     OOS  sig  424 fill  245 ( 58%) per-signal  -0.12% | per-fill  -0.21% win  48% stop  50% (on fill bar  13%) wait 1 p5 -27.3% liq2/3/5x   0/  0/ 56%
+     HOLD sig  103 fill   62 ( 60%) per-signal  -0.37% | per-fill  -0.61% win  47% stop  52% (on fill bar  21%) wait 1 p5 -27.3% liq2/3/5x   0/  0/ 53% | CI95 [-3.09,+2.73] CI99.2 [-3.69,+3.90]
+  A2 K=3d   (sensitivity, not eligible)
+     IS   sig   72 fill   20 ( 28%) per-signal  +1.97% | per-fill  +7.08% win  60% stop  35% (on fill bar   0%) wait 2 p5 -26.3% liq2/3/5x   0/  0/ 35%
+     OOS  sig  424 fill  176 ( 42%) per-signal  +0.16% | per-fill  +0.39% win  50% stop  49% (on fill bar  15%) wait 1 p5 -28.2% liq2/3/5x   0/  0/ 58%
+     HOLD sig  103 fill   49 ( 48%) per-signal  -0.94% | per-fill  -1.98% win  43% stop  55% (on fill bar  20%) wait 1 p5 -26.9% liq2/3/5x   0/  0/ 55% | CI95 [-3.56,+2.45] CI99.2 [-4.27,+3.58]
+  A3 K=3d   (sensitivity, not eligible)
+     IS   sig   72 fill   27 ( 38%) per-signal  -0.49% [no order 5] | per-fill  -1.30% win  41% stop  52% (on fill bar   0%) wait 2 p5 -31.4% liq2/3/5x   0/  0/ 30%
+     OOS  sig  424 fill  151 ( 36%) per-signal  +0.34% [no order 72] | per-fill  +0.95% win  48% stop  51% (on fill bar  11%) wait 1 p5 -32.0% liq2/3/5x   0/  3/ 39%
+     HOLD sig  103 fill   29 ( 28%) per-signal  +0.96% [no order 37] | per-fill  +3.42% win  55% stop  45% (on fill bar  17%) wait 1 p5 -36.2% liq2/3/5x   0/  7/ 41% | CI95 [-1.42,+3.34] CI99.2 [-1.97,+4.16]
+  A4 K=3d   (sensitivity, not eligible)
+     IS   sig   72 fill   15 ( 21%) per-signal  -0.29% [no order 1] | per-fill  -1.40% win  40% stop  60% (on fill bar   7%) wait 2 p5 -25.4% liq2/3/5x   0/  0/ 27%
+     OOS  sig  424 fill  124 ( 29%) per-signal  +0.07% [no order 25] | per-fill  +0.23% win  42% stop  57% (on fill bar  18%) wait 2 p5 -27.2% liq2/3/5x   0/  3/ 25%
+     HOLD sig  103 fill   22 ( 21%) per-signal  +0.04% [no order 27] | per-fill  +0.21% win  45% stop  55% (on fill bar  32%) wait 2 p5 -31.9% liq2/3/5x   0/  0/ 32% | CI95 [-1.83,+1.89] CI99.2 [-2.22,+2.83]
+  A5 K=3d   (sensitivity, not eligible)
+     IS   sig   72 fill   42 ( 58%) per-signal  -2.21% [no order 2] | per-fill  -3.80% win  40% stop  52% (on fill bar   0%) wait 1 p5 -26.4% liq2/3/5x   0/  0/ 60%
+     OOS  sig  424 fill  258 ( 61%) per-signal  -0.79% [no order 27] | per-fill  -1.29% win  46% stop  51% (on fill bar  12%) wait 1 p5 -28.2% liq2/3/5x   0/  0/ 56%
+     HOLD sig  103 fill   61 ( 59%) per-signal  +0.11% [no order 5] | per-fill  +0.18% win  51% stop  46% (on fill bar  13%) wait 1 p5 -26.1% liq2/3/5x   0/  0/ 54% | CI95 [-2.43,+3.25] CI99.2 [-3.61,+4.34]
+  A6 K=3d   (sensitivity, not eligible)
+     IS   sig   72 fill   34 ( 47%) per-signal  -0.62% | per-fill  -1.31% win  44% stop  47% (on fill bar   0%) wait 2 p5 -26.9% liq2/3/5x   0/  0/ 53%
+     OOS  sig  424 fill  229 ( 54%) per-signal  -1.84% | per-fill  -3.41% win  45% stop  51% (on fill bar   0%) wait 2 p5 -27.8% liq2/3/5x   0/  0/ 58%
+     HOLD sig  103 fill   69 ( 67%) per-signal  -1.97% | per-fill  -2.94% win  41% stop  49% (on fill bar   0%) wait 2 p5 -29.4% liq2/3/5x   0/  0/ 58% | CI95 [-6.86,+3.41] CI99.2 [-8.01,+5.67]
+  diagnostic: market-entry (baseline) result on signals the zone FILLED vs NOT (all periods)
+     A1 C x1.10                       filled: n= 402 mean -10.38% | not filled: n= 197 mean +14.12%
+     A2 C x1.15                       filled: n= 329 mean -15.50% | not filled: n= 270 mean +13.73%
+     A3 fib 0.382 of P-C              filled: n= 279 mean -13.85% | not filled: n= 320 mean  +7.72%
+     A4 fib 0.50 of P-C               filled: n= 240 mean -18.88% | not filled: n= 359 mean  +8.74%
+     A5 max(EMA20, C x1.05)           filled: n= 420 mean  -6.48% | not filled: n= 179 mean  +7.43%
+     A6 confirm close < signal low    filled: n= 420 mean  +3.89% | not filled: n= 179 mean -16.92%
+  CHOICE (ranked on IS+OOS): A2 C x1.15
+     HOLD sig  103 fill   59 ( 57%) per-signal  -1.93% | per-fill  -3.36% win  41% stop  58% (on fill bar  19%) wait 1 p5 -30.9% liq2/3/5x   0/  0/ 58% | CI95 [-5.16,+1.57] CI99.2 [-5.98,+2.64]
+     A0 market next open: sig  103 fill  103 (100%) per-signal  -2.21% | per-fill  -2.21% win  45% stop  51% (on fill bar   0%) wait 1 p5 -29.9% liq2/3/5x   0/  0/ 58%
+     random coin: sig  103 fill   33 ( 32%) per-signal  -0.90% | per-fill  -2.80% win  45% stop  39% (on fill bar   3%) wait 3 p5 -37.1% liq2/3/5x   0/  0/ 48%
+     checks: mean > 0 NO, CI99.2 low > 0 NO, beats A0 ok, beats random coin NO, fill rate >= 40% ok, 3x liq <= 5% ok
+  VERDICT: FAIL / NOT PROVEN
+
+==============================================================================================================
+B. stalled spot <= 2.3x (live list), daily Bitget
+  -- IS
+  bounce above C (IS): max high over the next N bars / C - 1
+     next   3 bars: n=55 median  +4.7% p25  +1.2% p75 +10.9% | >=+3%:  64% >=+5%:  49% >=+10%:  31% >=+15%:  18% >=+20%:  13%
+     next   7 bars: n=55 median  +8.2% p25  +3.6% p75 +17.9% | >=+3%:  78% >=+5%:  65% >=+10%:  42% >=+15%:  29% >=+20%:  20%
+  -- OOS
+  bounce above C (OOS): max high over the next N bars / C - 1
+     next   3 bars: n=425 median  +5.0% p25  +2.4% p75 +10.0% | >=+3%:  69% >=+5%:  50% >=+10%:  25% >=+15%:  14% >=+20%:   8%
+     next   7 bars: n=425 median  +9.5% p25  +3.6% p75 +16.8% | >=+3%:  78% >=+5%:  68% >=+10%:  48% >=+15%:  30% >=+20%:  19%
+  -- HOLD
+  bounce above C (HOLD): max high over the next N bars / C - 1
+     next   3 bars: n=137 median  +6.5% p25  +3.4% p75 +11.4% | >=+3%:  79% >=+5%:  61% >=+10%:  32% >=+15%:  19% >=+20%:  15%
+     next   7 bars: n=137 median  +8.8% p25  +4.4% p75 +18.9% | >=+3%:  85% >=+5%:  72% >=+10%:  45% >=+15%:  34% >=+20%:  24%
+
+### B. stalled spot <= 2.3x (live list), daily Bitget: 617 signals with enough data
+  B0 market next open (passed rule)
+     IS   sig   55 fill   55 (100%) per-signal  +4.54% | per-fill  +4.54% win  65% stop  29% (on fill bar   0%) wait 1 p5 -26.1% liq2/3/5x   0/  0/ 36% | random coin per-signal +1.27%
+     OOS  sig  425 fill  425 (100%) per-signal  +4.54% | per-fill  +4.54% win  61% stop  32% (on fill bar   0%) wait 1 p5 -26.4% liq2/3/5x   0/  0/ 40% | random coin per-signal +2.39%
+     HOLD sig  137 fill  137 (100%) per-signal  +6.44% | per-fill  +6.44% win  63% stop  29% (on fill bar   0%) wait 1 p5 -27.0% liq2/3/5x   0/  0/ 39% | CI95 [-2.45,+13.02] CI99.2 [-5.54,+14.80] | random coin per-signal +4.36%
+  B1 C x1.05
+     IS   sig   55 fill   35 ( 64%) per-signal  +5.46% | per-fill  +8.58% win  71% stop  26% (on fill bar   0%) wait 1 p5 -26.5% liq2/3/5x   0/  0/ 31% | random coin per-signal +0.76%
+     OOS  sig  403 fill  271 ( 67%) per-signal  +3.31% | per-fill  +4.92% win  62% stop  33% (on fill bar   2%) wait 2 p5 -26.2% liq2/3/5x   0/  0/ 42% | random coin per-signal +2.59%
+     HOLD sig  133 fill   94 ( 71%) per-signal  +3.59% | per-fill  +5.08% win  61% stop  32% (on fill bar   9%) wait 2 p5 -27.0% liq2/3/5x   0/  0/ 38% | CI95 [-1.74,+7.80] CI99.2 [-3.30,+8.98] | random coin per-signal +3.01%
+  B2 C x1.10
+     IS   sig   55 fill   21 ( 38%) per-signal  +1.77% | per-fill  +4.64% win  52% stop  33% (on fill bar   5%) wait 2 p5 -26.2% liq2/3/5x   0/  0/ 38% | random coin per-signal +0.74%
+     OOS  sig  401 fill  196 ( 49%) per-signal  +3.23% | per-fill  +6.60% win  65% stop  30% (on fill bar   3%) wait 3 p5 -26.2% liq2/3/5x   0/  0/ 38% | random coin per-signal +1.64%
+     HOLD sig  135 fill   62 ( 46%) per-signal  +1.17% | per-fill  +2.56% win  56% stop  42% (on fill bar  11%) wait 2 p5 -27.9% liq2/3/5x   0/  0/ 44% | CI95 [-2.46,+4.70] CI99.2 [-3.77,+5.67] | random coin per-signal +2.09%
+  B3 C x1.15
+     IS   sig   55 fill   15 ( 27%) per-signal  -0.00% | per-fill  -0.02% win  53% stop  33% (on fill bar   7%) wait 3 p5 -25.3% liq2/3/5x   0/  0/ 47% | random coin per-signal +1.11%
+     OOS  sig  407 fill  123 ( 30%) per-signal  +1.66% | per-fill  +5.49% win  63% stop  32% (on fill bar   5%) wait 4 p5 -26.1% liq2/3/5x   0/  0/ 39% | random coin per-signal +1.67%
+     HOLD sig  136 fill   46 ( 34%) per-signal  +1.26% | per-fill  +3.72% win  59% stop  41% (on fill bar   9%) wait 3 p5 -31.1% liq2/3/5x   0/  0/ 52% | CI95 [-2.27,+4.84] CI99.2 [-3.90,+6.32] | random coin per-signal +0.99%
+  B4 EMA20 if above C
+     IS   sig   55 fill   14 ( 25%) per-signal  +0.21% [no order 27] | per-fill  +0.84% win  57% stop  29% (on fill bar   0%) wait 2 p5 -26.5% liq2/3/5x   0/  0/ 43% | random coin per-signal +0.61%
+     OOS  sig  411 fill  115 ( 28%) per-signal  +2.17% [no order 211] | per-fill  +7.74% win  70% stop  24% (on fill bar   0%) wait 2 p5 -26.6% liq2/3/5x   0/  0/ 32% | random coin per-signal +1.27%
+     HOLD sig  134 fill   32 ( 24%) per-signal  +2.00% [no order 89] | per-fill  +8.36% win  72% stop  19% (on fill bar   3%) wait 1 p5 -42.0% liq2/3/5x   0/  0/ 25% | CI95 [-0.83,+4.79] CI99.2 [-2.16,+5.37] | random coin per-signal +0.31%
+  B5 C + 1 ATR14
+     IS   sig   55 fill   21 ( 38%) per-signal  +1.65% | per-fill  +4.31% win  57% stop  33% (on fill bar   5%) wait 3 p5 -26.2% liq2/3/5x   0/  0/ 38% | random coin per-signal +0.98%
+     OOS  sig  406 fill  188 ( 46%) per-signal  +3.07% | per-fill  +6.63% win  65% stop  30% (on fill bar   2%) wait 3 p5 -26.2% liq2/3/5x   0/  0/ 38% | random coin per-signal +2.08%
+     HOLD sig  135 fill   54 ( 40%) per-signal  +2.29% | per-fill  +5.72% win  63% stop  35% (on fill bar   6%) wait 2 p5 -27.9% liq2/3/5x   0/  0/ 43% | CI95 [-1.26,+5.52] CI99.2 [-2.79,+6.49] | random coin per-signal +2.39%
+  B6 confirm close < signal low
+     IS   sig   52 fill   34 ( 65%) per-signal  -0.03% | per-fill  -0.05% win  56% stop  35% (on fill bar   0%) wait 3 p5 -26.6% liq2/3/5x   0/  0/ 44% | random coin per-signal -0.68%
+     OOS  sig  396 fill  272 ( 69%) per-signal  +1.57% | per-fill  +2.28% win  58% stop  34% (on fill bar   0%) wait 3 p5 -27.4% liq2/3/5x   0/  0/ 43% | random coin per-signal -0.09%
+     HOLD sig  133 fill   96 ( 72%) per-signal  +3.69% | per-fill  +5.11% win  58% stop  31% (on fill bar   0%) wait 3 p5 -25.5% liq2/3/5x   0/  0/ 44% | CI95 [-4.27,+9.74] CI99.2 [-6.46,+11.82] | random coin per-signal +4.11%
+  B1 K=3d   (sensitivity, not eligible)
+     IS   sig   55 fill   27 ( 49%) per-signal  +2.88% | per-fill  +5.87% win  67% stop  30% (on fill bar   0%) wait 1 p5 -26.5% liq2/3/5x   0/  0/ 37%
+     OOS  sig  417 fill  205 ( 49%) per-signal  +2.84% | per-fill  +5.77% win  62% stop  33% (on fill bar   2%) wait 1 p5 -26.2% liq2/3/5x   0/  0/ 41%
+     HOLD sig  135 fill   81 ( 60%) per-signal  +3.44% | per-fill  +5.74% win  63% stop  32% (on fill bar  10%) wait 1 p5 -26.6% liq2/3/5x   0/  0/ 37% | CI95 [-0.90,+7.06] CI99.2 [-2.61,+8.06]
+  B2 K=3d   (sensitivity, not eligible)
+     IS   sig   55 fill   16 ( 29%) per-signal  +1.10% | per-fill  +3.77% win  50% stop  38% (on fill bar   0%) wait 2 p5 -26.2% liq2/3/5x   0/  0/ 44%
+     OOS  sig  421 fill  106 ( 25%) per-signal  +1.99% | per-fill  +7.90% win  66% stop  32% (on fill bar   4%) wait 2 p5 -26.2% liq2/3/5x   0/  0/ 37%
+     HOLD sig  136 fill   44 ( 32%) per-signal  -0.03% | per-fill  -0.09% win  50% stop  48% (on fill bar  16%) wait 2 p5 -27.9% liq2/3/5x   0/  0/ 50% | CI95 [-3.07,+2.84] CI99.2 [-4.10,+3.72]
+  B3 K=3d   (sensitivity, not eligible)
+     IS   sig   55 fill    9 ( 16%) per-signal  -0.83% | per-fill  -5.06% win  33% stop  44% (on fill bar   0%) wait 2 p5 -25.3% liq2/3/5x   0/  0/ 67%
+     OOS  sig  420 fill   60 ( 14%) per-signal  +0.94% | per-fill  +6.60% win  63% stop  33% (on fill bar   8%) wait 2 p5 -26.0% liq2/3/5x   0/  0/ 42%
+     HOLD sig  137 fill   26 ( 19%) per-signal  +0.46% | per-fill  +2.41% win  54% stop  46% (on fill bar  12%) wait 2 p5 -47.4% liq2/3/5x   0/  0/ 62% | CI95 [-2.03,+2.83] CI99.2 [-3.02,+3.66]
+  B4 K=3d   (sensitivity, not eligible)
+     IS   sig   55 fill   13 ( 24%) per-signal  -0.30% [no order 27] | per-fill  -1.26% win  54% stop  31% (on fill bar   0%) wait 2 p5 -26.5% liq2/3/5x   0/  0/ 46%
+     OOS  sig  421 fill   85 ( 20%) per-signal  +1.64% [no order 212] | per-fill  +8.12% win  69% stop  24% (on fill bar   0%) wait 1 p5 -26.6% liq2/3/5x   0/  0/ 31%
+     HOLD sig  135 fill   28 ( 21%) per-signal  +1.85% [no order 90] | per-fill  +8.92% win  71% stop  18% (on fill bar   4%) wait 1 p5 -42.0% liq2/3/5x   0/  0/ 21% | CI95 [-1.04,+4.63] CI99.2 [-2.36,+5.16]
+  B5 K=3d   (sensitivity, not eligible)
+     IS   sig   55 fill   13 ( 24%) per-signal  +0.65% | per-fill  +2.73% win  54% stop  38% (on fill bar   0%) wait 2 p5 -26.2% liq2/3/5x   0/  0/ 46%
+     OOS  sig  419 fill  104 ( 25%) per-signal  +2.12% | per-fill  +8.52% win  68% stop  29% (on fill bar   4%) wait 2 p5 -26.2% liq2/3/5x   0/  0/ 38%
+     HOLD sig  137 fill   34 ( 25%) per-signal  +0.70% | per-fill  +2.82% win  56% stop  44% (on fill bar   9%) wait 2 p5 -50.1% liq2/3/5x   0/  0/ 47% | CI95 [-1.90,+3.27] CI99.2 [-3.14,+4.04]
+  B6 K=3d   (sensitivity, not eligible)
+     IS   sig   53 fill   26 ( 49%) per-signal  -0.66% | per-fill  -1.35% win  54% stop  42% (on fill bar   0%) wait 3 p5 -26.6% liq2/3/5x   0/  0/ 54%
+     OOS  sig  407 fill  209 ( 51%) per-signal  +0.35% | per-fill  +0.67% win  55% stop  37% (on fill bar   0%) wait 3 p5 -27.4% liq2/3/5x   0/  0/ 49%
+     HOLD sig  130 fill   62 ( 48%) per-signal  +2.70% | per-fill  +5.65% win  61% stop  29% (on fill bar   0%) wait 2 p5 -26.1% liq2/3/5x   0/  0/ 42% | CI95 [-2.86,+6.79] CI99.2 [-4.51,+8.17]
+  diagnostic: market-entry (baseline) result on signals the zone FILLED vs NOT (all periods)
+     B1 C x1.05                       filled: n= 400 mean  -0.33% | not filled: n= 191 mean +14.45%
+     B2 C x1.10                       filled: n= 279 mean  -4.44% | not filled: n= 312 mean +13.64%
+     B3 C x1.15                       filled: n= 184 mean -11.15% | not filled: n= 414 mean +11.87%
+     B4 EMA20 if above C              filled: n= 161 mean  +1.27% | not filled: n= 439 mean  +6.38%
+     B5 C + 1 ATR14                   filled: n= 263 mean  -4.13% | not filled: n= 333 mean +12.16%
+     B6 confirm close < signal low    filled: n= 402 mean +10.36% | not filled: n= 179 mean  -7.08%
+  CHOICE (ranked on IS+OOS): B1 C x1.05
+     HOLD sig  133 fill   94 ( 71%) per-signal  +3.59% | per-fill  +5.08% win  61% stop  32% (on fill bar   9%) wait 2 p5 -27.0% liq2/3/5x   0/  0/ 38% | CI95 [-1.74,+7.80] CI99.2 [-3.30,+8.98]
+     B0 market next open (passed rule): sig  137 fill  137 (100%) per-signal  +6.44% | per-fill  +6.44% win  63% stop  29% (on fill bar   0%) wait 1 p5 -27.0% liq2/3/5x   0/  0/ 39%
+     random coin: sig  137 fill   88 ( 64%) per-signal  +3.01% | per-fill  +4.68% win  58% stop  34% (on fill bar   6%) wait 1 p5 -27.8% liq2/3/5x   0/  0/ 43%
+     checks: mean > 0 ok, CI99.2 low > 0 NO, beats B0 NO, beats random coin ok, fill rate >= 40% ok, 3x liq <= 5% ok
+  VERDICT: FAIL / NOT PROVEN
+
+==============================================================================================================
+C. flash Bitget 3/3 (cut 2.54x), hourly Binance  (all alerts with data: 20473)
+  -- IS
+  bounce above C (IS): max high over the next N bars / C - 1
+     next  24 bars: n=90 median  +5.1% p25  +2.6% p75 +12.4% | >=+3%:  71% >=+5%:  50% >=+10%:  28% >=+15%:  20% >=+20%:  12%
+     next  72 bars: n=90 median  +7.8% p25  +3.9% p75 +20.2% | >=+3%:  82% >=+5%:  64% >=+10%:  43% >=+15%:  34% >=+20%:  26%
+  -- OOS
+  bounce above C (OOS): max high over the next N bars / C - 1
+     next  24 bars: n=885 median  +5.8% p25  +2.3% p75 +13.1% | >=+3%:  68% >=+5%:  54% >=+10%:  32% >=+15%:  21% >=+20%:  15%
+     next  72 bars: n=885 median  +9.3% p25  +3.6% p75 +22.1% | >=+3%:  78% >=+5%:  67% >=+10%:  48% >=+15%:  36% >=+20%:  28%
+  -- HOLD
+  bounce above C (HOLD): max high over the next N bars / C - 1
+     next  24 bars: n=312 median  +6.3% p25  +2.3% p75 +14.7% | >=+3%:  67% >=+5%:  57% >=+10%:  37% >=+15%:  25% >=+20%:  17%
+     next  72 bars: n=312 median +10.9% p25  +3.7% p75 +24.7% | >=+3%:  80% >=+5%:  70% >=+10%:  54% >=+15%:  41% >=+20%:  31%
+
+### C. flash Bitget 3/3 (cut 2.54x), hourly Binance: 1287 signals with enough data
+  C0 market next hour
+     IS   sig   55 fill   55 (100%) per-signal  +0.14% | per-fill  +0.14% win  49% stop  49% (on fill bar   0%) wait 1 p5 -11.2% liq2/3/5x   0/  0/  0% | all alerts per-signal -1.13%
+     OOS  sig  504 fill  504 (100%) per-signal  +0.95% | per-fill  +0.95% win  47% stop  49% (on fill bar   0%) wait 1 p5 -11.5% liq2/3/5x   0/  0/  0% | all alerts per-signal -0.81%
+     HOLD sig  195 fill  195 (100%) per-signal  +0.09% | per-fill  +0.09% win  42% stop  54% (on fill bar   0%) wait 1 p5 -11.5% liq2/3/5x   0/  0/  0% | CI95 [-1.67,+2.32] CI99.2 [-2.03,+3.10] | all alerts per-signal -1.14%
+  C1 C x1.03 (24h)
+     IS   sig   62 fill   41 ( 66%) per-signal  -0.98% | per-fill  -1.48% win  37% stop  59% (on fill bar   7%) wait 4 p5 -10.9% liq2/3/5x   0/  0/  0% | all alerts per-signal -1.00%
+     OOS  sig  553 fill  374 ( 68%) per-signal  -0.02% | per-fill  -0.03% win  42% stop  55% (on fill bar   2%) wait 3 p5 -11.5% liq2/3/5x   0/  0/  0% | all alerts per-signal -0.83%
+     HOLD sig  208 fill  145 ( 70%) per-signal  -0.48% | per-fill  -0.69% win  41% stop  59% (on fill bar   8%) wait 2 p5 -11.4% liq2/3/5x   0/  0/  0% | CI95 [-2.08,+1.14] CI99.2 [-2.51,+1.86] | all alerts per-signal -0.91%
+  C2 C x1.06 (24h)
+     IS   sig   61 fill   29 ( 48%) per-signal  -0.27% | per-fill  -0.56% win  34% stop  59% (on fill bar   7%) wait 7 p5 -10.9% liq2/3/5x   0/  0/  0% | all alerts per-signal -0.67%
+     OOS  sig  584 fill  288 ( 49%) per-signal  -0.26% | per-fill  -0.53% win  38% stop  59% (on fill bar   3%) wait 6 p5 -12.0% liq2/3/5x   0/  0/  0% | all alerts per-signal -0.61%
+     HOLD sig  200 fill  119 ( 60%) per-signal  +0.55% | per-fill  +0.92% win  45% stop  55% (on fill bar   8%) wait 4 p5 -11.4% liq2/3/5x   0/  0/  0% | CI95 [-0.98,+2.28] CI99.2 [-1.43,+3.03] | all alerts per-signal -0.50%
+  C3 C x1.10 (72h)
+     IS   sig   50 fill   28 ( 56%) per-signal  +0.27% | per-fill  +0.49% win  43% stop  54% (on fill bar   0%) wait 19 p5 -10.7% liq2/3/5x   0/  0/  0% | all alerts per-signal -0.58%
+     OOS  sig  449 fill  233 ( 52%) per-signal  -0.46% | per-fill  -0.89% win  37% stop  61% (on fill bar   6%) wait 17 p5 -11.9% liq2/3/5x   0/  0/  0% | all alerts per-signal -0.52%
+     HOLD sig  173 fill  102 ( 59%) per-signal  +1.57% | per-fill  +2.67% win  47% stop  52% (on fill bar   7%) wait 10 p5 -11.1% liq2/3/5x   0/  0/  0% | CI95 [-0.11,+3.46] CI99.2 [-0.74,+4.36] | all alerts per-signal -0.25%
+  C4 max(EMA20, C x1.02) (24h)
+     IS   sig   55 fill   42 ( 76%) per-signal  -0.41% | per-fill  -0.54% win  40% stop  55% (on fill bar   7%) wait 4 p5 -10.9% liq2/3/5x   0/  0/  0% | all alerts per-signal -0.74%
+     OOS  sig  548 fill  389 ( 71%) per-signal  +0.24% | per-fill  +0.34% win  43% stop  53% (on fill bar   1%) wait 2 p5 -11.5% liq2/3/5x   0/  0/  0% | all alerts per-signal -0.74%
+     HOLD sig  205 fill  144 ( 70%) per-signal  +0.17% | per-fill  +0.24% win  42% stop  56% (on fill bar   6%) wait 2 p5 -11.7% liq2/3/5x   0/  0/  0% | CI95 [-1.60,+2.06] CI99.2 [-2.07,+2.93] | all alerts per-signal -0.62%
+  C5 C + 1 ATR14 (24h)
+     IS   sig   62 fill   34 ( 55%) per-signal  -0.65% | per-fill  -1.19% win  35% stop  53% (on fill bar   6%) wait 6 p5 -10.9% liq2/3/5x   0/  0/  0% | all alerts per-signal -0.80%
+     OOS  sig  581 fill  333 ( 57%) per-signal  -0.63% | per-fill  -1.10% win  39% stop  58% (on fill bar   3%) wait 5 p5 -11.8% liq2/3/5x   0/  0/  0% | all alerts per-signal -0.68%
+     HOLD sig  202 fill  114 ( 56%) per-signal  +0.63% | per-fill  +1.11% win  44% stop  55% (on fill bar  10%) wait 4 p5 -11.1% liq2/3/5x   0/  0/  0% | CI95 [-1.29,+2.80] CI99.2 [-1.85,+4.04] | all alerts per-signal -0.65%
+  C6 0.5 of P72-C (72h)
+     IS   sig   54 fill   28 ( 52%) per-signal  -1.26% [no order 6] | per-fill  -2.43% win  36% stop  61% (on fill bar  11%) wait 14 p5 -18.8% liq2/3/5x   0/  0/  0% | all alerts per-signal -0.96%
+     OOS  sig  507 fill  220 ( 43%) per-signal  -0.53% [no order 96] | per-fill  -1.23% win  40% stop  59% (on fill bar   5%) wait 13 p5 -15.9% liq2/3/5x   0/  0/  0% | all alerts per-signal -0.54%
+     HOLD sig  202 fill   74 ( 37%) per-signal  -0.79% [no order 64] | per-fill  -2.15% win  35% stop  65% (on fill bar   8%) wait 8 p5 -19.6% liq2/3/5x   0/  0/  0% | CI95 [-1.93,+0.64] CI99.2 [-2.28,+1.20] | all alerts per-signal -0.39%
+  C3 K=24h   (sensitivity, not eligible)
+     IS   sig   63 fill   21 ( 33%) per-signal  -0.41% | per-fill  -1.22% win  33% stop  57% (on fill bar  10%) wait 13 p5 -10.7% liq2/3/5x   0/  0/  0%
+     OOS  sig  632 fill  203 ( 32%) per-signal  -0.58% | per-fill  -1.79% win  33% stop  64% (on fill bar   7%) wait 10 p5 -11.6% liq2/3/5x   0/  0/  0%
+     HOLD sig  213 fill   88 ( 41%) per-signal  +0.85% | per-fill  +2.07% win  44% stop  56% (on fill bar   9%) wait 6 p5 -11.1% liq2/3/5x   0/  0/  0% | CI95 [-0.50,+2.62] CI99.2 [-0.84,+3.65]
+  C6 K=24h   (sensitivity, not eligible)
+     IS   sig   65 fill   23 ( 35%) per-signal  -1.18% [no order 6] | per-fill  -3.34% win  26% stop  65% (on fill bar  13%) wait 12 p5 -18.8% liq2/3/5x   0/  0/  0%
+     OOS  sig  679 fill  177 ( 26%) per-signal  -0.29% [no order 173] | per-fill  -1.11% win  38% stop  60% (on fill bar   7%) wait 9 p5 -15.7% liq2/3/5x   0/  0/  0%
+     HOLD sig  247 fill   62 ( 25%) per-signal  -0.57% [no order 82] | per-fill  -2.26% win  35% stop  65% (on fill bar   8%) wait 6 p5 -19.5% liq2/3/5x   0/  0/  0% | CI95 [-1.49,+0.54] CI99.2 [-1.85,+1.15]
+  diagnostic: market-entry (baseline) result on signals the zone FILLED vs NOT (all periods)
+     C1 C x1.03 (24h)                 filled: n= 497 mean  -3.33% | not filled: n= 202 mean  +9.98%
+     C2 C x1.06 (24h)                 filled: n= 366 mean  -6.13% | not filled: n= 303 mean  +8.46%
+     C3 C x1.10 (72h)                 filled: n= 331 mean -10.68% | not filled: n= 308 mean +12.33%
+     C4 max(EMA20, C x1.02) (24h)     filled: n= 519 mean  -2.51% | not filled: n= 183 mean  +8.89%
+     C5 C + 1 ATR14 (24h)             filled: n= 389 mean  -6.10% | not filled: n= 287 mean  +9.74%
+     C6 0.5 of P72-C (72h)            filled: n= 301 mean  -8.35% | not filled: n= 369 mean  +7.87%
+  CHOICE (ranked on IS+OOS): C4 max(EMA20, C x1.02) (24h)
+     HOLD sig  205 fill  144 ( 70%) per-signal  +0.17% | per-fill  +0.24% win  42% stop  56% (on fill bar   6%) wait 2 p5 -11.7% liq2/3/5x   0/  0/  0% | CI95 [-1.60,+2.06] CI99.2 [-2.07,+2.93]
+     C0 market next hour: sig  195 fill  195 (100%) per-signal  +0.09% | per-fill  +0.09% win  42% stop  54% (on fill bar   0%) wait 1 p5 -11.5% liq2/3/5x   0/  0/  0%
+     all alerts: sig 3381 fill 2367 ( 70%) per-signal  -0.62% | per-fill  -0.88% win  40% stop  51% (on fill bar   4%) wait 3 p5 -10.5% liq2/3/5x   0/  0/  0%
+     checks: mean > 0 ok, CI99.2 low > 0 NO, beats C0 ok, beats all alerts ok, fill rate >= 40% ok, 3x liq <= 5% ok
+  VERDICT: FAIL / NOT PROVEN

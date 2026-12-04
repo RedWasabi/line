@@ -118,6 +118,29 @@ def paper_lines(entries):
     return out
 
 
+def zone_lines(log):
+    """Shadow of the best-ranked sell-limit zone per list vs the market entry, on the same signals."""
+    out = ["**Entry-zone shadow (best-ranked zone in entry_bt.py; none passed, decides nothing)**",
+           "Sell limit at the signal close x mult, valid 7 days; no fill counts 0. Backtest HOLD per signal: "
+           "stalled zone +3.6% vs market +6.4%; exhausted zone -1.9% vs market -2.2%.",
+           "| list | zone | n | fill rate | zone per signal | market entry, same signals |", "|---|---|---:|---:|---:|---:|"]
+    live = lambda e: e.get("spot_share") is not None and 0 < e["spot_share"] <= F.PAPER_SPOT_MAX
+    for kind, g in (("stalled spot <= 2.3x", [e for e in log.get("entries", []) if live(e)]),
+                    ("exhausted", log.get("exhausted", []))):
+        v = [e for e in g if e.get("zone")]
+        mult = F.ZONE["stalled" if kind.startswith("stalled") else "exhausted"]
+        if not v:
+            out.append(f"| {kind} | x{mult} | 0 | - | - | - |")
+            continue
+        fill = sum(e["zone"]["why"] != "nofill" for e in v) / len(v)
+        zm = sum(e["zone"]["net"] for e in v) / len(v)
+        pm = [e["paper"]["net"] for e in v if e.get("paper")]
+        out.append(f"| {kind} | x{mult} | {len(v)} | {pct(fill)} | {zm * 100:+.1f}% | "
+                   f"{(sum(pm) / len(pm) * 100):+.1f}% |" if pm else f"| {kind} | x{mult} | {len(v)} | {pct(fill)} | "
+                   f"{zm * 100:+.1f}% | - |")
+    return out + [""]
+
+
 def exhausted_section(log):
     ex = log.get("exhausted", [])
     res = [e for e in ex if e.get("resolved")]
@@ -184,7 +207,7 @@ def build(log, fade_state, meta, today):
     f_lines, k = forward_section(log, now_ms)
     s_lines, _ = fade_section(fade_state)
     a_lines, n_alerts = alert_section(meta)
-    md = [f"# Weekly forward review {today}", ""] + f_lines + [""] + exhausted_section(log) + s_lines + a_lines
+    md = [f"# Weekly forward review {today}", ""] + f_lines + [""] + exhausted_section(log) + zone_lines(log) + s_lines + a_lines
     b = k["base"]
     base = (f"worse {pct(b['worse'])} · squeeze {pct(b['squeeze'])} · hit {pct(b['hit'])}" if b["n"] else "ยังไม่มีผล")
     short = [f"📒 <b>Weekly forward review {today}</b>",

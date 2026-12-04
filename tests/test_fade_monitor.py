@@ -304,6 +304,20 @@ class TestRun(unittest.TestCase):
         rep = F.format_report([], [], set(), [], F.new_state(), "spot")
         self.assertIn("ยังไม่ผ่านตัวกรอง", rep)
 
+    def test_entry_guidance_only_for_tested_stalled_list(self):
+        x = {"sym": "RUNUSDT", "still_up": 1.2, "rise": 2.0, "from_peak": -0.3, "days_since_high": 9,
+             "weeks_up": 5, "qvol": 6e6, "close": 0.012345, "spot_share": 1.0, "spot_src": "bitget"}
+        rep = F.format_report([], [x], set(), [], F.new_state(), "bitget")
+        self.assertIn("กติกาที่ผ่าน backtest", rep)
+        self.assertIn("เข้า ~0.01235 · SL 0.01543 · TP 0.008641", rep)
+        self.assertNotIn("↳", F.format_report([], [x], set(), [], F.new_state(), "spot"))   # unfiltered: no rule
+        self.assertIn("ยังไม่มีจุดเข้า", rep)                                             # exhausted header
+
+    def test_price_format(self):
+        self.assertEqual(F._p(64250.7), "64251")
+        self.assertEqual(F._p(1.23456), "1.235")
+        self.assertEqual(F._p(0.00001234), "0.00001234")
+
     def test_bitget_mode_uses_binance_spot_ratio(self):
         daily = {"RUNUSDT": series(stalled_closes(), qv=5e6), "HEAVYUSDT": series(stalled_closes(), qv=5e6)}
         tick = {s: {"last": 10.0, "chg": 0, "qvol": 6e6} for s in daily}
