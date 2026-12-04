@@ -1,0 +1,50 @@
+Re-test of the live Bitget 3-check flash-alert score on BITGET data (PR #4 tested it on Binance data).
+
+For each deduplicated Breakdown/Radar alert of track1_rows.json the three checks are recomputed from
+the last CLOSED day before the alert, as the live BitgetScorer does:
+  spot share = Binance spot 7d quote volume / BITGET perp 7d quote volume
+  RS7        = Bitget 7d return minus Bitget BTC 7d return
+  funding    = mean of the last 3 funding rates (Binance funding_full; Bitget keeps only ~3 months)
+Outcome: share that fell 72h later (ret72 < 0, from the row), compared with any hour of the same pumps.
+
+Rules fixed before running (2026-12-04):
+  (a) live cut 2.54 (0.18 / 0.071, rescaled): PASS = 3/3 alerts fall >= 4 pp more often than any hour,
+      in IS and OOS, n >= 200 each. HOLD (already used) is descriptive only.
+  (b) cut measured on Bitget: the IS lower tercile of the Bitget spot share, then the same PASS rule.
+      If (b) passes and (a) fails, or (b) passes with a higher OOS excess, the live cut moves to (b).
+  (c) coins with no Binance spot market: they count as passing the spot check only if their fell72
+      share is >= that of spot-light alerts (share <= the chosen cut) in BOTH IS and OOS, n >= 100 each.
+Writes combine_track1_bitget_results.txt and track1_bitget_rows.json (git-ignored size class).
+
+alerts (dedup): 23612; on Bitget with data: 16582; with Binance spot: 8520; no Binance spot: 4873
+any-hour baseline fell72: IS 51.8% | OOS 55.9% | HOLD 57.8%
+
+-- (a) live cut: 3/3 with spot cut 2.540x
+    points=0: IS n= 2330 fell72 48.3% | OOS n= 1714 fell72 50.4% | HOLD n=  477 fell72 49.9%
+    points=1: IS n= 1423 fell72 51.4% | OOS n= 3858 fell72 53.8% | HOLD n= 1229 fell72 54.5%
+    points=2: IS n=  307 fell72 57.0% | OOS n= 2812 fell72 56.7% | HOLD n=  976 fell72 59.5%
+    points=3: IS n=  102 fell72 67.6% | OOS n=  953 fell72 66.7% | HOLD n=  340 fell72 69.4%
+    3/3 IS   n=  102 fell72 67.6% vs any hour 51.8% -> +15.8 pp [FAIL]
+    3/3 OOS  n=  953 fell72 66.7% vs any hour 55.9% -> +10.8 pp [ok]
+    3/3 HOLD n=  340 fell72 69.4% vs any hour 57.8% -> +11.6 pp [descriptive]
+    => FAIL
+
+-- (b) IS lower tercile of the Bitget share: 3/3 with spot cut 3.183x
+    points=0: IS n= 2269 fell72 47.7% | OOS n= 1623 fell72 50.5% | HOLD n=  477 fell72 49.9%
+    points=1: IS n= 1427 fell72 52.2% | OOS n= 3707 fell72 53.8% | HOLD n= 1165 fell72 54.8%
+    points=2: IS n=  351 fell72 57.0% | OOS n= 2990 fell72 56.2% | HOLD n= 1018 fell72 59.1%
+    points=3: IS n=  115 fell72 65.2% | OOS n= 1017 fell72 66.9% | HOLD n=  362 fell72 68.2%
+    3/3 IS   n=  115 fell72 65.2% vs any hour 51.8% -> +13.4 pp [FAIL]
+    3/3 OOS  n= 1017 fell72 66.9% vs any hour 55.9% -> +10.9 pp [ok]
+    3/3 HOLD n=  362 fell72 68.2% vs any hour 57.8% -> +10.4 pp [descriptive]
+    => FAIL
+
+Spot cut decision: keep 2.54
+
+-- (c) no Binance spot vs spot-light (share <= 2.540)
+    IS   no-spot n=   44 fell72 45.5% | spot-light n=  440 fell72 61.1% [FAIL]
+    OOS  no-spot n= 3250 fell72 53.0% | spot-light n= 3198 fell72 59.8% [FAIL]
+    HOLD no-spot n= 1557 fell72 52.9% | spot-light n= 1182 fell72 62.8% [descriptive]
+    => no-spot keeps failing the spot check
+
+RESULT cut=2.5400 nospot_pass=False pass_a=False pass_b=False

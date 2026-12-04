@@ -188,6 +188,15 @@ class TestBitgetScore(unittest.TestCase):
         self.assertEqual(S.bitget_perp_for("1MBABYDOGEUSDT", contracts), "1MBABYDOGEUSDT")
         self.assertEqual(S.bitget_perp_for("1000CHEEMSUSDT", contracts), "CHEEMSUSDT")
         self.assertIsNone(S.bitget_perp_for("NOPEUSDT", contracts))
+        # Bitget lists CHEEMS as 1MCHEEMSUSDT (seen live 2026-12-04)
+        self.assertEqual(S.bitget_perp_for("1000CHEEMSUSDT", {"1MCHEEMSUSDT"}), "1MCHEEMSUSDT")
+        self.assertEqual(S.bitget_perp_for("1MBABYDOGEUSDT", {"1000BABYDOGEUSDT"}), "1000BABYDOGEUSDT")
+
+    def test_stable_and_fiat_pairs(self):
+        for sym in ("FDUSDUSDT", "EURUSDT", "USDCUSDT", "PAXGUSDT", "TRYUSDT"):
+            self.assertTrue(S.is_stable_or_fiat(sym), sym)
+        for sym in ("BTCUSDT", "EURCUSDT_X", "DAIXUSDT", "USUALUSDT"):
+            self.assertFalse(S.is_stable_or_fiat(sym), sym)
 
     def test_scorer_end_to_end_with_stub_session(self):
         r = bg_raw(newest_fund_first=False)
@@ -208,6 +217,10 @@ class TestBitgetScore(unittest.TestCase):
         sc = S.BitgetScorer(session=Sess())
         self.assertEqual(sc.score("BONKUSDT"), (3, list(S.BITGET_LABELS), 3))
         self.assertIsNone(sc.score("NOPEUSDT"))
+        self.assertTrue(S.not_on_bitget(sc, "NOPEUSDT"))
+        self.assertFalse(S.not_on_bitget(sc, "BONKUSDT"))
+        self.assertFalse(S.not_on_bitget(None, "NOPEUSDT"))
+        self.assertIn("Bitget", S.badge(None, missing=True))
         bg = {s for host, s in seen if host == "api.bitget.com" and s}
         spot = {s for host, s in seen if host == "data-api.binance.vision"}
         self.assertEqual((bg, spot), ({"1000BONKUSDT", "BTCUSDT"}, {"BONKUSDT"}))

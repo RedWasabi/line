@@ -1,0 +1,32 @@
+Binance signals: 4242  by age source: {'onboard': 4242}
+Signals whose age is truncated (data starts >7d after listing): 1248 of 4242; coins: 73
+
+=== stalled / ex30: raw mean, age>=378 vs <378 (negative = old coins fall more)
+  IS   >=378   +3.6% (n  648)  <378  +11.9% (n  417)  gap   -8.3 pp
+  OOS  >=378   +3.5% (n 1070)  <378   +8.1% (n  781)  gap   -4.6 pp
+  HOLD >=378   +1.4% (n  226)  <378   +7.5% (n  102)  gap   -6.1 pp
+
+=== stalled / under30: raw mean, age>=378 vs <378 (negative = old coins fall more)
+  IS   >=378  -54.3% (n  648)  <378  -48.7% (n  417)  gap   -5.6 pp
+  OOS  >=378  -51.1% (n 1070)  <378  -55.3% (n  781)  gap   +4.2 pp
+  HOLD >=378  -59.3% (n  226)  <378  -63.7% (n  102)  gap   +4.4 pp
+
+=== stalled: OLS ex30 ~ old + log1p(pump60) + log(size), HC1 SE
+  IS   n=1065  old coef   -9.3 pp  t=-2.74
+  OOS  n=1851  old coef   -3.3 pp  t=-1.73
+  HOLD n= 328  old coef   -6.3 pp  t=-0.59
+
+=== exhausted / ex30: raw mean, age>=378 vs <378 (negative = old coins fall more)
+  IS   >=378   +2.6% (n  114)  <378  +13.0% (n  168)  gap  -10.4 pp
+  OOS  >=378   +3.8% (n  168)  <378   +1.3% (n  357)  gap   +2.5 pp
+  HOLD >=378  -15.5% (n   63)  <378   -3.2% (n   59)  gap  -12.3 pp
+
+=== exhausted / under30: raw mean, age>=378 vs <378 (negative = old coins fall more)
+  IS   >=378  -59.6% (n  114)  <378  -58.9% (n  168)  gap   -0.7 pp
+  OOS  >=378  -60.7% (n  168)  <378  -67.8% (n  357)  gap   +7.1 pp
+  HOLD >=378  -82.5% (n   63)  <378  -61.0% (n   59)  gap  -21.5 pp
+
+=== exhausted: OLS ex30 ~ old + log1p(pump60) + log(size), HC1 SE
+  IS   n= 247  old coef   -3.3 pp  t=-0.53
+  OOS  n= 438  old coef   +3.3 pp  t=+0.68
+  HOLD n= 118  old coef   -9.0 pp  t=-1.08
