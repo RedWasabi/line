@@ -6,6 +6,8 @@ import requests
 import html
 import re
 import logging
+import hashlib
+from calendar import timegm
 from groq import Groq
 from dotenv import load_dotenv
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
@@ -22,9 +24,17 @@ logger = logging.getLogger(__name__)
 load_dotenv()
 
 # Configuration - Constants
-LIMIT_PER_SOURCE = 5
+LIMIT_PER_SOURCE = 8      # entries read from each feed before filtering
+MAX_PER_SOURCE = 4        # entries kept from one source after ranking
 MAX_TOTAL_NEWS = 20
 MAX_SUMMARY_CHARS = 350
+# Only news published within this window is sent; older entries are stale for a daily brief.
+NEWS_MAX_AGE_HOURS = float(os.environ.get("NEWS_MAX_AGE_HOURS", "36"))
+# Cross-day dedup: headlines/links already cited in a sent report are skipped for this long.
+SEEN_RETENTION_DAYS = 14
+SEEN_STATE_FILE = os.environ.get("NEWS_SEEN_FILE", "").strip() or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "state", "news_seen.json"
+)
 # Primary LLM: Google Gemini Flash (better Thai, generous context). Override with GEMINI_MODEL.
 # See https://ai.google.dev/gemini-api/docs/models and /docs/deprecations
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
@@ -40,98 +50,268 @@ GROQ_MODEL = os.environ.get("GROQ_MODEL", "").strip() or DEFAULT_GROQ_MODEL
 # reasoning short with reasoning_effort=low (gpt-oss models only).
 GROQ_MAX_TOKENS = int(os.environ.get("GROQ_MAX_TOKENS", "4000"))
 GROQ_REASONING_EFFORT = os.environ.get("GROQ_REASONING_EFFORT", "low").strip()
-HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; CryptoIntelBot/2.16)"}
+HTTP_HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; CryptoIntelBot/2.18)"}
 DRY_RUN = os.environ.get("DRY_RUN", "0") == "1"
 DRY_RUN_OUT_FILE = os.environ.get("DRY_RUN_OUT_FILE", "")
 
-def fed_press_feed_url(year=None):
-    """Returns the Fed press-release RSS URL for the given (default: current UTC) year."""
-    if year is None:
-        year = time.gmtime().tm_year
-    return f"https://www.federalreserve.gov/newsevents/press/all/{year}all.xml"
-
-
-RSS_FEEDS = [
-    fed_press_feed_url(),
-    "https://www.bls.gov/feed/bls_latest.rss",                        
-    "https://www.coindesk.com/arc/outboundfeeds/rss/",                
-    "https://cointelegraph.com/rss",                                  
-    "https://insights.glassnode.com/rss",                            
-    "https://www.sec.gov/news/pressreleases.rss",                     
-    "https://search.cnbc.com/rs/search/combinedcms/view.xml?id=10000664",
-    "https://www.theblock.co/rss.xml",                                
-    "https://zerohedge.com/feed",                                     
-    "https://www.bis.org/speeches/index.rss"                         
+# kind decides which headlines a source may contribute:
+#   official  - central bank / statistics agency: always eligible
+#   crypto    - crypto-native newsroom: always eligible
+#   general   - markets newsroom: only crypto or macro headlines
+#   regulator - SEC posts mostly non-crypto actions: only crypto headlines
+NEWS_SOURCES = [
+    {"name": "Federal Reserve", "kind": "official", "url": "https://www.federalreserve.gov/feeds/press_all.xml"},
+    {"name": "Fed speeches", "kind": "official", "url": "https://www.federalreserve.gov/feeds/speeches.xml"},
+    {"name": "BLS", "kind": "official", "url": "https://www.bls.gov/feed/bls_latest.rss"},
+    {"name": "CoinDesk", "kind": "crypto", "url": "https://www.coindesk.com/arc/outboundfeeds/rss/?outputType=xml"},
+    {"name": "Cointelegraph", "kind": "crypto", "url": "https://cointelegraph.com/rss"},
+    {"name": "The Block", "kind": "crypto", "url": "https://www.theblock.co/rss.xml"},
+    {"name": "Decrypt", "kind": "crypto", "url": "https://decrypt.co/feed"},
+    {"name": "SEC", "kind": "regulator", "url": "https://www.sec.gov/news/pressreleases.rss"},
+    {"name": "CNBC", "kind": "general", "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664"},
+    {"name": "ZeroHedge", "kind": "general", "url": "https://cms.zerohedge.com/fullrss2.xml"},
+    {"name": "BIS", "kind": "general", "url": "https://www.bis.org/doclist/cbspeeches.rss"},
 ]
+RSS_FEEDS = [s["url"] for s in NEWS_SOURCES]
 
 # Load environment variables
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
-WHALE_ALERT_API_KEY = os.environ.get("WHALE_ALERT_API_KEY")
 
-def get_stablecoin_flow():
-    """Fetches 24h net flow of major stablecoins from DefiLlama (v2.16)."""
+# Free on-chain sources (no API key). ETH_RPC_URL may point at any Ethereum JSON-RPC node.
+ETH_RPC_URL = os.environ.get("ETH_RPC_URL", "").strip() or "https://ethereum-rpc.publicnode.com"
+ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+ZERO_ADDRESS_TOPIC = "0x" + "0" * 64
+STABLE_TOKEN_CONTRACTS = {  # both use 6 decimals
+    "USDT": "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+    "USDC": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+}
+WHALE_MIN_USD = 10_000_000
+ETH_WHALE_BLOCKS = 300     # ~1 hour at 12 s per block
+BTC_WHALE_MIN_BTC = 500
+BTC_WHALE_BLOCKS = 3       # ~30 minutes; each block is ~2-8 MB of JSON
+STABLECOIN_TOP_N = 5
+# A top-5 stablecoin moving more than this in a day is almost always a data glitch.
+STABLECOIN_MAX_DAILY_CHANGE = 0.05
+
+
+def _fmt_musd(value):
+    """Formats a USD amount as +$12.3M / -$4.5M."""
+    return f"{'+' if value >= 0 else '-'}${abs(value) / 1e6:,.1f}M"
+
+
+def _pegged_usd(asset, key):
+    value = (asset.get(key) or {}).get("peggedUSD")
+    return float(value) if isinstance(value, (int, float)) else 0.0
+
+
+def get_stablecoin_supply_change(top_n=STABLECOIN_TOP_N):
+    """24h and 7d supply change (mint minus burn) of the largest USD stablecoins, from DefiLlama.
+
+    This is NOT an exchange flow: it shows issuance and redemption only.
+    """
     url = "https://stablecoins.llama.fi/stablecoins"
     try:
-        logger.info("Fetching stablecoin flow from DefiLlama...")
-        response = requests.get(url, timeout=10)
-        if response.status_code == 200:
-            data = response.json()
-            pegged_assets = data.get("peggedAssets", [])
-            total_flow = 0
-            details = []
-            
-            # Track top 5 stables for context
-            for asset in pegged_assets[:5]:
-                name = asset.get("name")
-                circ = asset.get("circulating", {}).get("peggedUSD", 0)
-                prev = asset.get("circulatingPrevDay", {}).get("peggedUSD", 0)
-                flow = circ - prev
-                total_flow += flow
-                details.append(f"{name}: {'+' if flow >= 0 else ''}${flow/1e6:.1f}M")
-            
-            return {
-                "total_24h_flow_usd": total_flow,
-                "breakdown": ", ".join(details)
-            }
+        logger.info("Fetching stablecoin supply from DefiLlama...")
+        response = requests.get(url, timeout=15, headers=HTTP_HEADERS)
+        if response.status_code != 200:
+            logger.error(f"DefiLlama HTTP {response.status_code}")
+            return None
+        assets = [a for a in response.json().get("peggedAssets", []) if a.get("pegType") == "peggedUSD"]
+        assets.sort(key=lambda a: _pegged_usd(a, "circulating"), reverse=True)
+
+        total_24h = total_7d = 0.0
+        details, excluded = [], []
+        for asset in assets[:top_n]:
+            symbol = asset.get("symbol") or asset.get("name") or "?"
+            circ = _pegged_usd(asset, "circulating")
+            prev_day = _pegged_usd(asset, "circulatingPrevDay")
+            prev_week = _pegged_usd(asset, "circulatingPrevWeek")
+            if circ <= 0 or prev_day <= 0:
+                excluded.append(symbol)
+                continue
+            change = circ - prev_day
+            if abs(change) / prev_day > STABLECOIN_MAX_DAILY_CHANGE:
+                logger.warning(f"Stablecoin {symbol} changed {change / prev_day:+.1%} in 24h; treating as bad data.")
+                excluded.append(symbol)
+                continue
+            total_24h += change
+            if prev_week > 0:
+                total_7d += circ - prev_week
+            details.append(f"{symbol} {_fmt_musd(change)} ({change / prev_day:+.2%})")
+        if not details:
+            return None
+        return {
+            "total_24h_change_usd": total_24h,
+            "total_7d_change_usd": total_7d,
+            "breakdown": ", ".join(details),
+            "excluded": excluded,
+        }
     except Exception as e:
-        logger.error(f"Error fetching DefiLlama: {e}")
+        logger.error(f"Error fetching DefiLlama: {type(e).__name__}: {e}")
     return None
 
-def get_whale_movements(limit=5):
-    """Fetches large whale transactions from Whale Alert API (Free Tier, v2.16)."""
-    if not WHALE_ALERT_API_KEY:
-        logger.warning("WHALE_ALERT_API_KEY not set. Skipping whale data.")
-        return None
-        
-    # Free tier: last 1 hour, min $500k
-    start_time = int(time.time()) - 3600
-    url = "https://api.whale-alert.io/v1/transactions"
-    params = {"api_key": WHALE_ALERT_API_KEY, "min_value": 500000, "start": start_time}
 
+def _eth_rpc(method, params):
+    resp = requests.post(
+        ETH_RPC_URL,
+        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+        headers=HTTP_HEADERS,
+        timeout=30,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    if data.get("error"):
+        raise RuntimeError(f"RPC error {data['error'].get('code')}: {data['error'].get('message')}")
+    return data["result"]
+
+
+def get_large_stablecoin_transfers(min_usd=WHALE_MIN_USD, blocks=ETH_WHALE_BLOCKS):
+    """USDT/USDC transfers of at least min_usd on Ethereum in the last `blocks` blocks.
+
+    Uses a public JSON-RPC node (no key). Several hops inside one transaction (DEX routing)
+    are counted once, at the largest hop. Addresses are not labeled.
+    """
     try:
-        logger.info("Fetching whale movements from Whale Alert...")
-        response = requests.get(url, params=params, timeout=10)
-        if response.status_code == 200:
-            transactions = response.json().get("transactions", [])
-            moves = []
-            for tx in transactions[:limit]:
-                amount_usd = tx.get("amount_usd", 0)
-                blockchain = tx.get("blockchain", "N/A")
-                symbol = tx.get("symbol", "N/A").upper()
-                from_addr = tx.get("from", {}).get("owner_type", "unknown")
-                to_addr = tx.get("to", {}).get("owner_type", "unknown")
-                
-                # Format: $1.2M BTC (exchange -> wallet)
-                moves.append(f"${amount_usd/1e6:.1f}M {symbol} ({from_addr} -> {to_addr})")
-            return moves
-        logger.error(f"Whale Alert API Error: {response.status_code}")
+        logger.info("Fetching large USDT/USDC transfers from Ethereum RPC...")
+        tip = int(_eth_rpc("eth_blockNumber", []), 16)
+        per_tx = {}
+        for symbol, contract in STABLE_TOKEN_CONTRACTS.items():
+            logs = _eth_rpc("eth_getLogs", [{
+                "fromBlock": hex(tip - blocks + 1),
+                "toBlock": hex(tip),
+                "address": contract,
+                "topics": [ERC20_TRANSFER_TOPIC],
+            }])
+            for log in logs:
+                topics = log.get("topics") or []
+                raw = log.get("data") or "0x"
+                if len(topics) < 3 or raw == "0x":
+                    continue
+                usd = int(raw, 16) / 1e6
+                if usd < min_usd:
+                    continue
+                if topics[1] == ZERO_ADDRESS_TOPIC:
+                    kind = "mint"
+                elif topics[2] == ZERO_ADDRESS_TOPIC:
+                    kind = "burn"
+                else:
+                    kind = "transfer"
+                key = (log.get("transactionHash"), symbol)
+                if key not in per_tx or usd > per_tx[key]["usd"]:
+                    per_tx[key] = {"symbol": symbol, "usd": usd, "kind": kind}
+        moves = sorted(per_tx.values(), key=lambda m: m["usd"], reverse=True)
+        return {
+            "window_minutes": round(blocks * 12 / 60),
+            "count": len(moves),
+            "total_usd": sum(m["usd"] for m in moves),
+            "top": moves[:5],
+        }
     except Exception as e:
-        # Log only the exception type: request exceptions embed the full URL (incl. api_key)
-        logger.error(f"Error fetching Whale Alert: {type(e).__name__}")
+        # Type only: a custom ETH_RPC_URL can carry an API key inside the URL.
+        logger.error(f"Error fetching Ethereum transfers: {type(e).__name__}")
     return None
+
+
+def get_large_btc_transactions(min_btc=BTC_WHALE_MIN_BTC, blocks=BTC_WHALE_BLOCKS):
+    """Bitcoin transactions in the latest blocks whose largest output is at least min_btc.
+
+    Tip from mempool.space, full blocks from blockchain.info (both keyless). Unlabeled:
+    exchange wallet reshuffles look the same as whale moves.
+    """
+    try:
+        logger.info("Fetching large BTC transactions from recent blocks...")
+        tip = requests.get("https://mempool.space/api/blocks/tip/hash", timeout=15, headers=HTTP_HEADERS)
+        tip.raise_for_status()
+        block_hash = tip.text.strip()
+        found, scanned = [], 0
+        for _ in range(blocks):
+            resp = requests.get(f"https://blockchain.info/rawblock/{block_hash}", timeout=60, headers=HTTP_HEADERS)
+            resp.raise_for_status()
+            block = resp.json()
+            scanned += 1
+            for tx in (block.get("tx") or [])[1:]:  # skip coinbase
+                outputs = [o.get("value", 0) for o in tx.get("out") or []]
+                if outputs and max(outputs) / 1e8 >= min_btc:
+                    found.append({"btc": round(max(outputs) / 1e8, 2), "height": block.get("height")})
+            block_hash = block.get("prev_block")
+            if not block_hash:
+                break
+        found.sort(key=lambda m: m["btc"], reverse=True)
+        return {"blocks": scanned, "count": len(found), "top": found[:5]}
+    except Exception as e:
+        logger.error(f"Error fetching BTC blocks: {type(e).__name__}: {e}")
+    return None
+
+
+def get_okx_long_short_ratio(ccy="BTC"):
+    """Daily long/short ACCOUNT ratio on OKX (all traders, not only whales). Keyless."""
+    try:
+        logger.info("Fetching OKX long/short ratio...")
+        resp = requests.get(
+            "https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio",
+            params={"ccy": ccy, "period": "1D"},
+            timeout=15,
+            headers=HTTP_HEADERS,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        rows = data.get("data") or []
+        if data.get("code") != "0" or not rows:
+            logger.error(f"OKX ratio error: code={data.get('code')} msg={data.get('msg')}")
+            return None
+        return {
+            "ccy": ccy,
+            "ratio": float(rows[0][1]),
+            "prev": float(rows[1][1]) if len(rows) > 1 else None,
+        }
+    except Exception as e:
+        logger.error(f"Error fetching OKX ratio: {type(e).__name__}: {e}")
+    return None
+
+
+def format_quant_data(quant):
+    """Renders the market-data block of the prompt. Missing sources are left out entirely."""
+    quant = quant or {}
+    lines = []
+    supply = quant.get("stable_supply")
+    if supply:
+        lines.append(
+            "STABLECOIN SUPPLY CHANGE (mint minus burn, NOT exchange flows): "
+            f"24h {_fmt_musd(supply['total_24h_change_usd'])}, 7d {_fmt_musd(supply['total_7d_change_usd'])}. "
+            f"By coin (24h): {supply['breakdown']}"
+        )
+    eth = quant.get("eth_transfers")
+    if eth:
+        line = (
+            f"LARGE USDT/USDC TRANSFERS ON ETHEREUM (>= {_fmt_musd(WHALE_MIN_USD)[1:]}, last ~{eth['window_minutes']} min, "
+            f"unlabeled addresses): {eth['count']} transfers, total ${eth['total_usd'] / 1e6:,.1f}M"
+        )
+        if eth["top"]:
+            line += ". Largest: " + ", ".join(
+                f"${m['usd'] / 1e6:,.1f}M {m['symbol']}" + (f" ({m['kind']})" if m["kind"] != "transfer" else "")
+                for m in eth["top"]
+            )
+        lines.append(line)
+    btc = quant.get("btc_transfers")
+    if btc:
+        line = (
+            f"LARGE BTC TRANSACTIONS (single output >= {BTC_WHALE_MIN_BTC} BTC, last {btc['blocks']} blocks, "
+            f"unlabeled): {btc['count']}"
+        )
+        if btc["top"]:
+            line += ". Largest: " + ", ".join(f"{m['btc']:,.0f} BTC" for m in btc["top"])
+        lines.append(line)
+    okx = quant.get("okx_ratio")
+    if okx:
+        prev = f" (previous day {okx['prev']:.2f})" if okx.get("prev") is not None else ""
+        lines.append(
+            f"OKX {okx['ccy']} LONG/SHORT ACCOUNT RATIO (all traders, daily): {okx['ratio']:.2f}{prev}"
+        )
+    return "\n".join(lines) if lines else "(no market data available today)"
+
 
 def _clean_summary(raw_html, max_len=MAX_SUMMARY_CHARS):
     """Strips HTML tags and truncates RSS summaries to keep LLM token usage bounded."""
@@ -142,86 +322,252 @@ def _clean_summary(raw_html, max_len=MAX_SUMMARY_CHARS):
     return text
 
 
-PRIORITY_KEYWORDS = ["crypto", "bitcoin", "btc", "ethereum", "eth", "stablecoin", "etf", "sec", "fed", "inflation", "liquidity"]
-# Whole-word match (prefix allowed for "crypto*", "stablecoin*") so "eth" no longer hits "whether"
-# and "sec" no longer hits "second"/"security".
-_PRIORITY_RE = re.compile(
-    r"\b(?:crypto\w*|stablecoins?|bitcoin|btc|ethereum|eth|etfs?|sec|fed|inflation|liquidity)\b",
+# Whole-word matching, so "eth" does not hit "whether" and "sec" does not hit "second".
+_CRYPTO_RE = re.compile(
+    r"\b(?:crypto\w*|bitcoin|btc|ethereum|ether|eth|stablecoins?|solana|xrp|defi|blockchain|"
+    r"tokeni[sz]\w*|altcoins?|memecoins?|web3|on-?chain|binance|coinbase|tether|usdt|usdc|"
+    r"strategy inc|mstr|hyperliquid|digital assets?)\b",
+    re.IGNORECASE,
+)
+_MACRO_RE = re.compile(
+    r"\b(?:cpi|inflation|pce|fomc|fed|federal reserve|powell|warsh|interest rates?|"
+    r"rate (?:cut|hike|decision)s?|payrolls?|jobs report|unemployment|treasury yields?|"
+    r"tariffs?|recession|gdp|liquidity|balance sheet|quantitative (?:easing|tightening))\b",
+    re.IGNORECASE,
+)
+# Event types that moved crypto prices most in 2025-26 (see research report).
+_HIGH_IMPACT_RE = re.compile(
+    r"\b(?:cpi|inflation|fomc|rate (?:cut|hike|decision)s?|payrolls?|jobs report|tariffs?|"
+    r"hack(?:ed|s)?|exploit(?:ed|s)?|drain(?:ed)?|stolen|bankrupt\w*|insolven\w*|liquidat\w*|"
+    r"delist\w*|listings?|unlocks?|etfs?|outflows?|inflows?|lawsuit|sues|sued|charged|"
+    r"enforcement|approv\w*|ban(?:s|ned)?)\b",
     re.IGNORECASE,
 )
 
 
-def is_priority_title(title):
-    """Returns True if the headline contains a high-signal macro/crypto keyword as a whole word."""
-    return bool(_PRIORITY_RE.search(title or ""))
+def score_news_item(title, summary, kind, age_hours):
+    """Importance score for ranking; None when the item is off-topic for its source kind."""
+    text = f"{title} {summary}"
+    crypto = bool(_CRYPTO_RE.search(text))
+    macro = bool(_MACRO_RE.search(text))
+    if kind == "regulator" and not crypto:
+        return None
+    if kind == "general" and not (crypto or macro):
+        return None
+    score = 1 if kind in ("official", "crypto") else 0
+    if crypto:
+        score += 2
+    if macro:
+        score += 1
+    if (crypto or macro) and _HIGH_IMPACT_RE.search(title):
+        score += 3
+    if age_hours is not None and age_hours <= 12:
+        score += 1
+    return score
 
 
-def get_aggregated_news(urls, limit=LIMIT_PER_SOURCE):
-    """Scrapes news from multiple RSS URLs with timeout protection and priority tagging."""
-    all_news = []
+_TITLE_STOPWORDS = {
+    "the", "and", "for", "with", "from", "into", "after", "amid", "as", "its", "are", "was", "has",
+    "have", "will", "could", "can", "may", "says", "said", "new", "first", "time", "what", "why",
+    "how", "here", "this", "that", "over", "under", "since", "than", "more", "not", "but",
+}
 
-    for url in urls:
+
+def _title_tokens(title):
+    words = re.findall(r"[a-z0-9$]+", (title or "").lower().replace("’", "'").replace("'s", ""))
+    return {w for w in words if len(w) > 2 and w not in _TITLE_STOPWORDS}
+
+
+def _similar_titles(a_tokens, b_tokens, min_shared=3, threshold=0.5):
+    """Same story if the titles share >= min_shared content words covering half the shorter title."""
+    shared = len(a_tokens & b_tokens)
+    if shared < min_shared:
+        return False
+    return shared / min(len(a_tokens), len(b_tokens)) >= threshold
+
+
+def _seen_keys(title, link):
+    keys = ["t:" + hashlib.sha1(" ".join(sorted(_title_tokens(title))).encode()).hexdigest()[:16]]
+    if link:
+        keys.append("u:" + hashlib.sha1(link.strip().encode()).hexdigest()[:16])
+    return keys
+
+
+def is_seen(seen, title, link):
+    return any(k in (seen or {}) for k in _seen_keys(title, link))
+
+
+def load_seen(path=None, now=None):
+    """Loads {key: unix_time} of items cited in earlier reports, dropping expired keys."""
+    path = path or SEEN_STATE_FILE
+    now = time.time() if now is None else now
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return {}
+    except Exception as e:
+        logger.warning(f"Could not read seen-news state {path}: {type(e).__name__}")
+        return {}
+    cutoff = now - SEEN_RETENTION_DAYS * 86400
+    return {k: v for k, v in data.items() if isinstance(v, (int, float)) and v >= cutoff}
+
+
+def mark_seen(seen, items, now=None):
+    now = time.time() if now is None else now
+    for item in items:
+        for key in _seen_keys(item.get("title"), item.get("link")):
+            seen[key] = now
+    return seen
+
+
+def save_seen(seen, path=None):
+    path = path or SEEN_STATE_FILE
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(seen, f)
+    os.replace(tmp, path)
+
+
+def _entry_timestamp(entry):
+    for key in ("published_parsed", "updated_parsed"):
+        parsed = entry.get(key)
+        if parsed:
+            return timegm(parsed)
+    return None
+
+
+def _make_item(title, summary, link, source, kind, ts, now):
+    age = max(0.0, (now - ts) / 3600) if ts else None
+    score = score_news_item(title, summary, kind, age)
+    if score is None:
+        return None
+    return {"title": title, "summary": summary, "link": link, "source": source,
+            "kind": kind, "ts": ts, "age_hours": age, "score": score}
+
+
+def collect_rss_news(sources, limit=LIMIT_PER_SOURCE, now=None, seen=None):
+    """Fetches feeds and returns fresh, on-topic, not-yet-reported candidates (unranked)."""
+    now = time.time() if now is None else now
+    candidates = []
+    for src in sources:
+        name, url = src["name"], src["url"]
         try:
-            logger.info(f"Fetching news from {url}...")
+            logger.info(f"Fetching news from {name}...")
             resp = requests.get(url, timeout=15, headers=HTTP_HEADERS)
             if resp.status_code != 200:
-                logger.warning(f"RSS HTTP {resp.status_code} for {url}")
+                logger.warning(f"RSS HTTP {resp.status_code} for {name} ({url})")
                 continue
             feed = feedparser.parse(resp.content)
             if not feed.entries:
+                logger.warning(f"RSS feed {name} returned 0 entries ({url})")
                 continue
+            stale = repeat = 0
             for entry in feed.entries[:limit]:
-                title = entry.get("title", "").strip()
-                summary = _clean_summary(entry.get("summary", ""))
-
-                # Check for high-signal keywords to boost analytical depth
-                is_priority = is_priority_title(title)
-                priority_tag = "[🔥 HIGH PRIORITY]" if is_priority else ""
-
-                if title and not any(n['raw_title'] == title for n in all_news):
-                    all_news.append({
-                        "raw_title": title,
-                        "title": f"{priority_tag} {title}".strip(),
-                        "summary": summary,
-                        "source": url,
-                        "is_priority": is_priority
-                    })
+                title = html.unescape(entry.get("title", "")).strip()
+                if not title:
+                    continue
+                ts = _entry_timestamp(entry)
+                if ts and (now - ts) / 3600 > NEWS_MAX_AGE_HOURS:
+                    stale += 1
+                    continue
+                link = (entry.get("link") or "").strip()
+                if is_seen(seen, title, link):
+                    repeat += 1
+                    continue
+                item = _make_item(title, _clean_summary(entry.get("summary", "")), link,
+                                  name, src["kind"], ts, now)
+                if item:
+                    candidates.append(item)
+            if stale or repeat:
+                logger.info(f"{name}: skipped {stale} stale and {repeat} already-reported entries")
         except Exception as e:
-            logger.error(f"Error fetching RSS feed {url}: {e}")
+            logger.error(f"Error fetching RSS feed {name}: {type(e).__name__}: {e}")
+    return candidates
 
-    # Sort priority news to the top so LLM sees them first
-    all_news.sort(key=lambda x: x['is_priority'], reverse=True)
-    return all_news
 
-def get_hn_crypto_news(limit=LIMIT_PER_SOURCE):
-    """Fetches high-signal crypto/tech news from Hacker News via Algolia API (v2.13)."""
-    all_news = []
-    # Broad but relevant crypto/blockchain keywords
-    query = "crypto OR bitcoin OR ethereum OR blockchain OR stablecoin OR web3"
-    # Filter for stories with at least 5 points to ensure some level of community interest/impact
-    url = f"https://hn.algolia.com/api/v1/search_by_date?query={query}&tags=story&numericFilters=points>=5&hitsPerPage={limit}"
-    
-    try:
-        logger.info("Fetching news from Hacker News...")
-        response = requests.get(url, timeout=10)
-        if response.status_code == 200:
-            hits = response.json().get("hits", [])
-            for hit in hits:
-                title = hit.get("title", "")
-                link = hit.get("url") or f"https://news.ycombinator.com/item?id={hit['objectID']}"
-                # Points and Comments serve as an 'Impact' proxy for tech community interest
-                points = hit.get("points", 0)
-                num_comments = hit.get("num_comments", 0)
-                summary = f"Tech Signal: {points} points, {num_comments} comments. URL: {link}"
-                
-                if not any(n['title'] == title for n in all_news):
-                    all_news.append({"title": title, "summary": summary, "source": "Hacker News"})
+def rank_news(items, max_total=MAX_TOTAL_NEWS, max_per_source=MAX_PER_SOURCE):
+    """Merges the same story across sources, ranks by importance then recency, caps per source.
+
+    A story carried by several outlets gets +1 per extra source. Returned items get an `id` (1..n).
+    """
+    ordered = sorted(items, key=lambda x: (x["score"], x["ts"] or 0), reverse=True)
+    clusters = []
+    for item in ordered:
+        tokens = _title_tokens(item["title"])
+        for cluster in clusters:
+            if _similar_titles(tokens, cluster["_tokens"]):
+                if item["source"] not in cluster["sources"]:
+                    cluster["sources"].append(item["source"])
+                    cluster["score"] += 1
+                break
         else:
-            logger.error(f"Hacker News API Error: {response.status_code}")
-    except Exception as e:
-        logger.error(f"Error fetching Hacker News: {e}")
-    
-    return all_news
+            clusters.append(dict(item, _tokens=tokens, sources=[item["source"]]))
+
+    clusters.sort(key=lambda x: (x["score"], x["ts"] or 0), reverse=True)
+    ranked, per_source = [], {}
+    for cluster in clusters:
+        if per_source.get(cluster["source"], 0) >= max_per_source:
+            continue
+        per_source[cluster["source"]] = per_source.get(cluster["source"], 0) + 1
+        cluster.pop("_tokens", None)
+        ranked.append(cluster)
+        if len(ranked) >= max_total:
+            break
+    for i, item in enumerate(ranked, 1):
+        item["id"] = i
+    return ranked
+
+
+def get_aggregated_news(sources, limit=LIMIT_PER_SOURCE, now=None, seen=None):
+    """Fetch + rank RSS news (see collect_rss_news and rank_news)."""
+    return rank_news(collect_rss_news(sources, limit=limit, now=now, seen=seen))
+
+
+HN_QUERY_TERMS = ["bitcoin", "ethereum", "crypto", "stablecoin"]
+
+
+def get_hn_crypto_news(limit=LIMIT_PER_SOURCE, now=None, seen=None, min_points=20):
+    """Popular recent Hacker News stories about crypto (candidates, unranked).
+
+    Algolia has no OR operator in `query` (the old OR query always returned 0 hits),
+    so each term is searched separately.
+    """
+    now = time.time() if now is None else now
+    since = int(now - NEWS_MAX_AGE_HOURS * 3600)
+    found = {}
+    for term in HN_QUERY_TERMS:
+        try:
+            resp = requests.get(
+                "https://hn.algolia.com/api/v1/search",
+                params={
+                    "query": term,
+                    "tags": "story",
+                    "numericFilters": f"points>={min_points},created_at_i>{since}",
+                    "hitsPerPage": limit,
+                },
+                timeout=10,
+                headers=HTTP_HEADERS,
+            )
+            if resp.status_code != 200:
+                logger.error(f"Hacker News API HTTP {resp.status_code} for '{term}'")
+                continue
+            for hit in resp.json().get("hits", []):
+                title = (hit.get("title") or "").strip()
+                if not title or hit.get("objectID") in found:
+                    continue
+                link = hit.get("url") or f"https://news.ycombinator.com/item?id={hit['objectID']}"
+                if is_seen(seen, title, link):
+                    continue
+                summary = f"Hacker News discussion: {hit.get('points', 0)} points, {hit.get('num_comments', 0)} comments."
+                item = _make_item(title, summary, link, "Hacker News", "general", hit.get("created_at_i"), now)
+                if item:
+                    found[hit["objectID"]] = item
+        except Exception as e:
+            logger.error(f"Error fetching Hacker News '{term}': {type(e).__name__}: {e}")
+    return list(found.values())
+
 
 def _log_retry_error(retry_state):
     exc = retry_state.outcome.exception() if retry_state.outcome else None
@@ -231,80 +577,90 @@ def _log_retry_error(retry_state):
     )
 
 
+def format_news_items(news_items):
+    """Numbered news block for the prompt. Links stay out (the bot appends them itself)."""
+    blocks = []
+    for item in news_items:
+        when = (
+            time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(item["ts"])) + f" ({item['age_hours']:.0f}h ago)"
+            if item.get("ts") else "date unknown"
+        )
+        sources = ", ".join(item.get("sources") or [item["source"]])
+        priority = " | priority HIGH" if item.get("score", 0) >= 6 else ""
+        blocks.append(
+            f"[{item['id']}] {sources} | {when}{priority}\n"
+            f"Title: {item['title']}\n"
+            f"Summary: {item['summary'] or '(no summary in feed)'}"
+        )
+    return "\n\n".join(blocks)
+
+
+def build_prompt(news_items, quant_data=None):
+    return (
+        "Write today's crypto market brief in THAI from the NEWS ITEMS and MARKET DATA below.\n\n"
+        "### ACCURACY RULES (STRICT)\n"
+        "- Use only facts and numbers that appear in the items or data below. Never invent prices, "
+        "amounts, dates, names or quotes. If a summary is missing, report only what the title says.\n"
+        "- End every news headline with its item number in square brackets, e.g. [3]. Never cite a "
+        "number that is not listed below.\n"
+        "- Choose the 6-10 items that matter most for crypto prices. Prefer items marked priority HIGH "
+        "and items carried by several sources. Leave the rest out.\n"
+        "- Items older than 24h may already be priced in; say so if you use one.\n"
+        "- Stablecoin supply change is mint minus burn. It is NOT exchange inflow/outflow and does not "
+        "show who is buying or selling.\n"
+        "- Large on-chain transfers are unlabeled: never claim they moved to or from an exchange, or who "
+        "sent them.\n"
+        "- Market data describes the present; never present it as a price prediction.\n"
+        "- If a data line is missing, do not write about it. Leave out any category with no items.\n\n"
+        "### REPORT STRUCTURE\n"
+        "1. 📊 <b>สรุปภาวะตลาด</b>: one paragraph, at most 5 sentences, on today's main drivers.\n"
+        "2. Categories in this order, only if they have content: <b>[📌 Macro & Fed]</b>, "
+        "<b>[⚠️ Hacks & Risks]</b>, <b>[⚖️ Regulation]</b>, <b>[🏢 Institutional & ETF]</b>, "
+        "<b>[🐋 On-Chain Data]</b>, <b>[🛠 Tech & Ecosystem]</b>.\n"
+        "   Format each news item as:\n"
+        "     📰 <b>[Thai headline] [n]</b>\n"
+        "     <blockquote>[2-3 Thai sentences: what happened and why it matters for crypto]</blockquote>\n"
+        "     <b>นัยต่อตลาด:</b> [Bullish/Bearish/Neutral] - one-line reason. Use Neutral when the effect is unclear.\n"
+        "   [🐋 On-Chain Data] summarizes the MARKET DATA lines in 2-4 bullet lines (no item number).\n"
+        "   Separate items with a blank line.\n\n"
+        "### FORMATTING\n"
+        "- Use <code> only for prices, amounts and tickers. No <br>, <p>, <div>, <a> or Markdown.\n"
+        "- Do not add a source list or a disclaimer; the bot appends both.\n\n"
+        "--- MARKET DATA ---\n"
+        f"{format_quant_data(quant_data)}\n\n"
+        "--- NEWS ITEMS ---\n"
+        f"{format_news_items(news_items)}\n"
+    )
+
+
 def summarize_market_news(news_items, quant_data=None):
     """Summarizes market-moving news (Gemini first, Groq as fallback) as Telegram HTML."""
     if not (GEMINI_API_KEY or GROQ_API_KEY):
         if DRY_RUN:
             logger.warning("[DRY_RUN] No GEMINI_API_KEY/GROQ_API_KEY set. Building deterministic dry-run preview.")
-            flow = (quant_data or {}).get("stable_flow")
-            flow_str = (
-                f"{'+' if flow['total_24h_flow_usd'] >= 0 else ''}${flow['total_24h_flow_usd']/1e6:.1f}M"
-                if flow else "N/A"
-            )
             lines = [
                 "📊 <b>สรุปภาวะตลาด (DRY_RUN Preview)</b>",
-                f"<blockquote>Stablecoin 24h Net Flow: <code>{flow_str}</code> • Retrieved <code>{len(news_items)}</code> news items.</blockquote>",
+                f"<blockquote>{html.escape(format_quant_data(quant_data))}</blockquote>",
                 "",
-                "<b>[📌 Macro & Tech Highlights]</b>",
+                "<b>[📌 Top-ranked items]</b>",
             ]
             for item in news_items[:5]:
                 lines.append(
-                    f"📰 <b>{item['title']}</b>\n"
-                    f"<blockquote>{item['summary'] or 'No summary provided.'}</blockquote>\n"
-                    f"<b>Impact:</b> Neutral (Dry-Run Validation)"
+                    f"📰 <b>{html.escape(item['title'])} [{item['id']}]</b>\n"
+                    f"<blockquote>{html.escape(item['summary'] or 'No summary provided.')}</blockquote>\n"
+                    f"<b>นัยต่อตลาด:</b> Neutral (Dry-Run Validation)"
                 )
             return "\n\n".join(lines)
         logger.error("Error: neither GEMINI_API_KEY nor GROQ_API_KEY is set.")
         return None
-    
-    prompt = (
-        "You are an Elite Macro-Crypto Market Strategist. Analyze the following news items and produce a deep-insight report in THAI. "
-        "Your goal is to connect news events to 'Liquidity & Money Flow' and interest rate expectations. "
-        "### CORE MISSION: QUANTITATIVE CORRELATION\n"
-        "- Use the provided ON-CHAIN QUANT DATA to validate headlines.\n"
-        "- If news is Bullish but Stablecoin Flow is Negative, highlight this 'Strategic Paradox'.\n"
-        "- Explain how 1st-order events (e.g., Fed Rates) lead to 2nd-order Crypto effects (e.g., Stablecoin minting, Whale behavior).\n\n"
-        "### REPORT STRUCTURE (MANDATORY):\n"
-        "1. 📊 <b>สรุปภาวะตลาด (Executive Summary):</b>\n"
-        "   - One powerful paragraph synthesizing the overall market mood. You MUST correlate macro trends with the provided QUANT DATA.\n\n"
-        "2. <b>[Category Name]</b>\n"
-        "   - Use these categories: [📌 Macro & Fed], [🐋 On-Chain & Whales], [🏢 Institutional Activity], [⚖️ Regulation & Tech].\n"
-        "   - Integrate Quant Data directly into the [🐋 On-Chain & Whales] section.\n"
-        "   - Format each news item as:\n"
-        "     📰 <b>[Headline]</b>\n"
-        "     <blockquote>[Deep analytical summary in Thai focusing on Macro-to-Crypto liquidity correlation]</blockquote>\n"
-        "     <b>Impact:</b> [Bullish/Bearish/Neutral] + brief 2nd-order rationale.\n"
-        "   - Separate individual news items with a blank line.\n\n"
-        "### FORMATTING RULES (STRICT):\n"
-        "- Use <b>...</b> for bold headers and important entities.\n"
-        "- Use <code>...</code> tags ONLY for price values or short tickers.\n"
-        "- Use <blockquote>...</blockquote> for the analytical summary text.\n"
-        "- Use ONLY Telegram-compatible HTML tags: <b>, <i>, <code>, <blockquote>.\n"
-        "- NEVER use <br>, <p>, or <div> tags.\n"
-        "--- ON-CHAIN QUANT DATA ---\n"
-    )
-    
-    if quant_data:
-        if quant_data.get("stable_flow"):
-            flow = quant_data["stable_flow"]
-            prompt += f"STABLECOIN NET FLOW (24H): {'+' if flow['total_24h_flow_usd'] >= 0 else ''}${flow['total_24h_flow_usd']/1e6:.1f}M USD\n"
-            prompt += f"Breakdown: {flow['breakdown']}\n"
-        
-        if quant_data.get("whale_moves"):
-            prompt += "WHALE TRANSACTIONS (1H): " + ", ".join(quant_data["whale_moves"]) + "\n"
-    
-    prompt += "\n--- NEWS DATA ---\n"
-    
-    for item in news_items:
-        prompt += f"Source: {item['source']}\nTitle: {item['title']}\nSummary: {item['summary']}\n\n"
-        
+
     system = (
-        "You are a senior macro-financial analyst providing high-signal intelligence for Telegram. "
-        "CRITICAL: Use ONLY <b>, <i>, <code>, <blockquote>. Strip all attributes. Escape all special "
-        "characters like <, >, & except for these tags. NOTE: Hacker News data represents technological "
-        "sentiment and institutional tech shifts."
+        "You are a senior macro-crypto analyst writing a daily Telegram brief in Thai. "
+        "Accuracy beats drama: report only what the provided data says. "
+        "Use ONLY the tags <b>, <i>, <code>, <blockquote>, with no attributes. "
+        "Escape <, > and & everywhere else."
     )
-    return _summarize_with_fallback(system, prompt)
+    return _summarize_with_fallback(system, build_prompt(news_items, quant_data))
 
 
 def _llm_providers():
@@ -492,9 +848,45 @@ def split_message(text, max_length=4000):
             
     return parts
 
-def send_telegram_message(text):
-    """Sends the summarized text to Telegram with support for pagination (v2.17)."""
+DISCLAIMER = (
+    "<i>⚠️ สรุปอัตโนมัติด้วย AI จากแหล่งข่าวข้างต้น เพื่อประกอบการศึกษาเท่านั้น "
+    "ไม่ใช่คำแนะนำการลงทุน ตรวจสอบข่าวต้นทางก่อนตัดสินใจทุกครั้ง</i>"
+)
+
+
+def cited_items(summary_text, news_items):
+    """Items whose [n] number appears in the LLM output, in item order."""
+    cited = {int(n) for n in re.findall(r"\[(\d{1,3})\]", summary_text or "")}
+    return [item for item in news_items if item.get("id") in cited]
+
+
+def build_sources_footer(summary_text, news_items):
+    """Source links for every cited item (built by code, so links cannot be hallucinated) + disclaimer."""
+    lines = []
+    for item in cited_items(summary_text, news_items):
+        link = item.get("link") or ""
+        title = item["title"] if len(item["title"]) <= 70 else item["title"][:67].rstrip() + "..."
+        label = f"{html.escape(item['source'])}: {html.escape(title)}"
+        if link.startswith(("https://", "http://")):
+            lines.append(f'[{item["id"]}] <a href="{html.escape(link, quote=True)}">{label}</a>')
+        else:
+            lines.append(f"[{item['id']}] {label}")
+    footer = ""
+    if lines:
+        footer = "<b>📎 แหล่งข่าว</b>\n" + "\n".join(lines) + "\n\n"
+    return footer + DISCLAIMER
+
+
+def send_telegram_message(text, footer=""):
+    """Sends the summarized text (+ code-built footer) to Telegram with pagination.
+
+    Returns True only if every part was delivered.
+    """
     clean_text = bulletproof_sanitizer(text)
+    if footer:
+        # The footer is built by code from escaped values; it must not go through the
+        # sanitizer, which strips <a> links.
+        clean_text = f"{clean_text}\n\n{footer}"
     parts = split_message(clean_text)
     total_parts = len(parts)
 
@@ -528,7 +920,8 @@ def send_telegram_message(text):
         payload = {
             "chat_id": TELEGRAM_CHAT_ID,
             "text": part + page_indicator,
-            "parse_mode": "HTML"
+            "parse_mode": "HTML",
+            "link_preview_options": {"is_disabled": True},
         }
 
         try:
@@ -539,51 +932,56 @@ def send_telegram_message(text):
                 logger.error(f"Telegram API Error (Part {i+1}): {response.status_code} {response.text}")
                 success = False
         except Exception as e:
-            logger.error(f"Error sending Telegram message part {i+1}: {e}")
+            # Type only: the request URL contains the bot token.
+            logger.error(f"Error sending Telegram message part {i+1}: {type(e).__name__}")
             success = False
-        
+
         if i < total_parts - 1:
-            time.sleep(1) 
-            
+            time.sleep(1)
+
     return success
 
 def main():
-    logger.info("Starting Crypto Intelligence Bot (v2.17 - Year-Aware Fed Feed & Safe Logging)...")
-    
-    # 1. Fetch RSS feeds
-    news_items = get_aggregated_news(RSS_FEEDS, limit=LIMIT_PER_SOURCE)
-    
-    # 2. Fetch Hacker News (Silicon Valley Tech Perspective)
-    hn_news = get_hn_crypto_news(limit=LIMIT_PER_SOURCE)
-    if hn_news:
-        news_items.extend(hn_news)
-        
-    # 3. Fetch Quantitative Data (v2.16)
+    logger.info("Starting Crypto Intelligence Bot (v2.18 - fresh, ranked, cited news + free on-chain data)...")
+    now = time.time()
+    seen = load_seen(now=now)
+
+    # 1. News: RSS + Hacker News, only fresh, on-topic and not reported before
+    candidates = collect_rss_news(NEWS_SOURCES, now=now, seen=seen)
+    candidates += get_hn_crypto_news(now=now, seen=seen)
+    news_items = rank_news(candidates)
+    logger.info(f"{len(candidates)} candidate items -> {len(news_items)} after merge/rank.")
+
+    # 2. Market data (all keyless; any source may be missing)
     quant_data = {
-        "stable_flow": get_stablecoin_flow(),
-        "whale_moves": get_whale_movements()
+        "stable_supply": get_stablecoin_supply_change(),
+        "eth_transfers": get_large_stablecoin_transfers(),
+        "btc_transfers": get_large_btc_transactions(),
+        "okx_ratio": get_okx_long_short_ratio(),
     }
-        
+
     if not news_items:
-        logger.warning("No news items retrieved. Exiting.")
+        logger.warning("No fresh news items retrieved. Exiting.")
         return
-    
-    if len(news_items) > MAX_TOTAL_NEWS:
-        logger.info(f"Clipping news items from {len(news_items)} to {MAX_TOTAL_NEWS}")
-        news_items = news_items[:MAX_TOTAL_NEWS]
-        
-    logger.info(f"Analyzing {len(news_items)} news items with quant data...")
+
+    logger.info(f"Analyzing {len(news_items)} news items with market data...")
     summary_text = summarize_market_news(news_items, quant_data=quant_data)
-    
+
     if not summary_text:
         logger.error("Failed to generate report. Exiting.")
         return
 
+    used = cited_items(summary_text, news_items)
+    logger.info(f"Report cites {len(used)} of {len(news_items)} items.")
+
     logger.info("Processing and sending report to Telegram...")
-    send_telegram_message(summary_text)
-    
+    sent = send_telegram_message(summary_text, footer=build_sources_footer(summary_text, news_items))
+
+    if sent and not DRY_RUN:
+        save_seen(mark_seen(seen, used, now))
+        logger.info(f"Remembered {len(used)} reported items for cross-day dedup.")
+
     logger.info("Process completed successfully.")
 
 if __name__ == "__main__":
     main()
-
