@@ -40,7 +40,13 @@ SEEN_STATE_FILE = os.environ.get("NEWS_SEEN_FILE", "").strip() or os.path.join(
 # See https://ai.google.dev/gemini-api/docs/models and /docs/deprecations
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL
-GEMINI_MAX_OUTPUT_TOKENS = int(os.environ.get("GEMINI_MAX_OUTPUT_TOKENS", "8192"))
+# Thinking tokens count toward this cap. On 2026-12-05 a run spent 7,574 of 8,192 on thinking
+# and the reply was cut off (finishReason=MAX_TOKENS). gemini-3.8-flash allows up to 64k.
+GEMINI_MAX_OUTPUT_TOKENS = int(os.environ.get("GEMINI_MAX_OUTPUT_TOKENS", "").strip() or "24576")
+# low / medium / high on gemini-3.8-flash (default there: medium). A news summary needs little
+# reasoning; "low" keeps thinking short and leaves the budget for the Thai report.
+# Empty -> low; "default" -> send no thinkingConfig (model default).
+GEMINI_THINKING_LEVEL = os.environ.get("GEMINI_THINKING_LEVEL", "").strip().lower() or "low"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 # Fallback LLM: Groq. Groq retires models regularly (llama-3.3-70b-versatile was shut down 2026-08-16).
 # Override with the GROQ_MODEL env var / repo variable; see https://console.groq.com/docs/deprecations
@@ -700,7 +706,26 @@ _provider_retry = retry(
 )
 
 
-@_provider_retry
+# Gemini 503 ("model overloaded") spells usually pass within a minute, so the primary
+# provider gets more and longer retries than the fallback.
+_gemini_retry = retry(
+    stop=stop_after_attempt(5),
+    wait=wait_exponential(multiplier=2, min=5, max=60),
+    retry=retry_if_exception_type(Exception),
+    before_sleep=_log_retry_error,
+    reraise=True,
+)
+
+
+def _gemini_generation_config():
+    # temperature is deprecated for Gemini 3.x and left out.
+    config = {"maxOutputTokens": GEMINI_MAX_OUTPUT_TOKENS}
+    if GEMINI_THINKING_LEVEL != "default":
+        config["thinkingConfig"] = {"thinkingLevel": GEMINI_THINKING_LEVEL}
+    return config
+
+
+@_gemini_retry
 def _summarize_with_gemini(system, prompt):
     resp = requests.post(
         GEMINI_URL.format(model=GEMINI_MODEL),
@@ -708,7 +733,7 @@ def _summarize_with_gemini(system, prompt):
         json={
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.4, "maxOutputTokens": GEMINI_MAX_OUTPUT_TOKENS},
+            "generationConfig": _gemini_generation_config(),
         },
         timeout=120,
     )
