@@ -1,0 +1,8 @@
+# Pinned dependencies for the news bot (bot.py, .github/workflows/schedule.yml).
+# Versions verified with the test suite and a live DRY_RUN. Bump deliberately.
+# requirements.txt stays unpinned for the other bots.
+feedparser==6.0.14
+groq==1.7.0
+python-dotenv==1.2.4
+requests==2.34.2
+tenacity==9.2.1

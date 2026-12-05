@@ -8,9 +8,15 @@ on:
 env:
   ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: true
 
+# A late or manual trigger waits for the running report instead of sending a second one at once.
+concurrency:
+  group: daily-crypto-news
+  cancel-in-progress: false
+
 jobs:
   run-analyst:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
@@ -24,7 +30,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install -r requirements-news.txt
 
       # Cross-day dedup: bot.py remembers which headlines it already reported in
       # state/news_seen.json. Caches are immutable, so each run saves a new key and
@@ -37,6 +43,8 @@ jobs:
           restore-keys: news-seen-
 
       - name: Run Market Analyst
+        # Step-level limit so a hang fails this step and the alert step below still runs.
+        timeout-minutes: 12
         env:
           # Primary LLM. Empty secret -> skipped, Groq is used alone.
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -48,6 +56,8 @@ jobs:
           GROQ_MODEL: ${{ vars.GROQ_MODEL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # Optional dead-man's switch (e.g. healthchecks.io check URL), pinged after a delivered report.
+          HEARTBEAT_URL: ${{ secrets.NEWS_HEARTBEAT_URL }}
         run: python bot.py
 
       - name: Save reported-news state
@@ -56,3 +66,17 @@ jobs:
         with:
           path: state/news_seen.json
           key: news-seen-${{ github.run_id }}
+
+      # bot.py alerts the chat itself and sets NEWS_ALERT_SENT. This covers what it cannot:
+      # a failed install, a timeout, or a crash before the alert.
+      - name: Alert Telegram on failure
+        if: failure() && env.NEWS_ALERT_SENT != '1'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          curl -sS -o /dev/null -w "Telegram HTTP %{http_code}\n" --max-time 15 \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=⚠️ บอทข่าวคริปโตวันนี้ล้มเหลวก่อนส่งรายงาน (ติดตั้ง/timeout/crash) ดู log: ${RUN_URL}"
