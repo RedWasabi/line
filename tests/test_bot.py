@@ -305,9 +305,155 @@ class TestNewsBot(unittest.TestCase):
              patch.object(bot, "get_okx_long_short_ratio", return_value=None), \
              patch.object(bot, "summarize_market_news", return_value="ข่าว [1]"), \
              patch.object(bot, "send_telegram_message", return_value=False), \
+             patch.object(bot, "send_failure_alert") as alert, \
+             patch.object(bot, "ping_heartbeat") as beat, \
              patch.object(bot, "save_seen") as save:
-            bot.main()
+            with self.assertRaises(SystemExit) as cm:
+                bot.main()
+        self.assertEqual(cm.exception.code, 1)  # the Actions run goes red
         save.assert_not_called()  # failed send: nothing is marked as reported
+        alert.assert_called_once()
+        beat.assert_not_called()
+
+    # --- reliability: alerts, exit codes, plain-text fallback, heartbeat ---
+
+    def _main_patches(self, **overrides):
+        values = dict(
+            load_seen={}, collect_rss_news=[], get_hn_crypto_news=[], rank_news=self._items(),
+            get_stablecoin_supply_change=None, get_large_stablecoin_transfers=None,
+            get_large_btc_transactions=None, get_okx_long_short_ratio=None,
+            summarize_market_news="ข่าว [1]", send_telegram_message=True,
+        )
+        values.update(overrides)
+        stack = [patch.object(bot, "DRY_RUN", False), patch.object(bot, "save_seen")]
+        for name, value in values.items():
+            if isinstance(value, Exception):
+                stack.append(patch.object(bot, name, side_effect=value))
+            else:
+                stack.append(patch.object(bot, name, return_value=value))
+        return stack
+
+    def _run_main(self, **overrides):
+        from contextlib import ExitStack
+        with ExitStack() as es:
+            for p in self._main_patches(**overrides):
+                es.enter_context(p)
+            alert = es.enter_context(patch.object(bot, "send_failure_alert", return_value=True))
+            beat = es.enter_context(patch.object(bot, "ping_heartbeat"))
+            code = 0
+            try:
+                bot.main()
+            except SystemExit as e:
+                code = e.code
+        return code, alert, beat
+
+    def test_main_success_pings_heartbeat_and_sends_no_alert(self):
+        code, alert, beat = self._run_main()
+        self.assertEqual(code, 0)
+        alert.assert_not_called()
+        beat.assert_called_once()
+
+    def test_main_alerts_and_exits_1_when_no_news(self):
+        code, alert, beat = self._run_main(rank_news=[])
+        self.assertEqual(code, 1)
+        self.assertIn("ไม่มีข่าวใหม่", alert.call_args[0][0])
+        beat.assert_not_called()
+
+    def test_main_alert_on_llm_failure_hides_provider_error_text(self):
+        err = RuntimeError("Gemini HTTP 400: secret-ish body https://x?key=abc")
+        code, alert, beat = self._run_main(summarize_market_news=err)
+        self.assertEqual(code, 1)
+        reason = alert.call_args[0][0]
+        self.assertIn("RuntimeError", reason)
+        self.assertNotIn("key=abc", reason)
+        beat.assert_not_called()
+
+    def test_main_alerts_on_unexpected_exception(self):
+        code, alert, _ = self._run_main(collect_rss_news=KeyError("boom"))
+        self.assertEqual(code, 1)
+        self.assertIn("KeyError", alert.call_args[0][0])
+
+    def test_failure_alert_is_plain_text_with_run_link_and_marks_github_env(self):
+        import tempfile
+        resp = MagicMock(status_code=200)
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = os.path.join(tmp, "env")
+            env = {"GITHUB_SERVER_URL": "https://github.com", "GITHUB_REPOSITORY": "o/r",
+                   "GITHUB_RUN_ID": "42", "GITHUB_ENV": env_file}
+            with patch.dict(os.environ, env), patch.object(bot, "DRY_RUN", False), \
+                 patch.object(bot, "TELEGRAM_BOT_TOKEN", "t"), patch.object(bot, "TELEGRAM_CHAT_ID", "c"), \
+                 patch("requests.post", return_value=resp) as post:
+                self.assertTrue(bot.send_failure_alert("ส่งไม่สำเร็จ <x>"))
+            payload = post.call_args.kwargs["json"]
+            self.assertNotIn("parse_mode", payload)  # plain text: reason can't break HTML parsing
+            self.assertIn("ส่งไม่สำเร็จ <x>", payload["text"])
+            self.assertIn("https://github.com/o/r/actions/runs/42", payload["text"])
+            with open(env_file, encoding="utf-8") as f:
+                self.assertIn("NEWS_ALERT_SENT=1", f.read())
+
+    def test_failure_alert_skipped_in_dry_run_and_never_raises(self):
+        with patch.object(bot, "DRY_RUN", True), patch("requests.post") as post:
+            self.assertFalse(bot.send_failure_alert("x"))
+        post.assert_not_called()
+        with patch.object(bot, "DRY_RUN", False), patch.object(bot, "TELEGRAM_BOT_TOKEN", "t"), \
+             patch.object(bot, "TELEGRAM_CHAT_ID", "c"), \
+             patch("requests.post", side_effect=ConnectionError("https://api.telegram.org/bott/x")), \
+             self.assertLogs(bot.logger, level="ERROR") as logs:
+            self.assertFalse(bot.send_failure_alert("x"))
+        self.assertNotIn("api.telegram.org", "\n".join(logs.output))
+
+    def test_send_retries_rejected_html_part_as_plain_text(self):
+        bad = MagicMock(status_code=400, text='{"description":"can\'t parse entities"}')
+        ok = MagicMock(status_code=200)
+        with patch.object(bot, "DRY_RUN", False), patch.object(bot, "TELEGRAM_BOT_TOKEN", "t"), \
+             patch.object(bot, "TELEGRAM_CHAT_ID", "c"), patch("requests.post", side_effect=[bad, ok]) as post:
+            sent = bot.send_telegram_message("<b>BTC</b> & ETH",
+                                             footer='[1] <a href="https://a.example/x?a=1&amp;b=2">The Block</a>')
+        self.assertTrue(sent)
+        first, second = (c.kwargs["json"] for c in post.call_args_list)
+        self.assertEqual(first["parse_mode"], "HTML")
+        self.assertNotIn("parse_mode", second)
+        self.assertIn("BTC & ETH", second["text"])
+        self.assertIn("The Block - https://a.example/x?a=1&b=2", second["text"])
+        self.assertNotIn("<b>", second["text"])
+
+    def test_send_reports_failure_when_plain_text_retry_also_fails(self):
+        bad = MagicMock(status_code=400, text="bad")
+        with patch.object(bot, "DRY_RUN", False), patch.object(bot, "TELEGRAM_BOT_TOKEN", "t"), \
+             patch.object(bot, "TELEGRAM_CHAT_ID", "c"), patch("requests.post", side_effect=[bad, bad]):
+            self.assertFalse(bot.send_telegram_message("<b>x</b>"))
+
+    def test_html_to_plain(self):
+        self.assertEqual(bot.html_to_plain("<b>a</b> &lt;b&gt; <blockquote>q</blockquote>"), "a <b> q")
+
+    def test_heartbeat_pings_only_when_configured_and_not_dry_run(self):
+        with patch.object(bot, "HEARTBEAT_URL", ""), patch.object(bot, "DRY_RUN", False), \
+             patch("requests.get") as get:
+            bot.ping_heartbeat()
+        get.assert_not_called()
+        with patch.object(bot, "HEARTBEAT_URL", "https://hc-ping.com/uuid"), patch.object(bot, "DRY_RUN", True), \
+             patch("requests.get") as get:
+            bot.ping_heartbeat()
+        get.assert_not_called()
+        with patch.object(bot, "HEARTBEAT_URL", "https://hc-ping.com/uuid"), patch.object(bot, "DRY_RUN", False), \
+             patch("requests.get", side_effect=ConnectionError("https://hc-ping.com/uuid")) as get, \
+             self.assertLogs(bot.logger, level="WARNING") as logs:
+            bot.ping_heartbeat()  # must not raise
+        get.assert_called_once()
+        self.assertNotIn("hc-ping.com/uuid", "\n".join(logs.output))
+
+    def test_news_workflow_uses_pinned_requirements(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, ".github", "workflows", "schedule.yml"), encoding="utf-8") as f:
+            wf = f.read()
+        self.assertIn("pip install -r requirements-news.txt", wf)
+        self.assertIn("timeout-minutes", wf)
+        self.assertIn("NEWS_ALERT_SENT", wf)
+        with open(os.path.join(root, "requirements-news.txt"), encoding="utf-8") as f:
+            reqs = [l.strip() for l in f if l.strip() and not l.startswith("#")]
+        self.assertTrue(reqs)
+        for line in reqs:
+            self.assertRegex(line, r"^[A-Za-z0-9_.-]+==[0-9][0-9A-Za-z.]*$")
 
     def test_groq_model_defaults_to_supported_model_and_env_overrides(self):
         import importlib

@@ -1,4 +1,5 @@
 import os
+import sys
 import json
 import time
 import feedparser
@@ -79,6 +80,9 @@ GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID")
+# Dead-man's switch: pinged after every successful run (e.g. a healthchecks.io check URL).
+# The external service alerts when pings stop, which also catches runs that never start.
+HEARTBEAT_URL = os.environ.get("HEARTBEAT_URL", "").strip()
 
 # Free on-chain sources (no API key). ETH_RPC_URL may point at any Ethereum JSON-RPC node.
 ETH_RPC_URL = os.environ.get("ETH_RPC_URL", "").strip() or "https://ethereum-rpc.publicnode.com"
@@ -877,10 +881,34 @@ def build_sources_footer(summary_text, news_items):
     return footer + DISCLAIMER
 
 
+def html_to_plain(text):
+    """Telegram HTML -> readable plain text, used when Telegram rejects the HTML (HTTP 400)."""
+    text = re.sub(
+        r'<a\s+href="([^"]*)"\s*>(.*?)</a>',
+        lambda m: f"{m.group(2)} - {html.unescape(m.group(1))}",
+        text,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    text = re.sub(r"</?[a-z][a-z0-9]*(?:\s+[^>]*)?>", "", text, flags=re.IGNORECASE)
+    return html.unescape(text)
+
+
+def _post_telegram(url, text, html_mode=True):
+    payload = {
+        "chat_id": TELEGRAM_CHAT_ID,
+        "text": text,
+        "link_preview_options": {"is_disabled": True},
+    }
+    if html_mode:
+        payload["parse_mode"] = "HTML"
+    return requests.post(url, json=payload, timeout=15)
+
+
 def send_telegram_message(text, footer=""):
     """Sends the summarized text (+ code-built footer) to Telegram with pagination.
 
-    Returns True only if every part was delivered.
+    A part that Telegram rejects as bad HTML (HTTP 400) is re-sent as plain text, so one
+    broken tag no longer drops the whole report. Returns True only if every part was delivered.
     """
     clean_text = bulletproof_sanitizer(text)
     if footer:
@@ -917,15 +945,13 @@ def send_telegram_message(text, footer=""):
     success = True
     for i, part in enumerate(parts):
         page_indicator = f" (หน้า {i+1}/{total_parts})" if total_parts > 1 else ""
-        payload = {
-            "chat_id": TELEGRAM_CHAT_ID,
-            "text": part + page_indicator,
-            "parse_mode": "HTML",
-            "link_preview_options": {"is_disabled": True},
-        }
-
         try:
-            response = requests.post(url, json=payload, timeout=15)
+            response = _post_telegram(url, part + page_indicator)
+            if response.status_code == 400:
+                logger.warning(
+                    f"Telegram rejected part {i+1} as HTML ({response.text[:200]}); retrying as plain text."
+                )
+                response = _post_telegram(url, html_to_plain(part) + page_indicator, html_mode=False)
             if response.status_code == 200:
                 logger.info(f"Telegram part {i+1} sent successfully.")
             else:
@@ -941,8 +967,57 @@ def send_telegram_message(text, footer=""):
 
     return success
 
-def main():
-    logger.info("Starting Crypto Intelligence Bot (v2.18 - fresh, ranked, cited news + free on-chain data)...")
+
+class RunFailed(Exception):
+    """A run that ended without delivering a report. The message is safe to send to Telegram."""
+
+
+def _run_url():
+    server, repo, run_id = (os.environ.get(k) for k in ("GITHUB_SERVER_URL", "GITHUB_REPOSITORY", "GITHUB_RUN_ID"))
+    return f"{server}/{repo}/actions/runs/{run_id}" if server and repo and run_id else ""
+
+
+def send_failure_alert(reason):
+    """Short plain-text alert to the same chat. Never raises; returns True if Telegram accepted it."""
+    if DRY_RUN or not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        return False
+    text = f"⚠️ บอทข่าวคริปโตวันนี้ส่งรายงานไม่สำเร็จ\nสาเหตุ: {reason}"
+    run_url = _run_url()
+    if run_url:
+        text += f"\nดู log: {run_url}"
+    try:
+        resp = _post_telegram(f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage", text, html_mode=False)
+        ok = resp.status_code == 200
+    except Exception as e:
+        logger.error(f"Could not send failure alert: {type(e).__name__}")
+        return False
+    if ok:
+        # Tell the workflow's fallback alert step that the chat already knows.
+        env_file = os.environ.get("GITHUB_ENV")
+        if env_file:
+            try:
+                with open(env_file, "a", encoding="utf-8") as f:
+                    f.write("NEWS_ALERT_SENT=1\n")
+            except OSError:
+                pass
+    return ok
+
+
+def ping_heartbeat():
+    """Tell the dead-man's switch this run delivered. Never raises."""
+    if DRY_RUN or not HEARTBEAT_URL:
+        return
+    try:
+        requests.get(HEARTBEAT_URL, timeout=10)
+        logger.info("Heartbeat ping sent.")
+    except Exception as e:
+        # Type only: the check URL is a secret.
+        logger.warning(f"Heartbeat ping failed: {type(e).__name__}")
+
+
+def run():
+    """One full run. Raises RunFailed (or any exception) when no report was delivered."""
+    logger.info("Starting Crypto Intelligence Bot (v2.19 - fresh, ranked, cited news + free on-chain data)...")
     now = time.time()
     seen = load_seen(now=now)
 
@@ -952,6 +1027,10 @@ def main():
     news_items = rank_news(candidates)
     logger.info(f"{len(candidates)} candidate items -> {len(news_items)} after merge/rank.")
 
+    if not news_items:
+        # With ~12 feeds, zero fresh items means the feeds broke, not a quiet news day.
+        raise RunFailed(f"ไม่มีข่าวใหม่จากทุกแหล่งในช่วง {NEWS_MAX_AGE_HOURS:.0f} ชม. (feed อาจเสีย)")
+
     # 2. Market data (all keyless; any source may be missing)
     quant_data = {
         "stable_supply": get_stablecoin_supply_change(),
@@ -960,28 +1039,45 @@ def main():
         "okx_ratio": get_okx_long_short_ratio(),
     }
 
-    if not news_items:
-        logger.warning("No fresh news items retrieved. Exiting.")
-        return
-
     logger.info(f"Analyzing {len(news_items)} news items with market data...")
-    summary_text = summarize_market_news(news_items, quant_data=quant_data)
+    try:
+        summary_text = summarize_market_news(news_items, quant_data=quant_data)
+    except Exception as e:
+        # Details are already logged; keep provider error text (may echo request data) out of the chat.
+        raise RunFailed(f"AI สรุปข่าวไม่สำเร็จทั้ง Gemini และ Groq ({type(e).__name__})") from e
 
     if not summary_text:
-        logger.error("Failed to generate report. Exiting.")
-        return
+        raise RunFailed("AI ไม่ได้สร้างรายงาน (ไม่ได้ตั้ง API key?)")
 
     used = cited_items(summary_text, news_items)
     logger.info(f"Report cites {len(used)} of {len(news_items)} items.")
 
     logger.info("Processing and sending report to Telegram...")
     sent = send_telegram_message(summary_text, footer=build_sources_footer(summary_text, news_items))
+    if not sent:
+        raise RunFailed("ส่งรายงานเข้า Telegram ไม่สำเร็จ (บางส่วนหรือทั้งหมด)")
 
-    if sent and not DRY_RUN:
+    if not DRY_RUN:
         save_seen(mark_seen(seen, used, now))
         logger.info(f"Remembered {len(used)} reported items for cross-day dedup.")
 
     logger.info("Process completed successfully.")
+
+
+def main():
+    """Runs once; on any failure alerts the chat and exits non-zero so the Actions run goes red."""
+    try:
+        run()
+    except RunFailed as e:
+        logger.error(f"Run failed: {e}")
+        send_failure_alert(str(e))
+        sys.exit(1)
+    except Exception as e:
+        logger.exception("Unexpected error")
+        send_failure_alert(f"ข้อผิดพลาดที่ไม่คาดคิด ({type(e).__name__})")
+        sys.exit(1)
+    ping_heartbeat()
+
 
 if __name__ == "__main__":
     main()
