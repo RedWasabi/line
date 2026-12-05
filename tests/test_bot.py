@@ -538,5 +538,41 @@ class TestNewsBot(unittest.TestCase):
         self.assertEqual(post.call_args[1]["headers"]["x-goog-api-key"], "secret-key")
 
 
+    def test_gemini_request_limits_thinking_and_leaves_room_for_reply(self):
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "ok"}]}}]}
+        with patch.object(bot, "GEMINI_API_KEY", "k"), patch.object(bot.requests, "post", return_value=resp) as post:
+            bot._summarize_with_gemini("sys", "prompt")
+        config = post.call_args[1]["json"]["generationConfig"]
+        self.assertEqual(config["thinkingConfig"], {"thinkingLevel": "low"})
+        self.assertGreaterEqual(config["maxOutputTokens"], 16384)  # 8192 was eaten by thinking
+        self.assertNotIn("temperature", config)  # deprecated on Gemini 3.x
+        with patch.object(bot, "GEMINI_THINKING_LEVEL", "default"):
+            self.assertNotIn("thinkingConfig", bot._gemini_generation_config())
+
+    def test_gemini_env_empty_values_fall_back_to_defaults(self):
+        import importlib
+        # The workflow passes unset repo variables as empty strings.
+        with patch.dict(os.environ, {"GEMINI_THINKING_LEVEL": "", "GEMINI_MAX_OUTPUT_TOKENS": ""}):
+            importlib.reload(bot)
+            self.assertEqual(bot.GEMINI_THINKING_LEVEL, "low")
+            self.assertEqual(bot.GEMINI_MAX_OUTPUT_TOKENS, 24576)
+        with patch.dict(os.environ, {"GEMINI_THINKING_LEVEL": " Medium ", "GEMINI_MAX_OUTPUT_TOKENS": "32000"}):
+            importlib.reload(bot)
+            self.assertEqual(bot.GEMINI_THINKING_LEVEL, "medium")
+            self.assertEqual(bot.GEMINI_MAX_OUTPUT_TOKENS, 32000)
+        importlib.reload(bot)
+
+    def test_gemini_retries_overload_more_than_fallback(self):
+        overloaded = MagicMock(status_code=503, text="overloaded")
+        ok = MagicMock(status_code=200)
+        ok.json.return_value = {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "ok"}]}}]}
+        with patch.object(bot, "GEMINI_API_KEY", "k"), \
+             patch.object(bot._summarize_with_gemini.retry, "sleep", lambda s: None), \
+             patch.object(bot.requests, "post", side_effect=[overloaded] * 4 + [ok]) as post:
+            self.assertEqual(bot._summarize_with_gemini("sys", "prompt"), "ok")
+        self.assertEqual(post.call_count, 5)
+
+
 if __name__ == "__main__":
     unittest.main()
