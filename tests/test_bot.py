@@ -45,61 +45,269 @@ class TestNewsBot(unittest.TestCase):
                     stack.pop()
             self.assertEqual(stack, [], f"Unclosed tags in chunk: {stack}")
 
-    def test_get_aggregated_news_priority_dedup_and_summary_clean(self):
-        rss_xml = b"""<?xml version="1.0" encoding="UTF-8" ?>
-        <rss version="2.0"><channel>
-            <item><title>Local Bakery Opens</title><description>&lt;p&gt;Bread news&lt;/p&gt;</description></item>
-            <item><title>Fed Liquidity Boosts Bitcoin ETF</title><description>&lt;div&gt;Long text &lt;/div&gt;</description></item>
-            <item><title>Fed Liquidity Boosts Bitcoin ETF</title><description>Duplicate</description></item>
-        </channel></rss>"""
-        mock_resp = MagicMock(status_code=200, content=rss_xml)
-        with patch("requests.get", return_value=mock_resp):
-            items = bot.get_aggregated_news(["https://example.com/rss"], limit=5)
+    NOW = 1_796_400_000  # fixed clock for date-filter tests
 
-        self.assertEqual(len(items), 2)  # Deduplicated
-        self.assertTrue(items[0]["is_priority"])  # Priority sorted first
-        self.assertIn("HIGH PRIORITY", items[0]["title"])
+    def _rss(self, items):
+        body = "".join(
+            f"<item><title>{t}</title><link>{l}</link><pubDate>{d}</pubDate>"
+            f"<description>{desc}</description></item>"
+            for t, l, d, desc in items
+        )
+        return f'<?xml version="1.0"?><rss version="2.0"><channel>{body}</channel></rss>'.encode()
+
+    def _pub(self, hours_ago):
+        import email.utils
+        return email.utils.formatdate(self.NOW - hours_ago * 3600, usegmt=True)
+
+    def _src(self, kind="crypto", name="Feed"):
+        return {"name": name, "kind": kind, "url": f"https://example.com/{name}"}
+
+    def test_collect_rss_drops_stale_seen_and_cleans_summary(self):
+        xml = self._rss([
+            ("Bitcoin ETF sees record inflows", "https://n/1", self._pub(2), "&lt;div&gt;Long text&lt;/div&gt;"),
+            ("Ethereum upgrade ships", "https://n/2", self._pub(48), "old"),
+            ("Solana outage resolved", "https://n/3", self._pub(3), "seen before"),
+        ])
+        seen = bot.mark_seen({}, [{"title": "Solana outage resolved", "link": "https://n/3"}], self.NOW)
+        with patch("requests.get", return_value=MagicMock(status_code=200, content=xml)):
+            items = bot.collect_rss_news([self._src()], now=self.NOW, seen=seen)
+        self.assertEqual([i["title"] for i in items], ["Bitcoin ETF sees record inflows"])
         self.assertNotIn("<div>", items[0]["summary"])
+        self.assertEqual(items[0]["link"], "https://n/1")
+        self.assertAlmostEqual(items[0]["age_hours"], 2, places=3)
+
+    def test_regulator_and_general_sources_need_relevant_headlines(self):
+        self.assertIsNone(bot.score_news_item("SEC charges adviser with fraud", "", "regulator", 1))
+        self.assertIsNotNone(bot.score_news_item("SEC charges crypto lender", "", "regulator", 1))
+        self.assertIsNone(bot.score_news_item("Local bakery opens", "", "general", 1))
+        self.assertIsNotNone(bot.score_news_item("CPI rises 0.4% in November", "", "general", 1))
+        self.assertIsNotNone(bot.score_news_item("Bank merger approved", "", "official", 1))
+        # whole-word matching
+        self.assertIsNone(bot.score_news_item("Whether the second method works", "", "general", 1))
+        # a hack outranks routine crypto news; a routine Fed approval gets no impact boost
+        hack = bot.score_news_item("Exchange hacked, $40M drained", "crypto", "crypto", 30)
+        routine = bot.score_news_item("Bitcoin conference recap", "", "crypto", 30)
+        self.assertGreater(hack, routine)
+        self.assertLess(bot.score_news_item("Board announces approval of bank application", "", "official", 30), 3)
+
+    def test_rank_news_merges_same_story_caps_sources_and_numbers_items(self):
+        def item(title, source, score, ts):
+            return {"title": title, "summary": "", "link": "", "source": source, "kind": "crypto",
+                    "ts": ts, "age_hours": 1, "score": score}
+        items = [
+            item("Trump Media bitcoin loan nears liquidation level", "Decrypt", 7, 5),
+            item("Bitcoin plunge raises liquidation risk for Trump Media loan", "CoinDesk", 7, 4),
+        ] + [item(t, "The Block", 4, n) for n, t in enumerate([
+            "Solana validators upgrade client", "Coinbase lists new memecoin", "Arbitrum DAO vote passes",
+            "Polygon cuts staff", "Ripple wins licence in Dubai", "Aave launches v5 market"])]
+        ranked = bot.rank_news(items, max_total=10, max_per_source=3)
+        self.assertEqual(ranked[0]["sources"], ["Decrypt", "CoinDesk"])
+        self.assertEqual(ranked[0]["score"], 8)  # +1 for a second outlet
+        self.assertEqual(sum(1 for r in ranked if r["source"] == "The Block"), 3)
+        self.assertEqual([r["id"] for r in ranked], list(range(1, len(ranked) + 1)))
+
+    def test_seen_state_roundtrip_and_expiry(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "state", "seen.json")
+            seen = bot.mark_seen({}, [{"title": "Old story here", "link": "https://a"}], now=self.NOW - 30 * 86400)
+            bot.mark_seen(seen, [{"title": "Fresh story here", "link": "https://b"}], now=self.NOW)
+            bot.save_seen(seen, path)
+            loaded = bot.load_seen(path, now=self.NOW)
+        self.assertTrue(bot.is_seen(loaded, "Fresh story here", ""))
+        self.assertTrue(bot.is_seen(loaded, "Different title", "https://b"))
+        self.assertFalse(bot.is_seen(loaded, "Old story here", "https://a"))  # expired
+        self.assertEqual(bot.load_seen(os.path.join("no", "such", "file.json")), {})
+
+    def test_feeds_use_working_urls(self):
+        urls = " ".join(bot.RSS_FEEDS)
+        for dead in ("insights.glassnode.com", "zerohedge.com/feed", "bis.org/speeches/index.rss", "/newsevents/press/all/"):
+            self.assertNotIn(dead, urls)
+        self.assertIn("https://www.federalreserve.gov/feeds/press_all.xml", bot.RSS_FEEDS)
+        self.assertIn("partnerId=wrss01", urls)
+        self.assertTrue(all(s["kind"] in {"official", "crypto", "general", "regulator"} for s in bot.NEWS_SOURCES))
+
+    def test_hn_queries_each_term_without_or(self):
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = {"hits": [{"objectID": "1", "title": "Bitcoin ETF approved", "url": "https://x",
+                                            "points": 50, "num_comments": 9, "created_at_i": self.NOW - 3600}]}
+        with patch("requests.get", return_value=resp) as get:
+            items = bot.get_hn_crypto_news(now=self.NOW, seen={})
+        queries = [c.kwargs["params"]["query"] for c in get.call_args_list]
+        self.assertEqual(queries, bot.HN_QUERY_TERMS)
+        self.assertFalse(any(" OR " in q for q in queries))
+        self.assertIn(f"created_at_i>{int(self.NOW - bot.NEWS_MAX_AGE_HOURS * 3600)}",
+                      get.call_args_list[0].kwargs["params"]["numericFilters"])
+        self.assertEqual(len(items), 1)  # same objectID from every term counted once
 
     def test_quant_fetchers_graceful_fallback_on_error(self):
-        with patch("requests.get", side_effect=RuntimeError("network down")):
-            self.assertIsNone(bot.get_stablecoin_flow())
-            with patch.object(bot, "WHALE_ALERT_API_KEY", "dummy"):
-                self.assertIsNone(bot.get_whale_movements())
+        with patch("requests.get", side_effect=RuntimeError("network down")), \
+             patch("requests.post", side_effect=RuntimeError("network down")):
+            self.assertIsNone(bot.get_stablecoin_supply_change())
+            self.assertIsNone(bot.get_large_stablecoin_transfers())
+            self.assertIsNone(bot.get_large_btc_transactions())
+            self.assertIsNone(bot.get_okx_long_short_ratio())
 
-    def test_fed_feed_url_follows_year(self):
-        self.assertTrue(bot.fed_press_feed_url(2027).endswith("/2027all.xml"))
-        self.assertIn(f"/{bot.time.gmtime().tm_year}all.xml", bot.RSS_FEEDS[0])
-
-    def test_priority_keywords_match_whole_words_only(self):
-        self.assertTrue(bot.is_priority_title("SEC delays ETH ETF decision"))
-        self.assertTrue(bot.is_priority_title("Cryptocurrency market rallies"))
-        self.assertTrue(bot.is_priority_title("Fed holds rates"))
-        self.assertFalse(bot.is_priority_title("Whether the second method works"))
-        self.assertFalse(bot.is_priority_title("Federal security update"))
-
-    def test_whale_alert_error_log_does_not_leak_api_key(self):
-        with patch("requests.get", side_effect=RuntimeError("GET https://x?api_key=SECRET123 failed")), \
-             patch.object(bot, "WHALE_ALERT_API_KEY", "SECRET123"), \
+    def test_eth_rpc_errors_do_not_log_rpc_url(self):
+        with patch.object(bot, "ETH_RPC_URL", "https://rpc.example/v2/SECRET123"), \
+             patch("requests.post", side_effect=RuntimeError("POST https://rpc.example/v2/SECRET123 failed")), \
              self.assertLogs(bot.logger, level="ERROR") as logs:
-            self.assertIsNone(bot.get_whale_movements())
+            self.assertIsNone(bot.get_large_stablecoin_transfers())
         self.assertNotIn("SECRET123", "\n".join(logs.output))
 
-    def test_get_stablecoin_flow_calculation(self):
-        payload = {
-            "peggedAssets": [
-                {"name": "Tether", "circulating": {"peggedUSD": 120_000_000_000}, "circulatingPrevDay": {"peggedUSD": 119_900_000_000}},
-                {"name": "USD Coin", "circulating": {"peggedUSD": 40_000_000_000}, "circulatingPrevDay": {"peggedUSD": 40_050_000_000}},
-            ]
-        }
-        mock_resp = MagicMock(status_code=200)
-        mock_resp.json.return_value = payload
-        with patch("requests.get", return_value=mock_resp):
-            res = bot.get_stablecoin_flow()
-        self.assertIsNotNone(res)
-        self.assertEqual(res["total_24h_flow_usd"], 50_000_000)
-        self.assertIn("Tether: +$100.0M", res["breakdown"])
-        self.assertIn("USD Coin: $-50.0M", res["breakdown"])
+    def test_stablecoin_supply_change_sorts_filters_and_guards(self):
+        def asset(sym, circ, prev, week=None, peg="peggedUSD"):
+            a = {"symbol": sym, "pegType": peg, "circulating": {"peggedUSD": circ},
+                 "circulatingPrevDay": {"peggedUSD": prev}}
+            if week is not None:
+                a["circulatingPrevWeek"] = {"peggedUSD": week}
+            return a
+        payload = {"peggedAssets": [
+            asset("USDC", 40_000_000_000, 40_050_000_000, 40_100_000_000),
+            asset("EURC", 900_000_000_000, 800_000_000_000, peg="peggedEUR"),   # not USD
+            asset("USDT", 120_000_000_000, 119_900_000_000, 119_000_000_000),
+            asset("BAD", 30_000_000_000, 20_000_000_000),                     # +50%: glitch
+            asset("NEW", 10_000_000_000, 0),                                  # no prior day
+        ]}
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = payload
+        with patch("requests.get", return_value=resp):
+            res = bot.get_stablecoin_supply_change()
+        self.assertEqual(res["total_24h_change_usd"], 50_000_000)
+        self.assertEqual(res["total_7d_change_usd"], 900_000_000)
+        self.assertTrue(res["breakdown"].startswith("USDT +$100.0M"))  # sorted by size
+        self.assertIn("USDC -$50.0M", res["breakdown"])
+        self.assertEqual(res["excluded"], ["BAD", "NEW"])
+
+    def test_large_stablecoin_transfers_count_each_tx_once(self):
+        zero = bot.ZERO_ADDRESS_TOPIC
+        a = "0x" + "1" * 64
+        b = "0x" + "2" * 64
+        def log(tx, usd, frm=a, to=b):
+            return {"transactionHash": tx, "topics": [bot.ERC20_TRANSFER_TOPIC, frm, to],
+                    "data": hex(int(usd * 1e6))}
+        usdt_logs = [log("0xt1", 30e6), log("0xt1", 29e6), log("0xt2", 5e6), log("0xt3", 12e6, frm=zero)]
+        def rpc(method, params):
+            if method == "eth_blockNumber":
+                return hex(1000)
+            return usdt_logs if params[0]["address"] == bot.STABLE_TOKEN_CONTRACTS["USDT"] else []
+        with patch.object(bot, "_eth_rpc", side_effect=rpc):
+            res = bot.get_large_stablecoin_transfers()
+        self.assertEqual(res["count"], 2)
+        self.assertEqual(res["total_usd"], 42e6)
+        self.assertEqual(res["top"][0], {"symbol": "USDT", "usd": 30e6, "kind": "transfer"})
+        self.assertEqual(res["top"][1]["kind"], "mint")
+
+    def test_large_btc_transactions_skip_coinbase_and_walk_back(self):
+        tip = MagicMock(status_code=200, text="h2\n")
+        def block(height, prev, outs):
+            r = MagicMock(status_code=200)
+            r.json.return_value = {"height": height, "prev_block": prev, "tx": [
+                {"out": [{"value": 10_000 * 10**8}]},  # coinbase, ignored
+            ] + [{"out": [{"value": int(v * 1e8)}, {"value": 1}]} for v in outs]}
+            return r
+        responses = {"https://mempool.space/api/blocks/tip/hash": tip,
+                     "https://blockchain.info/rawblock/h2": block(2, "h1", [600, 10]),
+                     "https://blockchain.info/rawblock/h1": block(1, "h0", [2500])}
+        with patch("requests.get", side_effect=lambda url, **kw: responses[url]):
+            res = bot.get_large_btc_transactions(blocks=2)
+        self.assertEqual(res["blocks"], 2)
+        self.assertEqual([m["btc"] for m in res["top"]], [2500, 600])
+
+    def test_okx_ratio_parses_latest_and_previous(self):
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = {"code": "0", "data": [["2", "2.68"], ["1", "3.62"]]}
+        with patch("requests.get", return_value=resp):
+            self.assertEqual(bot.get_okx_long_short_ratio(), {"ccy": "BTC", "ratio": 2.68, "prev": 3.62})
+
+    def test_quant_block_labels_data_honestly_and_omits_missing(self):
+        text = bot.format_quant_data({
+            "stable_supply": {"total_24h_change_usd": -1.2e9, "total_7d_change_usd": 3e8,
+                              "breakdown": "USDT -$674.7M (-0.39%)", "excluded": []},
+            "eth_transfers": None, "btc_transfers": None,
+            "okx_ratio": {"ccy": "BTC", "ratio": 2.68, "prev": None},
+        })
+        self.assertIn("mint minus burn, NOT exchange flows", text)
+        self.assertIn("24h -$1,200.0M", text)
+        self.assertIn("all traders", text)
+        self.assertNotIn("ETHEREUM", text)
+        self.assertNotIn("BTC TRANSACTIONS", text)
+        self.assertEqual(bot.format_quant_data(None), "(no market data available today)")
+
+    def _items(self):
+        return [
+            {"id": 1, "title": "Fidelity files for NEAR ETF", "summary": "s1", "link": "https://a.example/1?x=1&y=2",
+             "source": "The Block", "sources": ["The Block", "CoinDesk"], "ts": self.NOW - 7200, "age_hours": 2.0, "score": 8},
+            {"id": 2, "title": "<script>bad</script> title", "summary": "", "link": "javascript:alert(1)",
+             "source": "Feed", "ts": None, "age_hours": None, "score": 3},
+            {"id": 3, "title": "Never cited", "summary": "", "link": "https://c", "source": "X", "ts": None,
+             "age_hours": None, "score": 1},
+        ]
+
+    def test_prompt_numbers_items_and_forbids_invented_numbers(self):
+        prompt = bot.build_prompt(self._items(), {})
+        self.assertIn("[1] The Block, CoinDesk | ", prompt)
+        self.assertIn("(2h ago) | priority HIGH", prompt)
+        self.assertIn("[2] Feed | date unknown", prompt)
+        self.assertIn("Never invent prices", prompt)
+        self.assertIn("NOT exchange inflow/outflow", prompt)
+        self.assertNotIn("Strategic Paradox", prompt)
+        self.assertNotIn("https://a.example", prompt)  # links are added by code, not the LLM
+
+    def test_sources_footer_lists_only_cited_items_and_escapes(self):
+        footer = bot.build_sources_footer("ข่าว [1] และ [2] และ [99]", self._items())
+        self.assertIn('[1] <a href="https://a.example/1?x=1&amp;y=2">The Block: Fidelity files for NEAR ETF</a>', footer)
+        self.assertIn("[2] Feed: &lt;script&gt;", footer)
+        self.assertNotIn("javascript:", footer)
+        self.assertNotIn("Never cited", footer)
+        self.assertTrue(footer.endswith(bot.DISCLAIMER))
+        self.assertEqual(bot.build_sources_footer("no cites", self._items()), bot.DISCLAIMER)
+
+    def test_send_keeps_footer_links_and_disables_previews(self):
+        resp = MagicMock(status_code=200)
+        with patch.object(bot, "DRY_RUN", False), patch.object(bot, "TELEGRAM_BOT_TOKEN", "t"), \
+             patch.object(bot, "TELEGRAM_CHAT_ID", "c"), patch("requests.post", return_value=resp) as post:
+            ok = bot.send_telegram_message('<b>x</b> <a href="https://evil">llm link</a>',
+                                           footer='<a href="https://ok">src</a>')
+        self.assertTrue(ok)
+        payload = post.call_args.kwargs["json"]
+        self.assertNotIn("https://evil", payload["text"])  # LLM output is sanitized
+        self.assertIn('<a href="https://ok">src</a>', payload["text"])
+        self.assertEqual(payload["link_preview_options"], {"is_disabled": True})
+
+    def test_main_remembers_only_cited_items_after_successful_send(self):
+        items = self._items()
+        with patch.object(bot, "DRY_RUN", False), \
+             patch.object(bot, "load_seen", return_value={}), \
+             patch.object(bot, "collect_rss_news", return_value=[]), \
+             patch.object(bot, "get_hn_crypto_news", return_value=[]), \
+             patch.object(bot, "rank_news", return_value=items), \
+             patch.object(bot, "get_stablecoin_supply_change", return_value=None), \
+             patch.object(bot, "get_large_stablecoin_transfers", return_value=None), \
+             patch.object(bot, "get_large_btc_transactions", return_value=None), \
+             patch.object(bot, "get_okx_long_short_ratio", return_value=None), \
+             patch.object(bot, "summarize_market_news", return_value="ข่าว [1]"), \
+             patch.object(bot, "send_telegram_message", return_value=True), \
+             patch.object(bot, "save_seen") as save:
+            bot.main()
+        saved = save.call_args[0][0]
+        self.assertTrue(bot.is_seen(saved, items[0]["title"], ""))
+        self.assertFalse(bot.is_seen(saved, items[2]["title"], ""))
+
+        with patch.object(bot, "DRY_RUN", False), \
+             patch.object(bot, "load_seen", return_value={}), \
+             patch.object(bot, "collect_rss_news", return_value=[]), \
+             patch.object(bot, "get_hn_crypto_news", return_value=[]), \
+             patch.object(bot, "rank_news", return_value=items), \
+             patch.object(bot, "get_stablecoin_supply_change", return_value=None), \
+             patch.object(bot, "get_large_stablecoin_transfers", return_value=None), \
+             patch.object(bot, "get_large_btc_transactions", return_value=None), \
+             patch.object(bot, "get_okx_long_short_ratio", return_value=None), \
+             patch.object(bot, "summarize_market_news", return_value="ข่าว [1]"), \
+             patch.object(bot, "send_telegram_message", return_value=False), \
+             patch.object(bot, "save_seen") as save:
+            bot.main()
+        save.assert_not_called()  # failed send: nothing is marked as reported
 
     def test_groq_model_defaults_to_supported_model_and_env_overrides(self):
         import importlib
