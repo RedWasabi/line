@@ -605,9 +605,12 @@ def format_news_items(news_items):
     return "\n\n".join(blocks)
 
 
-def build_prompt(news_items, quant_data=None):
+def build_prompt(news_items, quant_data=None, now=None):
+    # Without today's date the model falls back on its training year (a Groq run wrote "2024").
+    today = time.strftime("%Y-%m-%d", time.gmtime(time.time() if now is None else now))
     return (
-        "Write today's crypto market brief in THAI from the NEWS ITEMS and MARKET DATA below.\n\n"
+        "Write today's crypto market brief in THAI from the NEWS ITEMS and MARKET DATA below.\n"
+        f"Today is {today} (UTC). Take years and dates from the items, never from memory.\n\n"
         "### ACCURACY RULES (STRICT)\n"
         "- Use only facts and numbers that appear in the items or data below. Never invent prices, "
         "amounts, dates, names or quotes. If a summary is missing, report only what the title says.\n"
@@ -682,6 +685,9 @@ def _llm_providers():
     return providers
 
 
+FALLBACK_NOTE = "ℹ️ รายงานนี้สรุปโดย AI ตัวสำรอง ({name}) เพราะตัวหลักใช้งานไม่ได้ ความแม่นยำอาจต่ำกว่าปกติ"
+
+
 def _summarize_with_fallback(system, prompt):
     """Try each configured provider in order; raise if all fail so the run goes red."""
     last_exc = None
@@ -690,6 +696,8 @@ def _summarize_with_fallback(system, prompt):
             text = fn(system, prompt)
             if last_exc is not None:
                 logger.warning(f"Primary LLM failed; summary produced by fallback {name}.")
+                # Tell readers the backup model wrote this report; its quality is lower.
+                text = f"{text}\n\n<i>{html.escape(FALLBACK_NOTE.format(name=name))}</i>"
             return text
         except Exception as exc:
             logger.error(f"LLM provider {name} failed: {exc}")

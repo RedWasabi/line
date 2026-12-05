@@ -254,6 +254,15 @@ class TestNewsBot(unittest.TestCase):
         self.assertNotIn("Strategic Paradox", prompt)
         self.assertNotIn("https://a.example", prompt)  # links are added by code, not the LLM
 
+    def test_prompt_states_todays_date(self):
+        prompt = bot.build_prompt(self._items(), {}, now=1796428800)  # 2026-12-05 UTC
+        self.assertIn("Today is 2026-12-05 (UTC)", prompt)
+
+    def test_primary_success_has_no_fallback_note(self):
+        gem = MagicMock(return_value="สรุป")
+        with patch.object(bot, "_llm_providers", return_value=[("Gemini", gem), ("Groq", MagicMock())]):
+            self.assertEqual(bot._summarize_with_fallback("sys", "prompt"), "สรุป")
+
     def test_sources_footer_lists_only_cited_items_and_escapes(self):
         footer = bot.build_sources_footer("ข่าว [1] และ [2] และ [99]", self._items())
         self.assertIn('[1] <a href="https://a.example/1?x=1&amp;y=2">The Block: Fidelity files for NEAR ETF</a>', footer)
@@ -508,7 +517,9 @@ class TestNewsBot(unittest.TestCase):
         gem = MagicMock(side_effect=RuntimeError("Gemini HTTP 429"))
         groq_ok = MagicMock(return_value="สรุป")
         with patch.object(bot, "_llm_providers", return_value=[("Gemini", gem), ("Groq", groq_ok)]):
-            self.assertEqual(bot._summarize_with_fallback("sys", "prompt"), "สรุป")
+            text = bot._summarize_with_fallback("sys", "prompt")
+        self.assertTrue(text.startswith("สรุป"))
+        self.assertIn("<i>ℹ️ รายงานนี้สรุปโดย AI ตัวสำรอง (Groq)", text)  # readers know the backup wrote it
         groq_bad = MagicMock(side_effect=RuntimeError("Groq 413"))
         with patch.object(bot, "_llm_providers", return_value=[("Gemini", gem), ("Groq", groq_bad)]):
             with self.assertRaises(RuntimeError):
